@@ -38,7 +38,8 @@ export function nesneBlogu(katalog) {
 }
 
 export function katalogGuncelle(md, katalog) {
-	const blok = nesneBlogu(katalog);
+	// dosyanın kendi satır sonu: Windows çalışma kopyasında git CRLF açar (core.autocrlf), LF blok "eski" sayılıyordu
+	const blok = nesneBlogu(katalog).replace(/\n/g, md.includes('\r\n') ? '\r\n' : '\n');
 	const a = md.indexOf(BAS);
 	const b = md.indexOf(SON);
 	if (a < 0 || b < a) throw new Error(`KATALOG.md içinde ${BAS} … ${SON} işaretleri yok`);
