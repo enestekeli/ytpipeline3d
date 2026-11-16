@@ -1,0 +1,32 @@
+{
+    "baslik":  "Su ısıtıcısı nasıl kendiliğinden kapanır?",
+    "ses":  "tr-TR-AhmetNeural",
+    "hiz":  "+8%",
+    "sahneler":  [
+                     {
+                         "id":  "s1",
+                         "metin":  "Su ısıtıcısı kaynayınca kimse ona dokunmaz. Ama tam zamanında tık diye kapanır. Nasıl bilir?",
+                         "gorsel":  "Black ink line drawing on warm cream paper, hand-drawn pen sketch style like a technical notebook illustration. A simple kitchen counter seen from the front, an electric kettle on its round base with steam rising from the spout, a wall socket and a tiled backsplash. The left third of the picture is empty paper (leave space for a character). Clean confident lines, light cross-hatching for shadows, no color, no people, no text, no letters. Wide 16:9 composition."
+                     },
+                     {
+                         "id":  "s2",
+                         "metin":  "Sırrı, sapın içindeki ince bir kanalda. Kaynayan suyun buharı bu kanaldan aşağı iner.",
+                         "gorsel":  "Black ink line drawing on warm cream paper, hand-drawn technical cutaway illustration in pen. Cross-section of an electric kettle: water boiling inside with bubbles, a thin steam tube running from the top of the water chamber down through the handle to a small thermostat at the bottom of the handle near the base. Small arrows showing steam traveling down the tube. Clean lines, light hatching, no color, no people, no text, no letters, no labels. Wide 16:9 composition, kettle centered."
+                     },
+                     {
+                         "id":  "s3",
+                         "metin":  "Kanalın ucunda bozuk para büyüklüğünde bir disk var: birbirine yapışık iki farklı metal.",
+                         "gorsel":  "Black ink line drawing on warm cream paper, hand-drawn pen illustration. A large close-up of a small round bimetallic disc, the size of a coin, shown slightly tilted so its edge reveals two thin metal layers bonded together, one layer hatched and one plain. Next to it, for scale, an ordinary coin. Clean lines, cross-hatching, no color, no people, no text, no letters, no numbers. Wide 16:9 composition with lots of empty paper around."
+                     },
+                     {
+                         "id":  "s4",
+                         "metin":  "Buhar diski ısıtınca bir metal daha çok genleşir. Disk tık diye ters döner ve şalteri iter.",
+                         "gorsel":  "Black ink line drawing on warm cream paper, hand-drawn technical pen diagram. Side view of a curved bimetallic disc that has snapped into a dome shape, pushing a small rod upward against a switch lever, the lever flipping to the off position. Small wavy lines of steam heat coming from the left, motion lines showing the snap. Clean lines, light hatching, no color, no people, no text, no letters, no labels. Wide 16:9 composition."
+                     },
+                     {
+                         "id":  "s5",
+                         "metin":  "Yani ısıtıcın suyu değil, buharı hissediyor. Hiç düşünmemiştin, değil mi?",
+                         "gorsel":  "Black ink line drawing on warm cream paper, hand-drawn pen sketch. A cozy kitchen table with a tea glass full of tea on a small saucer, a spoon, a sugar bowl, and the electric kettle in the background on the counter with a thin wisp of steam. The left third of the picture is empty paper (leave space for a character). Clean lines, light cross-hatching, no color, no people, no text, no letters. Wide 16:9 composition."
+                     }
+                 ]
+}

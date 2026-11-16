@@ -1,0 +1,655 @@
+{
+ "fps": 30,
+ "altyazi": true,
+ "sahneler": [
+  {
+   "tip": "sokak",
+   "sure": 12.97,
+   "gecis": "beyaz",
+   "p": {
+    "evler": [
+     "kirma",
+     "besik",
+     "kirma",
+     "kutu",
+     "kutu",
+     "egimli",
+     "kutu"
+    ],
+    "agac": true
+   },
+   "kamera": [
+    {
+     "t": 0,
+     "p": [
+      -15,
+      10,
+      22
+     ],
+     "h": [
+      -17,
+      2.5,
+      -4
+     ]
+    },
+    {
+     "t": 5.032095099999999,
+     "p": [
+      -12,
+      9.5,
+      21
+     ],
+     "h": [
+      -14,
+      2.5,
+      -4
+     ]
+    },
+    {
+     "t": 7.7,
+     "p": [
+      13,
+      10,
+      22
+     ],
+     "h": [
+      11,
+      2.5,
+      -4
+     ]
+    },
+    {
+     "t": 12.968684999999999,
+     "p": [
+      15,
+      9.5,
+      21
+     ],
+     "h": [
+      13,
+      2.5,
+      -4
+     ]
+    }
+   ],
+   "altyazi": [
+    {
+     "t": 0.55,
+     "sure": 6.6,
+     "metin": "Walk into a house built in the nineteen fifties, and you will often find wallpaper hiding under the paint."
+    },
+    {
+     "t": 7.3,
+     "sure": 5.22,
+     "metin": "Walk into a house built today, and the walls are flat, bare, and painted."
+    }
+   ]
+  },
+  {
+   "tip": "vurguSira",
+   "sure": 9.18,
+   "gecis": "beyaz",
+   "p": {
+    "evler": [
+     {
+      "tip": "kirma",
+      "vurgu": "turuncu",
+      "t": 1.15
+     },
+     {
+      "tip": "kutu"
+     },
+     {
+      "tip": "kutu"
+     },
+     {
+      "tip": "egimli"
+     },
+     {
+      "tip": "kutu"
+     }
+    ]
+   },
+   "kamera": [
+    {
+     "t": 0,
+     "p": [
+      4,
+      15,
+      33
+     ],
+     "h": [
+      0,
+      2.5,
+      -1
+     ]
+    },
+    {
+     "t": 6.61,
+     "p": [
+      -6,
+      11,
+      24
+     ],
+     "h": [
+      -12,
+      3,
+      -3
+     ]
+    },
+    {
+     "t": 9.179274000000001,
+     "p": [
+      -8,
+      10,
+      21
+     ],
+     "h": [
+      -15,
+      3,
+      -3
+     ]
+    }
+   ],
+   "altyazi": [
+    {
+     "t": 0.55,
+     "sure": 5.91,
+     "metin": "In a few decades, one of the most common wall finishes in America almost vanished."
+    },
+    {
+     "t": 6.61,
+     "sure": 2.12,
+     "metin": "So where did it go?"
+    }
+   ]
+  },
+  {
+   "tip": "baslikKarti",
+   "sure": 5.78,
+   "gecis": "beyaz",
+   "p": {
+    "ust": "LAYER 1",
+    "baslik": "The Wall Behind the Paper",
+    "alt": "WHY DID WALLPAPER DISAPPEAR?",
+    "numara": "01"
+   },
+   "altyazi": [
+    {
+     "t": 0.55,
+     "sure": 4.78,
+     "metin": "The answer is not in the paper. It is in the wall behind it."
+    }
+   ],
+   "bolum": null
+  },
+  {
+   "tip": "kesit",
+   "sure": 11.16,
+   "gecis": "beyaz",
+   "p": {
+    "sacak": 0.45,
+    "etiketler": [
+     {
+      "t": 1.55,
+      "n": [
+       1.2,
+       1.9,
+       -3.95
+      ],
+      "metin": "Plaster walls",
+      "yon": "sag"
+     },
+     {
+      "t": 6.84,
+      "n": [
+       -3.45,
+       4.6,
+       -1.0
+      ],
+      "metin": "Wood lath",
+      "yon": "sol"
+     }
+    ]
+   },
+   "kamera": [
+    {
+     "t": 0,
+     "p": [
+      1,
+      6.5,
+      27
+     ],
+     "h": [
+      1,
+      3.3,
+      0
+     ]
+    },
+    {
+     "t": 5.64,
+     "p": [
+      0.5,
+      4.8,
+      15
+     ],
+     "h": [
+      -0.5,
+      3.3,
+      -1.5
+     ]
+    },
+    {
+     "t": 11.163605,
+     "p": [
+      0.3,
+      4.6,
+      13.5
+     ],
+     "h": [
+      -0.6,
+      3.3,
+      -1.5
+     ]
+    }
+   ],
+   "altyazi": [
+    {
+     "t": 0.55,
+     "sure": 4.94,
+     "metin": "Before the Second World War, most interior walls were plaster."
+    },
+    {
+     "t": 5.64,
+     "sure": 5.07,
+     "metin": "Workers troweled it by hand, over thin strips of wood called lath."
+    }
+   ],
+   "bolum": {
+    "ust": "CHAPTER 01",
+    "ad": "The Wall Behind the Paper"
+   }
+  },
+  {
+   "tip": "katmanYakin",
+   "sure": 10.5,
+   "gecis": "beyaz",
+   "p": {
+    "katmanlar": [
+     {
+      "ad": "Finish coat",
+      "k": 0.004,
+      "renk": "#f2efe9"
+     },
+     {
+      "ad": "Brown coat",
+      "k": 0.009,
+      "renk": "#e3ddd2"
+     },
+     {
+      "ad": "Scratch coat",
+      "k": 0.01,
+      "renk": "#d6d0c4"
+     },
+     {
+      "ad": "Wood lath",
+      "k": 0.025,
+      "renk": "#e6c38e"
+     }
+    ]
+   },
+   "altyazi": [
+    {
+     "t": 0.55,
+     "sure": 4.73,
+     "metin": "Plaster went on in coats, and every coat needed time to dry."
+    },
+    {
+     "t": 5.43,
+     "sure": 4.61,
+     "metin": "The result was hard and solid, but rarely perfectly smooth."
+    }
+   ]
+  },
+  {
+   "tip": "isaretliEv",
+   "sure": 12.98,
+   "gecis": "beyaz",
+   "p": {
+    "ev": "kirma",
+    "isaretler": [
+     {
+      "t": 1.05,
+      "n": [
+       -1.6,
+       4.4,
+       3.13
+      ],
+      "r": 40,
+      "etiket": "Crack"
+     },
+     {
+      "t": 5.5,
+      "n": [
+       1.6,
+       1.4,
+       3.13
+      ],
+      "r": 44,
+      "etiket": "Uneven patch"
+     },
+     {
+      "t": 6.699999999999999,
+      "n": [
+       2.7,
+       4.2,
+       3.13
+      ],
+      "r": 36,
+      "etiket": "Old stain"
+     }
+    ]
+   },
+   "altyazi": [
+    {
+     "t": 0.55,
+     "sure": 3.4,
+     "metin": "As the house settled, plaster cracked."
+    },
+    {
+     "t": 4.1,
+     "sure": 8.43,
+     "metin": "Wallpaper covered all of it. Hairline cracks, uneven patches, and old stains disappeared in an afternoon."
+    }
+   ]
+  },
+  {
+   "tip": "baslikKarti",
+   "sure": 3.74,
+   "gecis": "beyaz",
+   "p": {
+    "ust": "LAYER 2",
+    "baslik": "A Wall in a Day",
+    "alt": "GYPSUM BOARD",
+    "numara": "02"
+   },
+   "altyazi": [
+    {
+     "t": 0.55,
+     "sure": 2.74,
+     "metin": "Then a new kind of wall arrived."
+    }
+   ],
+   "bolum": null
+  },
+  {
+   "tip": "katmanYakin",
+   "sure": 11.27,
+   "gecis": "beyaz",
+   "p": {
+    "katmanlar": [
+     {
+      "ad": "Paper face",
+      "k": 0.003,
+      "renk": "#f1eee8"
+     },
+     {
+      "ad": "Gypsum core",
+      "k": 0.013,
+      "renk": "#e4e2dc"
+     },
+     {
+      "ad": "Paper face",
+      "k": 0.003,
+      "renk": "#f1eee8"
+     },
+     {
+      "ad": "Stud",
+      "k": 0.09,
+      "renk": "#e6c38e"
+     }
+    ]
+   },
+   "altyazi": [
+    {
+     "t": 0.55,
+     "sure": 4.75,
+     "metin": "Gypsum board is a layer of gypsum pressed between two sheets of paper."
+    },
+    {
+     "t": 5.45,
+     "sure": 5.37,
+     "metin": "Nail it to the studs, tape the seams, and the wall is ready the same day."
+    }
+   ],
+   "bolum": {
+    "ust": "CHAPTER 02",
+    "ad": "A Wall in a Day"
+   }
+  },
+  {
+   "tip": "vurguSira",
+   "sure": 10.48,
+   "gecis": "beyaz",
+   "p": {
+    "evler": [
+     {
+      "tip": "kutu"
+     },
+     {
+      "tip": "kutu"
+     },
+     {
+      "tip": "egimli"
+     },
+     {
+      "tip": "kutu"
+     },
+     {
+      "tip": "kutu"
+     },
+     {
+      "tip": "egimli"
+     }
+    ]
+   },
+   "altyazi": [
+    {
+     "t": 0.55,
+     "sure": 4.64,
+     "metin": "After the war, builders had to put up houses faster than ever."
+    },
+    {
+     "t": 5.34,
+     "sure": 4.69,
+     "metin": "Whole neighborhoods went up with walls made of board, not plaster."
+    }
+   ]
+  },
+  {
+   "tip": "isaretliEv",
+   "sure": 11.75,
+   "gecis": "beyaz",
+   "p": {
+    "ev": "kutu",
+    "isaretler": [
+     {
+      "t": 2.1500000000000004,
+      "n": [
+       -1.5,
+       4.4,
+       3.03
+      ],
+      "r": 44,
+      "etiket": "Latex paint"
+     },
+     {
+      "t": 7.090000000000001,
+      "n": [
+       1.5,
+       4.4,
+       3.03
+      ],
+      "r": 44,
+      "etiket": "Water cleanup"
+     },
+     {
+      "t": 8.59,
+      "n": [
+       0.9,
+       1.3,
+       3.03
+      ],
+      "r": 52,
+      "etiket": "Roller"
+     }
+    ]
+   },
+   "altyazi": [
+    {
+     "t": 0.55,
+     "sure": 5.49,
+     "metin": "At about the same time, water based latex paint reached hardware stores."
+    },
+    {
+     "t": 6.19,
+     "sure": 5.11,
+     "metin": "It dried quickly, cleaned up with water, and went on with a roller."
+    }
+   ]
+  },
+  {
+   "tip": "veriIzgara",
+   "sure": 9.45,
+   "gecis": "beyaz",
+   "p": {
+    "renk": "#e2a36b",
+    "adimlar": [
+     {
+      "t": 0,
+      "oran": 0.9
+     },
+     {
+      "t": 4.39,
+      "oran": 0.04
+     }
+    ]
+   },
+   "altyazi": [
+    {
+     "t": 0.55,
+     "sure": 3.69,
+     "metin": "A smooth new wall no longer needed anything to hide."
+    },
+    {
+     "t": 4.39,
+     "sure": 4.61,
+     "metin": "Room by room, a coat of paint replaced the roll of paper."
+    }
+   ]
+  },
+  {
+   "tip": "katmanYakin",
+   "sure": 14.35,
+   "gecis": "beyaz",
+   "p": {
+    "katmanlar": [
+     {
+      "ad": "Wallpaper",
+      "k": 0.003,
+      "renk": "#d98b4a"
+     },
+     {
+      "ad": "Paste",
+      "k": 0.002,
+      "renk": "#ece2c6"
+     },
+     {
+      "ad": "Paper face",
+      "k": 0.002,
+      "renk": "#f1eee8"
+     },
+     {
+      "ad": "Gypsum core",
+      "k": 0.013,
+      "renk": "#e4e2dc"
+     }
+    ]
+   },
+   "altyazi": [
+    {
+     "t": 0.55,
+     "sure": 2.43,
+     "metin": "There was one more problem."
+    },
+    {
+     "t": 3.13,
+     "sure": 5.58,
+     "metin": "On gypsum board, wallpaper paste grips the paper face of the board itself."
+    },
+    {
+     "t": 8.87,
+     "sure": 5.03,
+     "metin": "Pull the old wallpaper off, and the face of the wall can tear away with it."
+    }
+   ]
+  },
+  {
+   "tip": "sokak",
+   "sure": 10.8,
+   "gecis": "beyaz",
+   "p": {
+    "evler": [
+     "kutu",
+     "egimli",
+     "kutu",
+     "kutu",
+     "egimli",
+     "kutu",
+     "kutu"
+    ],
+    "agac": true
+   },
+   "kamera": [
+    {
+     "t": 0,
+     "p": [
+      6,
+      8,
+      16
+     ],
+     "h": [
+      2,
+      3,
+      -4
+     ]
+    },
+    {
+     "t": 10.798707,
+     "p": [
+      10,
+      18,
+      38
+     ],
+     "h": [
+      0,
+      1.5,
+      -4
+     ]
+    }
+   ],
+   "altyazi": [
+    {
+     "t": 0.55,
+     "sure": 4.18,
+     "metin": "So wallpaper did not lose because it went out of style."
+    },
+    {
+     "t": 4.88,
+     "sure": 5.47,
+     "metin": "It lost because the wall behind it changed, and paint fit the new wall better."
+    }
+   ]
+  }
+ ]
+}

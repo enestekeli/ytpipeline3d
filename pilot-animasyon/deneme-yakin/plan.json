@@ -1,0 +1,449 @@
+{
+ "fps": 30,
+ "altyazi": true,
+ "sahneler": [
+  {
+   "tip": "sokak",
+   "sure": 8.57,
+   "gecis": "beyaz",
+   "p": {
+    "evler": [
+     "kirma",
+     "besik",
+     "kirma",
+     "besik",
+     "kirma"
+    ],
+    "agac": true,
+    "aralik": 7
+   },
+   "kamera": [
+    {
+     "t": 0,
+     "p": [
+      -24,
+      11,
+      25
+     ],
+     "h": [
+      -26,
+      2.5,
+      -4
+     ]
+    },
+    {
+     "t": 8.573288,
+     "p": [
+      16,
+      11,
+      25
+     ],
+     "h": [
+      14,
+      2.5,
+      -4
+     ]
+    }
+   ],
+   "altyazi": [
+    {
+     "t": 0.55,
+     "sure": 7.57,
+     "metin": "Drive through an American suburb built in the nineteen sixties, and the houses sit apart, with grass on every side."
+    }
+   ]
+  },
+  {
+   "tip": "sokak",
+   "sure": 10.93,
+   "gecis": "beyaz",
+   "p": {
+    "evler": [
+     "kutu",
+     "egimli",
+     "kutu",
+     "kutu",
+     "egimli",
+     "kutu",
+     "kutu"
+    ],
+    "aralik": 1.4
+   },
+   "kamera": [
+    {
+     "t": 0,
+     "p": [
+      -10,
+      10,
+      22
+     ],
+     "h": [
+      -10,
+      3,
+      -4
+     ]
+    },
+    {
+     "t": 5.9,
+     "p": [
+      2,
+      9.5,
+      20
+     ],
+     "h": [
+      1,
+      2.4,
+      -4
+     ]
+    },
+    {
+     "t": 10.928866000000001,
+     "p": [
+      4.5,
+      9.2,
+      19
+     ],
+     "h": [
+      3,
+      2.4,
+      -4
+     ]
+    }
+   ],
+   "altyazi": [
+    {
+     "t": 0.55,
+     "sure": 5.2,
+     "metin": "Drive through one built in the last ten years, and the walls are almost touching."
+    },
+    {
+     "t": 5.9,
+     "sure": 4.58,
+     "metin": "From one side window, you can nearly reach the neighbor's siding."
+    }
+   ]
+  },
+  {
+   "tip": "baslikKarti",
+   "sure": 4.41,
+   "gecis": "beyaz",
+   "p": {
+    "ust": "LAYER 1",
+    "baslik": "Bigger Houses",
+    "alt": "WHY ARE NEW HOMES SO CLOSE?",
+    "numara": "01"
+   },
+   "altyazi": [
+    {
+     "t": 0.55,
+     "sure": 3.41,
+     "metin": "The first reason is inside the house itself."
+    }
+   ],
+   "bolum": null
+  },
+  {
+   "tip": "malzemeBloklari",
+   "sure": 12.69,
+   "gecis": "beyaz",
+   "p": {
+    "sol": {
+     "etiket": "1973",
+     "adet": 15
+    },
+    "sag": {
+     "etiket": "2015",
+     "adet": 25
+    },
+    "carpan": "×1.6",
+    "tSol": 0.8500000000000001,
+    "tSag": 7.64,
+    "tCarpan": 10.6291747
+   },
+   "altyazi": [
+    {
+     "t": 0.55,
+     "sure": 6.64,
+     "metin": "In nineteen seventy three, the typical new American house had about fifteen hundred square feet."
+    },
+    {
+     "t": 7.34,
+     "sure": 4.9,
+     "metin": "By twenty fifteen, it had grown to almost twenty five hundred."
+    }
+   ],
+   "bolum": {
+    "ust": "CHAPTER 01",
+    "ad": "Bigger Houses"
+   }
+  },
+  {
+   "tip": "parselPlan",
+   "sure": 10.94,
+   "gecis": "beyaz",
+   "p": {
+    "pay": 0,
+    "etiket": "House",
+    "t0": 6.71
+   },
+   "altyazi": [
+    {
+     "t": 0.55,
+     "sure": 6.01,
+     "metin": "But the lots did not grow with the houses. If anything, they got smaller."
+    },
+    {
+     "t": 6.71,
+     "sure": 3.78,
+     "metin": "So the building now covers far more of its own land."
+    }
+   ]
+  },
+  {
+   "tip": "baslikKarti",
+   "sure": 4.08,
+   "gecis": "beyaz",
+   "p": {
+    "ust": "LAYER 2",
+    "baslik": "The Price of Land",
+    "alt": "ROADS, PIPES, LOTS",
+    "numara": "02"
+   },
+   "altyazi": [
+    {
+     "t": 0.55,
+     "sure": 3.08,
+     "metin": "The second reason is the price of land."
+    }
+   ],
+   "bolum": null
+  },
+  {
+   "tip": "veriIzgara",
+   "sure": 12.21,
+   "gecis": "beyaz",
+   "p": {
+    "renk": "#e2a36b",
+    "adimlar": [
+     {
+      "t": 0,
+      "oran": 0.35
+     },
+     {
+      "t": 6.16,
+      "oran": 1.0
+     }
+    ]
+   },
+   "altyazi": [
+    {
+     "t": 0.55,
+     "sure": 5.06,
+     "metin": "Every lot needs a road in front, and water and sewer lines underneath."
+    },
+    {
+     "t": 5.76,
+     "sure": 6.0,
+     "metin": "Fit more homes along the same street, and each one pays a smaller share of that cost."
+    }
+   ],
+   "bolum": {
+    "ust": "CHAPTER 02",
+    "ad": "The Price of Land"
+   }
+  },
+  {
+   "tip": "baslikKarti",
+   "sure": 4.33,
+   "gecis": "beyaz",
+   "p": {
+    "ust": "LAYER 3",
+    "baslik": "What the Gap Did",
+    "alt": "LIGHT AND AIR",
+    "numara": "03"
+   },
+   "altyazi": [
+    {
+     "t": 0.55,
+     "sure": 3.33,
+     "metin": "But the gap between houses was doing a job."
+    }
+   ],
+   "bolum": null
+  },
+  {
+   "tip": "gunesAcisi",
+   "sure": 17.36,
+   "gecis": "beyaz",
+   "p": {
+    "sacak": 0.9,
+    "acilar": [
+     {
+      "t": 0.3,
+      "aci": 73,
+      "not": "Summer noon"
+     },
+     {
+      "t": 6.29,
+      "aci": 27,
+      "not": "Winter noon",
+      "etiket": "Light reaches in"
+     },
+     {
+      "t": 12.0,
+      "aci": 27,
+      "not": "With a house next door"
+     }
+    ],
+    "komsu": {
+     "t": 11.8,
+     "aralik": 1.5,
+     "h": 7.2
+    }
+   },
+   "kamera": [
+    {
+     "t": 0,
+     "p": [
+      -4.4,
+      6.8,
+      25
+     ],
+     "h": [
+      -3.6,
+      5.2,
+      0
+     ]
+    },
+    {
+     "t": 17.358480999999998,
+     "p": [
+      -4.2,
+      6.6,
+      23.5
+     ],
+     "h": [
+      -3.5,
+      5.2,
+      0
+     ]
+    }
+   ],
+   "altyazi": [
+    {
+     "t": 0.55,
+     "sure": 5.59,
+     "metin": "In summer, the noon sun stands high, and the eaves keep it off the windows."
+    },
+    {
+     "t": 6.29,
+     "sure": 4.96,
+     "metin": "In winter, it sits low, and its light reaches deep into the room."
+    },
+    {
+     "t": 11.4,
+     "sure": 5.51,
+     "metin": "Put another house a few feet away, and that low winter light lands on a wall instead."
+    }
+   ],
+   "bolum": {
+    "ust": "CHAPTER 03",
+    "ad": "What the Gap Did"
+   }
+  },
+  {
+   "tip": "isaretliEv",
+   "sure": 8.12,
+   "gecis": "beyaz",
+   "p": {
+    "ev": "kutu",
+    "isaretler": [
+     {
+      "t": 1.75,
+      "n": [
+       2.72,
+       4.5,
+       -1.2
+      ],
+      "r": 44,
+      "etiket": "Window faces siding"
+     },
+     {
+      "t": 3.75,
+      "n": [
+       4.0,
+       0.05,
+       -2.6
+      ],
+      "r": 40,
+      "etiket": "Side yard"
+     }
+    ]
+   },
+   "altyazi": [
+    {
+     "t": 0.55,
+     "sure": 7.12,
+     "metin": "Buyers got more rooms, but side windows that face siding, and a yard you can cross in three steps."
+    }
+   ]
+  },
+  {
+   "tip": "sokak",
+   "sure": 12.64,
+   "gecis": "beyaz",
+   "p": {
+    "evler": [
+     "kutu",
+     "egimli",
+     "kutu",
+     "kutu",
+     "egimli",
+     "kutu",
+     "kutu"
+    ],
+    "aralik": 1.4
+   },
+   "kamera": [
+    {
+     "t": 0,
+     "p": [
+      2,
+      9.5,
+      20
+     ],
+     "h": [
+      0,
+      2.4,
+      -4
+     ]
+    },
+    {
+     "t": 12.638413,
+     "p": [
+      8,
+      20,
+      46
+     ],
+     "h": [
+      0,
+      3.4,
+      -4
+     ]
+    }
+   ],
+   "altyazi": [
+    {
+     "t": 0.55,
+     "sure": 3.69,
+     "metin": "So the houses are not close together by accident."
+    },
+    {
+     "t": 4.39,
+     "sure": 7.8,
+     "metin": "Bigger homes on smaller, pricier land leave only one place to give up space. The gap in between."
+    }
+   ]
+  }
+ ]
+}

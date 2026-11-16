@@ -1,0 +1,474 @@
+/**
+ * Bina kiti — sahne tipleri A: veri ızgarası, parsel planı, güneş açısı, sınır düzlemi, katman yakın planı.
+ * Her bileşen: {sn, sure, p (parametreler), kamera?} alır. sn = sahne içi saniye.
+ */
+import React, {useMemo} from 'react';
+import * as THREE from 'three';
+import {KESIT, KesitEv} from '../noki/kesit';
+import {Kenarli, Kutu, KutuEv, P} from '../noki/parcalar';
+import {type Anahtar, Etiket, RENK, SERIF, Sahne3D, Sayi, type V3, ara, tohumlu, useYazi, yumusat} from './temel';
+
+export type SahneBilesen<T> = React.FC<{sn: number; sure: number; p: T; kamera?: Anahtar[]}>;
+
+// ================================================================ 1. VERİ IZGARASI
+/** Mini ev: kutu + beşik çatı. */
+const miniGovde = new THREE.BoxGeometry(0.9, 0.75, 0.8);
+const miniCati = (() => {
+	const s = new THREE.Shape();
+	s.moveTo(-0.5, 0);
+	s.lineTo(0.5, 0);
+	s.lineTo(0, 0.32);
+	s.closePath();
+	const g = new THREE.ExtrudeGeometry(s, {depth: 0.9, bevelEnabled: false});
+	g.translate(0, 0, -0.45);
+	return g;
+})();
+const MiniEv: React.FC<{k: V3; renk: string}> = ({k, renk}) => (
+	<group position={k}>
+		<Kenarli geo={miniGovde} konum={[0, 0.375, 0]} renk={renk} cizgi={0.35} />
+		<Kenarli geo={miniCati} konum={[0, 0.75, 0]} don={[0, Math.PI / 2, 0]} renk={renk} cizgi={0.35} esik={30} />
+		<Kutu b={[0.22, 0.2, 0.02]} k={[-0.2, 0.4, 0.41]} renk="#d9d7d2" cizgi={0.35} golgeAt={false} />
+		<Kutu b={[0.22, 0.2, 0.02]} k={[0.2, 0.4, 0.41]} renk="#d9d7d2" cizgi={0.35} golgeAt={false} />
+	</group>
+);
+
+export type VeriIzgaraP = {
+	satir?: number;
+	sutun?: number;
+	/** t: sahne içi saniye; oran 0..1; yil: üst etiket; etiket: büyük sayı (örn. "41.5%"). */
+	adimlar: {t: number; oran: number; yil?: string; etiket?: string; not?: string}[];
+	renk?: string;
+	baslik?: string;
+};
+
+export const VeriIzgara: SahneBilesen<VeriIzgaraP> = ({sn, p, kamera}) => {
+	const S = p.satir ?? 10;
+	const C = p.sutun ?? 10;
+	const N = S * C;
+	const sira = useMemo(() => {
+		const r = tohumlu(31);
+		const idx = Array.from({length: N}, (_, i) => i);
+		for (let i = N - 1; i > 0; i--) {
+			const j = Math.floor(r() * (i + 1));
+			[idx[i], idx[j]] = [idx[j], idx[i]];
+		}
+		const rank = new Array<number>(N);
+		idx.forEach((k, r2) => (rank[k] = r2));
+		return rank;
+	}, [N]);
+	const A = p.adimlar;
+	let i = 0;
+	while (i < A.length - 1 && sn >= A[i + 1].t) i++;
+	const onceki = A[i];
+	const dongu = A[i].t;
+	const g = yumusat(ara(sn, [dongu, dongu + 0.8], [0, 1]));
+	const prev = i > 0 ? A[i - 1].oran : 0;
+	const oran = prev + (onceki.oran - prev) * g;
+	const kirmizi = oran * N;
+	// yıl/etiket vermeyen adım öncekini korur (43.0% 5 sn sonra kayboluyordu)
+	const sonYil = [...A.slice(0, i + 1)].reverse().find((a) => a.yil)?.yil;
+	const etiketAdim = [...A.slice(0, i + 1)].reverse().find((a) => a.etiket);
+	const etiketOp = etiketAdim === onceki ? g : 1;
+	const ana = new THREE.Color(P.kil);
+	const vurgu = new THREE.Color(p.renk ?? RENK.kirmiziAcik);
+	// ev aralığı + tepeden kamera: arka sıranın çatısı ön sıraya binmez (izdüşümde ≥0,2 m boşluk)
+	const ad = 1.8;
+	return (
+		<Sahne3D
+			sn={sn}
+			kamera={kamera ?? [
+				{t: 0, p: [12, 43, 24], h: [0, 0, 0.4]},
+				{t: 20, p: [10.8, 42, 22.5], h: [0, 0, 0.4]},
+			]}
+			sis={[60, 150]}
+			golgeAlan={18}
+			ust={() => (
+				<>
+					{sonYil ? <Sayi x={150} y={235} deger={sonYil} op={1} boy={50} hiza="sol" /> : null}
+					{etiketAdim?.etiket ? <Sayi x={150} y={330} deger={etiketAdim.etiket} op={etiketOp} boy={72} renk={RENK.kirmizi} hiza="sol" /> : null}
+					{onceki.not ? (
+						<div style={{position: 'absolute', left: 152, top: 384, maxWidth: 520, fontFamily: SERIF, fontWeight: 600, fontSize: 32, lineHeight: '40px', color: RENK.yazi, opacity: g, background: 'rgba(250,249,246,0.85)', padding: '2px 8px'}}>{onceki.not}</div>
+					) : null}
+					{p.baslik ? <div style={{position: 'absolute', left: 152, top: 150, fontFamily: SERIF, fontWeight: 700, fontSize: 30, color: RENK.yazi}}>{p.baslik}</div> : null}
+				</>
+			)}
+		>
+			{Array.from({length: N}, (_, k) => {
+				const r = sira[k];
+				const t = Math.max(0, Math.min(1, kirmizi - r));
+				const c = ana.clone().lerp(vurgu, t);
+				const x = ((k % C) - (C - 1) / 2) * ad;
+				const z = (Math.floor(k / C) - (S - 1) / 2) * ad;
+				return <MiniEv key={k} k={[x, 0, z]} renk={`#${c.getHexString()}`} />;
+			})}
+		</Sahne3D>
+	);
+};
+
+// ================================================================ 2. PARSEL PLANI (üstten)
+export type ParselPlanP = {
+	/** Mavi alan = ortadaki evin taban alanı; pay: duvar dışına taşan ek bant (m, örn. sayılan saçak payı). */
+	pay?: number;
+	etiket?: string;
+	/** Kenar ölçüsü yazısı (örn. "3.3 ft"). */
+	olcu?: string;
+	t0?: number;
+};
+
+const kesikCizgi = (pts: [number, number][], y: number) => {
+	const g = new THREE.BufferGeometry().setFromPoints([...pts, pts[0]].map(([x, z]) => new THREE.Vector3(x, y, z)));
+	return g;
+};
+
+export const ParselPlan: SahneBilesen<ParselPlanP> = ({sn, p, kamera}) => {
+	const t0 = p.t0 ?? 0.8;
+	const w = 10;
+	const d = 12;
+	const aw = 6.2 + 2 * (p.pay ?? 0);
+	const adp = 6.8 + 2 * (p.pay ?? 0);
+	const buyu = yumusat(ara(sn, [t0, t0 + 1.0], [0, 1]));
+	const cizgi = useMemo(() => {
+		const g = kesikCizgi(
+			[
+				[-w / 2, -d / 2],
+				[w / 2, -d / 2],
+				[w / 2, d / 2],
+				[-w / 2, d / 2],
+			],
+			0.06,
+		);
+		return g;
+	}, []);
+	const malz = useMemo(() => new THREE.LineDashedMaterial({color: '#3a332b', dashSize: 0.35, gapSize: 0.2}), []);
+	const line = useMemo(() => {
+		const l = new THREE.Line(cizgi, malz);
+		l.computeLineDistances();
+		return l;
+	}, [cizgi, malz]);
+	return (
+		<Sahne3D
+			sn={sn}
+			kamera={kamera ?? [
+				{t: 0, p: [0, 95, 1.5], h: [0, 0, 0], fov: 15},
+				{t: 12, p: [0, 88, 1.4], h: [0, 0, 0], fov: 15},
+			]}
+			golgeAlan={30}
+			sis={[160, 320]}
+			ust={(an, izd) => {
+				const m = izd([0, 6.5, -0.3]);
+				const o = izd([w / 2, 0.06, d / 2 + 0.8]);
+				return (
+					<>
+						{p.etiket ? <Sayi x={m.x} y={m.y} deger={p.etiket} op={buyu} boy={36} renk="#ffffff" kutu={false} /> : null}
+						{p.olcu ? <Sayi x={o.x} y={o.y} deger={p.olcu} op={buyu} boy={32} kutu /> : null}
+					</>
+				);
+			}}
+		>
+			{/* komşu evler */}
+			<KutuEv k={[-11.5, 0, -1.5]} w={6.6} d={7.2} h={5.8} />
+			<KutuEv k={[0, 0, -0.3]} w={6.2} d={6.8} h={5.9} />
+			<KutuEv k={[11.5, 0, -1.2]} w={6.6} d={7.0} h={5.6} />
+			<primitive object={line} />
+			{/* mavi yapı alanı */}
+			<mesh position={[0, 6.4, -0.3]} scale={[Math.max(0.001, buyu * aw), Math.max(0.001, buyu * adp), 1]} rotation={[-Math.PI / 2, 0, 0]}>
+				<planeGeometry args={[1, 1]} />
+				<meshBasicMaterial color={RENK.mavi} transparent opacity={0.42} depthWrite={false} toneMapped={false} />
+			</mesh>
+			{/* yol */}
+			<Kutu b={[60, 0.04, 6]} k={[0, 0, d / 2 + 3.6]} renk={P.yol} cizgi={0.25} golgeAt={false} />
+		</Sahne3D>
+	);
+};
+
+// ================================================================ 3. GÜNEŞ AÇISI
+export type GunesAcisiP = {
+	/** Sırayla gösterilecek açılar (sahne içi saniye). */
+	acilar: {t: number; aci: number; etiket?: string; not?: string}[];
+	sacak?: number;
+	/** Güneş tarafında komşu evin duvarı: saçak ucundan aralik (m) ötede, h yüksekliğinde; t'de yükselir. Işını keserse leke oluşmaz. */
+	komsu?: {t: number; aralik: number; h: number};
+};
+
+export const GunesAcisi: SahneBilesen<GunesAcisiP> = ({sn, p, kamera}) => {
+	const yazi = useYazi();
+	const sacak = p.sacak ?? 0.9;
+	const X = KESIT.W / 2;
+	const uc: [number, number] = [-X - sacak, KESIT.ust + 0.05 - sacak * KESIT.egim];
+	const A = p.acilar;
+	let i = 0;
+	while (i < A.length - 1 && sn >= A[i + 1].t) i++;
+	const g = yumusat(ara(sn, [A[i].t, A[i].t + 1.2], [0, 1]));
+	const once = i > 0 ? A[i - 1].aci : A[0].aci;
+	const aci = (once + (A[i].aci - once) * g) * (Math.PI / 180);
+	// güneş saçak ucundan R uzakta; yüksek açılarda kadraj dışına çıkmasın diye yükseklik ≤ 3 m
+	const R = Math.min(4.6, 3.0 / Math.max(0.2, Math.sin(aci)));
+	const gunes: V3 = [uc[0] - Math.cos(aci) * R, uc[1] + Math.sin(aci) * R, 0.3];
+	// ışın: uçtan ileri, 2. kat döşemesine (y=3.36) değene kadar
+	const yDos = 3.36;
+	const xHit = uc[0] + (uc[1] - yDos) / Math.tan(aci);
+	const ic = -X + KESIT.t;
+	// komşu duvar (sun tarafı): sağ yüzü saçak ucundan aralik kadar solda
+	const kd = p.komsu;
+	const kYuk = kd ? yumusat(ara(sn, [kd.t, kd.t + 1.2], [0, 1])) * kd.h : 0;
+	const kSag = kd ? uc[0] - kd.aralik : 0;
+	const kKal = 0.3;
+	const kSol = kSag - kKal;
+	// ışın komşu duvarın sol yüzüne hangi yükseklikte varır
+	const yKomsu = uc[1] + (uc[0] - kSol) * Math.tan(aci);
+	const engel = kd && kYuk > 0.05 && yKomsu < kYuk;
+	const leke = engel ? 0 : Math.max(0, xHit - ic);
+	const isinBitis: V3 = engel ? [kSol - 0.02, yKomsu, 0.3] : [Math.max(xHit, uc[0] + 0.01), yDos, 0.3];
+	const isin = useMemo(() => new THREE.BufferGeometry(), []);
+	isin.setFromPoints([new THREE.Vector3(...gunes), new THREE.Vector3(...isinBitis)]);
+	const op = ara(sn, [0.2, 0.8], [0, 1]);
+	return (
+		<Sahne3D
+			sn={sn}
+			kamera={kamera ?? [
+				{t: 0, p: [-3.2, 6.8, 23], h: [-2.6, 5.4, 0]},
+				{t: 14, p: [-2.9, 6.6, 21.5], h: [-2.4, 5.3, 0]},
+			]}
+			golgeAlan={16}
+			isik={[gunes[0] * 3, Math.max(8, gunes[1] * 3), 14]}
+			ust={(an, izd) => {
+				const s = izd(gunes);
+				// not + etiket: güneşin ve evin altındaki boş zeminde (komşu duvarın da solunda) sabit bir 3D noktaya bağlı
+				const yaziX = (kd ? kSol : uc[0]) - 1.2;
+				const n = izd([yaziX, 0.9, 0.6]);
+				return (
+					<>
+						<Sayi x={s.x - 40} y={s.y - 26} deger={`${Math.round((aci * 180) / Math.PI)}°`} op={op} boy={40} hiza="sag" />
+						{A[i].not ? (
+							<div style={{position: 'absolute', right: 1920 - n.x, top: n.y - 60, textAlign: 'right', fontFamily: yazi, fontSize: 30, fontWeight: 700, color: RENK.yazi, opacity: g, whiteSpace: 'nowrap'}}>
+								{A[i].not}
+								{A[i].etiket && leke > 0.05 ? <div style={{marginTop: 8, fontSize: 26, fontWeight: 400, color: '#8a6a1f'}}>{A[i].etiket}</div> : null}
+							</div>
+						) : null}
+					</>
+				);
+			}}
+		>
+			<KesitEv k={[0, 0, 0]} sacak={sacak} />
+			{kd && kYuk > 0.01 ? <Kutu b={[kKal, kYuk, KESIT.D]} k={[(kSol + kSag) / 2, 0, -KESIT.D / 2]} renk="#ecebe7" cizgi={0.45} /> : null}
+			<mesh position={gunes}>
+				<sphereGeometry args={[0.42, 24, 16]} />
+				<meshBasicMaterial color={RENK.gunes} toneMapped={false} transparent opacity={op} />
+			</mesh>
+			<mesh position={gunes}>
+				<sphereGeometry args={[0.8, 24, 16]} />
+				<meshBasicMaterial color={RENK.gunes} toneMapped={false} transparent opacity={0.18 * op} depthWrite={false} />
+			</mesh>
+			<line>
+				<primitive object={isin} attach="geometry" />
+				<lineBasicMaterial color="#d9a032" transparent opacity={op} />
+			</line>
+			{leke > 0.02 ? (
+				<mesh position={[ic + leke / 2, yDos + 0.012, -KESIT.D / 2]} rotation={[-Math.PI / 2, 0, 0]}>
+					<planeGeometry args={[leke, KESIT.D]} />
+					<meshBasicMaterial color={RENK.gunes} transparent opacity={0.45 * op} depthWrite={false} toneMapped={false} />
+				</mesh>
+			) : null}
+		</Sahne3D>
+	);
+};
+
+// ================================================================ 4. SINIR DÜZLEMİ (eğik çizgi kısıtı)
+export type SinirDuzlemiP = {
+	/** Sınırdaki başlangıç yüksekliği (m) ve eğim (dikey/yatay). */
+	h0?: number;
+	egim?: number;
+	etiket?: string;
+	solSacak?: number;
+	t0?: number;
+};
+
+export const SinirDuzlemi: SahneBilesen<SinirDuzlemiP> = ({sn, p, kamera}) => {
+	const h0 = p.h0 ?? 5;
+	const k = p.egim ?? 1.25;
+	const t0 = p.t0 ?? 0.8;
+	const b = 0; // sınır x
+	const op = ara(sn, [t0, t0 + 0.8], [0, 1]);
+	const L = 9;
+	const plane = useMemo(() => {
+		// (b, h0) → (b-L, h0 + k L), z boyunca -6..2
+		const g = new THREE.BufferGeometry();
+		const v = [b, h0, 2, b - L, h0 + k * L, 2, b - L, h0 + k * L, -6, b, h0, 2, b - L, h0 + k * L, -6, b, h0, -6];
+		g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+		g.computeVertexNormals();
+		return g;
+	}, [h0, k]);
+	const kesik = useMemo(() => {
+		const m = new THREE.LineDashedMaterial({color: RENK.kirmizi, dashSize: 0.3, gapSize: 0.18});
+		const l1 = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(b, h0, 0.35), new THREE.Vector3(b - L, h0 + k * L, 0.35)]), m);
+		const l2 = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(b, 0, 0.35), new THREE.Vector3(b, 14, 0.35)]), m);
+		l1.computeLineDistances();
+		l2.computeLineDistances();
+		return [l1, l2];
+	}, [h0, k]);
+	const solX = -4.4;
+	const sacak = p.solSacak ?? 0.6;
+	const ucX = solX + KESIT.W / 2 + sacak;
+	const ucY = KESIT.ust + 0.05 - sacak * KESIT.egim;
+	const sinirY = h0 + k * (b - ucX);
+	const asiyor = ucY > sinirY;
+	return (
+		<Sahne3D
+			sn={sn}
+			kamera={kamera ?? [
+				{t: 0, p: [0.5, 6.5, 30], h: [0.3, 4.2, 0]},
+				{t: 12, p: [0.4, 6.4, 27], h: [0.2, 4.4, 0]},
+			]}
+			golgeAlan={18}
+			ust={(an, izd) => {
+				const e = izd([b - 3.2, h0 + k * 3.2, 0.35]);
+				const c = izd([ucX, ucY, 0.35]);
+				return (
+					<>
+						{p.etiket ? <Sayi x={e.x - 30} y={e.y - 40} deger={p.etiket} op={op} boy={30} renk={RENK.kirmizi} hiza="sag" /> : null}
+						{asiyor ? (
+							<svg width={1920} height={1080} style={{position: 'absolute', inset: 0, opacity: ara(sn, [t0 + 1.2, t0 + 1.6], [0, 1])}}>
+								<circle cx={c.x} cy={c.y} r={9} fill={RENK.kirmizi} />
+							</svg>
+						) : null}
+					</>
+				);
+			}}
+		>
+			<KesitEv k={[solX, 0, 0]} sacak={sacak} />
+			<KesitEv k={[4.6, 0, 0]} sacak={0.6} />
+			<mesh geometry={plane}>
+				<meshBasicMaterial color={RENK.kirmizi} transparent opacity={0.13 * op} side={THREE.DoubleSide} depthWrite={false} toneMapped={false} />
+			</mesh>
+			{op > 0.01 ? kesik.map((l, i) => <primitive key={i} object={l} />) : null}
+		</Sahne3D>
+	);
+};
+
+// ================================================================ 5. KATMAN YAKIN PLANI
+export type KatmanYakinP = {
+	/** Dıştan içe katmanlar; renk yoksa boşluk (hava/su kanalı). k = kalınlık (m). */
+	katmanlar: {ad?: string; k: number; renk?: string}[];
+	parcacik?: 'su' | 'hava' | null;
+	yukseklik?: number;
+	/** Verilirse kalınlık doğrusal büyütülür (eski davranış). Verilmezse okunur kalınlık: 0.12 + 0.48·√(k/kmax). */
+	olcek?: number;
+	/** Katmanlar arası açıklık (m): katmanlar birbirine değmez, her etiket kendi katmanını gösterir. */
+	aralik?: number;
+};
+
+/** Dirsekli etiket: noktadan dik yukarı (satir), sonra yatay olarak hiza x'ine; metin çizginin ucunda. */
+const DirsekEtiket: React.FC<{x: number; y: number; satir: number; hiza: number; yon: 'sol' | 'sag'; metin: string; op: number; boy?: number}> = ({
+	x,
+	y,
+	satir,
+	hiza,
+	yon,
+	metin,
+	op,
+	boy = 28,
+}) => {
+	const yazi = useYazi();
+	return (
+	<>
+		<svg width={1920} height={1080} style={{position: 'absolute', inset: 0, opacity: op}}>
+			<polyline points={`${x},${y} ${x},${satir} ${hiza},${satir}`} fill="none" stroke={RENK.yazi} strokeWidth={1.6} />
+			<circle cx={x} cy={y} r={3.5} fill={RENK.yazi} />
+		</svg>
+		<div
+			style={{
+				position: 'absolute',
+				left: yon === 'sag' ? hiza + 12 : undefined,
+				right: yon === 'sol' ? 1920 - hiza + 12 : undefined,
+				top: satir - boy * 0.72,
+				fontFamily: yazi,
+				fontWeight: 700,
+				fontSize: boy,
+				color: RENK.yazi,
+				opacity: op,
+				whiteSpace: 'nowrap',
+			}}
+		>
+			{metin}
+		</div>
+	</>
+	);
+};
+
+export const KatmanYakin: SahneBilesen<KatmanYakinP> = ({sn, p, kamera}) => {
+	const H = p.yukseklik ?? 2.2;
+	const D = 1.4;
+	const acik = p.aralik ?? 0.22;
+	const kmax = Math.max(...p.katmanlar.map((l) => l.k));
+	const katlar = p.katmanlar.map((l) => ({...l, k: p.olcek ? l.k * p.olcek : 0.12 + 0.48 * Math.sqrt(l.k / kmax)}));
+	const toplam = katlar.reduce((t, l) => t + l.k, 0) + acik * (katlar.length - 1);
+	let x = -toplam / 2;
+	const yerler = katlar.map((l, i) => {
+		const merkez = x + l.k / 2;
+		x += l.k + acik;
+		return {...l, merkez, i};
+	});
+	const bosluk = yerler.find((l) => !l.renk);
+	const parcalar = useMemo(() => {
+		const r = tohumlu(5);
+		return Array.from({length: 90}, () => ({y: r(), z: r(), v: 0.6 + r() * 0.6, x: r()}));
+	}, []);
+	const adli = yerler.filter((l) => l.ad);
+	const yariSol = Math.ceil(adli.length / 2);
+	return (
+		<Sahne3D
+			sn={sn}
+			kamera={kamera ?? [
+				{t: 0, p: [3.4, 3.0, 7.4], h: [0, 1.75, -0.6]},
+				{t: 12, p: [3.0, 2.9, 6.9], h: [0, 1.75, -0.6]},
+			]}
+			sis={[14, 44]}
+			golgeAlan={6}
+			isik={[8, 10, 10]}
+			ust={(an, izd) => {
+				// noktalar: her katmanın üst yüzü ortası; etiket satırları bloğun üstünde
+				const nok = adli.map((l) => izd([l.merkez, H + 0.03, -0.18]));
+				const tepe = Math.min(...nok.map((n) => n.y));
+				const solHiza = Math.min(...nok.map((n) => n.x)) - 46;
+				const sagHiza = Math.max(...nok.map((n) => n.x)) + 46;
+				return adli.map((l, j) => {
+					const sol = j < yariSol;
+					// dıştaki katman en alçak satır, içe doğru yükselir → çizgiler kesişmez
+					const sira = sol ? j : adli.length - 1 - j;
+					return (
+						<DirsekEtiket
+							key={j}
+							{...nok[j]}
+							satir={tepe - 52 - sira * 50}
+							hiza={sol ? solHiza : sagHiza}
+							yon={sol ? 'sol' : 'sag'}
+							metin={l.ad!}
+							op={ara(sn, [1.5 + j * 0.25, 1.9 + j * 0.25], [0, 1])}
+						/>
+					);
+				});
+			}}
+		>
+			{yerler.map((l, i) => {
+				if (!l.renk) return null;
+				// montaj: her katman kendi x şeridinde arkadan (−z) kayar; şeritler arası açıklık var, hiçbir şey iç içe geçmez
+				const u = yumusat(ara(sn, [0.15 + i * 0.2, 0.15 + i * 0.2 + 0.9], [0, 1]));
+				return <Kutu key={i} b={[l.k, H, D]} k={[l.merkez, 0.03, -D / 2 - (1 - u) * (D + 0.8)]} renk={l.renk} cizgi={0.45} />;
+			})}
+			<Kutu b={[toplam + 0.4, 0.25, D + 0.3]} k={[0, -0.22, -D / 2]} renk="#cfcdc8" cizgi={0.4} />
+			{bosluk && p.parcacik
+				? parcalar.map((d, i) => {
+						const yol = (d.y * H + sn * d.v * (p.parcacik === 'su' ? -1.1 : 0.7)) % H;
+						const y = yol < 0 ? yol + H : yol;
+						const xx = bosluk.merkez + (d.x - 0.5) * bosluk.k * 0.7;
+						return (
+							<mesh key={i} position={[xx, y, -d.z * D]}>
+								<sphereGeometry args={[p.parcacik === 'su' ? 0.014 : 0.01, 8, 6]} />
+								<meshBasicMaterial color={p.parcacik === 'su' ? '#4f78c4' : '#8c8a86'} toneMapped={false} />
+							</mesh>
+						);
+					})
+				: null}
+		</Sahne3D>
+	);
+};

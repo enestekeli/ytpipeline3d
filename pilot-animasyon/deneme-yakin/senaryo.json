@@ -1,0 +1,40 @@
+{
+	"baslik": "Why Are New American Houses Built So Close Together?",
+	"not": "Kit denemesi 2 (2026-11-10). Yayın değil. Rakamlar: ABD Census yeni tek aile evi medyan alanı 1973 ≈1.525 ft², 2015 ≈2.467 ft²; 40° enlemde öğle güneşi yaz ≈73°, kış ≈27°. Yayından önce kaynakla doğrulanmalı.",
+	"sahneler": [
+		{"tip": "sokak", "cumleler": [
+			"Drive through an American suburb built in the nineteen sixties, and the houses sit apart, with grass on every side."
+		]},
+		{"tip": "sokak2", "cumleler": [
+			"Drive through one built in the last ten years, and the walls are almost touching.",
+			"From one side window, you can nearly reach the neighbor's siding."
+		]},
+		{"tip": "baslikKarti", "cumleler": ["The first reason is inside the house itself."]},
+		{"tip": "malzemeBloklari", "cumleler": [
+			"In nineteen seventy three, the typical new American house had about fifteen hundred square feet.",
+			"By twenty fifteen, it had grown to almost twenty five hundred."
+		]},
+		{"tip": "parselPlan", "cumleler": [
+			"But the lots did not grow with the houses. If anything, they got smaller.",
+			"So the building now covers far more of its own land."
+		]},
+		{"tip": "baslikKarti2", "cumleler": ["The second reason is the price of land."]},
+		{"tip": "veriIzgara", "cumleler": [
+			"Every lot needs a road in front, and water and sewer lines underneath.",
+			"Fit more homes along the same street, and each one pays a smaller share of that cost."
+		]},
+		{"tip": "baslikKarti3", "cumleler": ["But the gap between houses was doing a job."]},
+		{"tip": "gunesAcisi", "cumleler": [
+			"In summer, the noon sun stands high, and the eaves keep it off the windows.",
+			"In winter, it sits low, and its light reaches deep into the room.",
+			"Put another house a few feet away, and that low winter light lands on a wall instead."
+		]},
+		{"tip": "isaretliEv", "cumleler": [
+			"Buyers got more rooms, but side windows that face siding, and a yard you can cross in three steps."
+		]},
+		{"tip": "sokak3", "cumleler": [
+			"So the houses are not close together by accident.",
+			"Bigger homes on smaller, pricier land leave only one place to give up space. The gap in between."
+		]}
+	]
+}

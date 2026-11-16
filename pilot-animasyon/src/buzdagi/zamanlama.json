@@ -1,0 +1,385 @@
+{
+	"motor": "chatterbox",
+	"bolumler": [
+		{
+			"id": "giris",
+			"katman": 0,
+			"ad": "",
+			"yer": "",
+			"tarih": "",
+			"sure": 24.9,
+			"cumleler": [
+				{
+					"metin": "Şanlıurfa'nın Halfeti ilçesinde, Fırat'ın ortasında bir minare yükseliyor.",
+					"bas": 0.0,
+					"son": 5.122
+				},
+				{
+					"metin": "Ama etrafında ne bir cami var, ne de bir köy.",
+					"bas": 5.422,
+					"son": 8.395
+				},
+				{
+					"metin": "Çünkü köy, suyun altında.",
+					"bas": 8.695,
+					"son": 10.482
+				},
+				{
+					"metin": "Dünyada bunun gibi onlarca yer var.",
+					"bas": 10.782,
+					"son": 13.367
+				},
+				{
+					"metin": "Bazılarını herkes bilir. Bazılarını ise çok az kişi duymuştur.",
+					"bas": 13.667,
+					"son": 17.793
+				},
+				{
+					"metin": "Bugün bu yerleri bir buz dağı gibi dizdik.",
+					"bas": 18.093,
+					"son": 20.923
+				},
+				{
+					"metin": "En üstten başlıyoruz ve her katmanda biraz daha derine iniyoruz.",
+					"bas": 21.223,
+					"son": 24.9
+				}
+			]
+		},
+		{
+			"id": "atlantis",
+			"katman": 1,
+			"ad": "Atlantis",
+			"yer": "Platon'un anlatısı",
+			"tarih": "MÖ 360 civarı",
+			"sure": 30.419,
+			"cumleler": [
+				{
+					"metin": "Buz dağının tepesinde, elbette, Atlantis var.",
+					"bas": 0.0,
+					"son": 2.988
+				},
+				{
+					"metin": "Bu hikâyeyi bize ilk anlatan, iki bin dört yüz yıl önce yaşamış filozof Platon.",
+					"bas": 3.288,
+					"son": 8.789
+				},
+				{
+					"metin": "Ona göre Atlantis güçlü bir ada devletiydi ve başkenti, iç içe halkalar hâlinde kurulmuştu.",
+					"bas": 9.089,
+					"son": 15.604
+				},
+				{
+					"metin": "Bir gün ve bir gece içinde denize gömüldü.",
+					"bas": 15.904,
+					"son": 20.075
+				},
+				{
+					"metin": "Ama bir sorun var. Platon'dan önce Atlantis'ten söz eden tek bir kaynak yok.",
+					"bas": 20.375,
+					"son": 25.174
+				},
+				{
+					"metin": "Tarihçilerin çoğu, bunun bir ders vermek için kurgulanmış bir hikâye olduğunu düşünüyor.",
+					"bas": 25.474,
+					"son": 30.419
+				}
+			]
+		},
+		{
+			"id": "halfeti",
+			"katman": 1,
+			"ad": "Halfeti",
+			"yer": "Şanlıurfa",
+			"tarih": "2000",
+			"sure": 22.752,
+			"cumleler": [
+				{
+					"metin": "Halfeti ise bir efsane değil.",
+					"bas": 0.0,
+					"son": 1.916
+				},
+				{
+					"metin": "İki bin yılında Birecik Barajı'nın suları yükselince, eski Halfeti'nin bir kısmı ve Savaşan köyü sular altında kaldı.",
+					"bas": 2.216,
+					"son": 8.418
+				},
+				{
+					"metin": "Köyden geriye, sudan yükselen bir minare kaldı.",
+					"bas": 8.718,
+					"son": 12.341
+				},
+				{
+					"metin": "Bugün tekneler bu minarenin etrafında tur atıyor.",
+					"bas": 12.641,
+					"son": 17.444
+				},
+				{
+					"metin": "Halfeti'nin bir ünü daha var: kara gül. Rengini bu toprağa borçlu olduğu söyleniyor.",
+					"bas": 17.744,
+					"son": 22.752
+				}
+			]
+		},
+		{
+			"id": "zeugma",
+			"katman": 2,
+			"ad": "Zeugma",
+			"yer": "Gaziantep",
+			"tarih": "2000",
+			"sure": 29.363,
+			"cumleler": [
+				{
+					"metin": "Aynı baraj, çok daha eski bir şehri de yuttu: Zeugma.",
+					"bas": 0.0,
+					"son": 4.197
+				},
+				{
+					"metin": "Yaklaşık iki bin üç yüz yıl önce Fırat'ın kıyısında kuruldu ve Roma döneminde önemli bir sınır kenti oldu.",
+					"bas": 4.497,
+					"son": 10.446
+				},
+				{
+					"metin": "Sular yükselmeden önce arkeologlar zamana karşı yarıştı.",
+					"bas": 10.746,
+					"son": 14.857
+				},
+				{
+					"metin": "Villaların tabanlarından yüzlerce metrekare mozaik kurtarıldı.",
+					"bas": 15.157,
+					"son": 19.849
+				},
+				{
+					"metin": "Bunların en ünlüsü Çingene Kızı. Bugün Gaziantep'teki Zeugma Mozaik Müzesi'nde.",
+					"bas": 20.149,
+					"son": 25.906
+				},
+				{
+					"metin": "Şehrin bir kısmı ise hâlâ baraj gölünün altında.",
+					"bas": 26.206,
+					"son": 29.363
+				}
+			]
+		},
+		{
+			"id": "hasankeyf",
+			"katman": 2,
+			"ad": "Hasankeyf",
+			"yer": "Batman",
+			"tarih": "2020",
+			"sure": 28.417,
+			"cumleler": [
+				{
+					"metin": "Dicle'nin kıyısındaki Hasankeyf'in hikâyesi daha yakın.",
+					"bas": 0.0,
+					"son": 4.067
+				},
+				{
+					"metin": "Burada insanlar yaklaşık on iki bin yıldır yaşıyordu.",
+					"bas": 4.367,
+					"son": 7.594
+				},
+				{
+					"metin": "İki bin yirmide Ilısu Barajı'nın suları yükseldi ve antik kentin büyük bölümü göl altında kaldı.",
+					"bas": 7.894,
+					"son": 14.62
+				},
+				{
+					"metin": "Ama bazı yapılar suya bırakılmadı.",
+					"bas": 14.92,
+					"son": 17.583
+				},
+				{
+					"metin": "Beş yüz elli yıllık Zeynel Bey Türbesi, dev bir taşıma aracının üstünde iki kilometre öteye taşındı.",
+					"bas": 17.883,
+					"son": 24.563
+				},
+				{
+					"metin": "Tarihi köprünün kalan ayakları ise artık suyun içinde.",
+					"bas": 24.863,
+					"son": 28.417
+				}
+			]
+		},
+		{
+			"id": "kekova",
+			"katman": 3,
+			"ad": "Kekova",
+			"yer": "Antalya",
+			"tarih": "2. yüzyıl",
+			"sure": 27.194,
+			"cumleler": [
+				{
+					"metin": "Antalya'da, Kekova Adası'nın kıyısında, berrak suyun altında duvarlar, merdivenler ve ev temelleri görünüyor.",
+					"bas": 0.0,
+					"son": 7.297
+				},
+				{
+					"metin": "Bu antik yerleşim, büyük olasılıkla ikinci yüzyıldaki depremlerle çöktü ve denize gömüldü.",
+					"bas": 7.597,
+					"son": 13.337
+				},
+				{
+					"metin": "Yakındaki koylarda Likya lahitleri bugün yarı yarıya suyun içinde duruyor.",
+					"bas": 13.637,
+					"son": 18.551
+				},
+				{
+					"metin": "Bölge koruma altında. Batık şehrin üstünde yüzmek ve dalmak yasak.",
+					"bas": 18.851,
+					"son": 23.499
+				},
+				{
+					"metin": "Onu ancak tekneden izleyebiliyorsun.",
+					"bas": 23.799,
+					"son": 27.194
+				}
+			]
+		},
+		{
+			"id": "rungholt",
+			"katman": 3,
+			"ad": "Rungholt",
+			"yer": "Kuzey Denizi",
+			"tarih": "1362",
+			"sure": 28.62,
+			"cumleler": [
+				{
+					"metin": "Şimdi Kuzey Denizi'ne gidiyoruz.",
+					"bas": 0.0,
+					"son": 1.926
+				},
+				{
+					"metin": "Bin üç yüz altmış iki yılının ocak ayında büyük bir fırtına, bugünkü Almanya kıyısındaki Rungholt kasabasını haritadan sildi.",
+					"bas": 2.226,
+					"son": 9.236
+				},
+				{
+					"metin": "Sonraki yüzyıllarda Rungholt bir masala dönüştü.",
+					"bas": 9.536,
+					"son": 13.086
+				},
+				{
+					"metin": "Anlatılana göre kasaba, halkının kibri yüzünden cezalandırılmıştı.",
+					"bas": 13.386,
+					"son": 18.081
+				},
+				{
+					"metin": "Ama iki bin yirmi üçte araştırmacılar, gelgitle açılan çamur düzlüklerinde bir ortaçağ kilisesinin temellerini buldu.",
+					"bas": 18.381,
+					"son": 24.993
+				},
+				{
+					"metin": "Masalın arkasında gerçek bir kasaba vardı.",
+					"bas": 25.293,
+					"son": 28.62
+				}
+			]
+		},
+		{
+			"id": "doggerland",
+			"katman": 4,
+			"ad": "Doggerland",
+			"yer": "Kuzey Denizi",
+			"tarih": "~8.000 yıl önce",
+			"sure": 27.032,
+			"cumleler": [
+				{
+					"metin": "Buz dağının alt katmanlarında artık şehirler değil, kayıp bir kara var.",
+					"bas": 0.0,
+					"son": 4.1
+				},
+				{
+					"metin": "Son buzul çağında Britanya, Avrupa'ya kuru toprakla bağlıydı.",
+					"bas": 4.4,
+					"son": 8.556
+				},
+				{
+					"metin": "Bu ovalarda geyikler, mamutlar ve avcılar dolaşıyordu.",
+					"bas": 8.856,
+					"son": 12.553
+				},
+				{
+					"metin": "Buzullar eridikçe deniz yükseldi ve yaklaşık sekiz bin yıl önce bu kara tamamen sulara gömüldü.",
+					"bas": 12.853,
+					"son": 18.645
+				},
+				{
+					"metin": "Bugün ona Doggerland diyoruz.",
+					"bas": 18.945,
+					"son": 21.219
+				},
+				{
+					"metin": "Kuzey Denizi'ndeki balıkçılar, ağlarıyla hâlâ mamut kemikleri ve taş aletler çıkarıyor.",
+					"bas": 21.519,
+					"son": 27.032
+				}
+			]
+		},
+		{
+			"id": "van",
+			"katman": 4,
+			"ad": "Van Gölü",
+			"yer": "Van",
+			"tarih": "2017",
+			"sure": 23.936,
+			"cumleler": [
+				{
+					"metin": "Ve en dipte, kanıtı en tartışmalı olan yer: Van Gölü.",
+					"bas": 0.0,
+					"son": 4.772
+				},
+				{
+					"metin": "İki bin on yedide bir dalış ekibi, gölün dibinde uzun bir duvar ve kale kalıntıları bulduğunu açıkladı.",
+					"bas": 5.072,
+					"son": 10.652
+				},
+				{
+					"metin": "Ekibe göre bu yapılar yaklaşık üç bin yıllık olabilir, yani Urartular dönemine ait.",
+					"bas": 10.952,
+					"son": 16.49
+				},
+				{
+					"metin": "Ama bu yorum henüz kesin değil.",
+					"bas": 16.79,
+					"son": 18.785
+				},
+				{
+					"metin": "Ayrıntılı bir kazı ve tarihleme olmadan, gölün altında tam olarak ne yattığını bilmiyoruz.",
+					"bas": 19.085,
+					"son": 23.936
+				}
+			]
+		},
+		{
+			"id": "kapanis",
+			"katman": 0,
+			"ad": "",
+			"yer": "",
+			"tarih": "",
+			"sure": 17.004,
+			"cumleler": [
+				{
+					"metin": "Barajlar, depremler, fırtınalar ve yükselen denizler.",
+					"bas": 0.0,
+					"son": 3.373
+				},
+				{
+					"metin": "Her biri bir yeri haritadan sildi. Ama hiçbiri tamamen yok etmedi.",
+					"bas": 3.673,
+					"son": 8.962
+				},
+				{
+					"metin": "Sen bu listeden hangisini biliyordun?",
+					"bas": 9.262,
+					"son": 11.409
+				},
+				{
+					"metin": "Ve sence Van Gölü'nün dibinde gerçekten bir kale var mı? Yorumlarda buluşalım.",
+					"bas": 11.709,
+					"son": 17.004
+				}
+			]
+		}
+	]
+}

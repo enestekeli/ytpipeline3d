@@ -1,0 +1,185 @@
+# SCENE CATALOG — "drawing set" kit (bina-kit)
+
+You turn a finished narration into a **scene draft**: one JSON object that says which coded 3D diagram scene plays under which sentences. The scenes are rendered by code, so only what is listed here exists. Nothing is drawn freehand, there are no photos and no AI images.
+
+## 1. What you return
+
+```json
+{
+  "baslik": "Why Are New American Houses Built So Close Together?",
+  "kalip": "ikiBina",
+  "sahneler": [
+    {"birim": 0, "tip": "sokak", "ortam": "aksam", "p": {"evler": ["kutu", "egimli", "kutu", "kutu", "egimli"], "aralik": 1.4}},
+    {"birim": 2, "tip": "kapak", "p": {"baslik": "Why are new American houses built so close together?"}},
+    {"birim": 3, "tip": "veriIzgara", "bolum": {"ust": "A-1", "ad": "Block", "olcek": "1:1000"}, "p": {"adimlar": [{"t": 0, "oran": 0.35}, {"t": "b5+0.4", "oran": 1.0}]}}
+  ]
+}
+```
+
+- The narration is given to you as numbered **units** (`b0`, `b1`, …), each with its text and length in seconds.
+- `birim` = the unit where the scene **starts**. A scene runs until the next scene's `birim`. The first scene starts at `0`; numbers must increase. You never write durations.
+- `tip` = a scene type from section 4. `p` = that type's parameters. Unknown fields are rejected.
+- Return **only** the JSON object.
+
+### Times inside a scene
+
+Every field named `t`, `t0`, `tSol`… is a moment inside the scene. Write it as:
+
+| form | meaning |
+|---|---|
+| `"b7"` | the moment unit 7 starts being spoken (must be a unit of this scene) |
+| `"b7+1.5"` | 1.5 s after that |
+| `3.2` | 3.2 s after the scene appears |
+| `"son"`, `"son-1"` | the scene's end, one second before the end |
+
+Tie every event to the sentence that names it: a label appears when its word is spoken, never before. Use `"bN+…"` rather than raw numbers whenever you can.
+
+### Optional scene fields
+
+- `ortam`: `"gun"` (default) | `"aksam"` | `"gece"` (windows glow). Use night or dusk for the cold open and for "at home, in the evening" moments, not everywhere.
+- `kase`: up to 2 source stamps, `[{"t": "b10+1.2", "metin": "U.S. CENSUS", "alt": "NEW HOMES · MEDIAN"}]`. `metin` ≤ 22 characters, capitals. Stamp a scene **only** when the narration states a figure from that source. Default position is the top-right corner; override with `x`, `y` (pixels, 1920×1080) only if needed, and keep `y` ≤ 712.
+- `kamera`: leave it out. Every type has a tuned default camera. Give `[{t, p:[x,y,z], h:[x,y,z], fov}]` keys only for a deliberate move (for example a close detail that pulls back), with at least two keys in time order.
+- `gecis`: leave it out (the kit slides a new sheet in). `"kesme"` = hard cut, `"beyaz"` = dip to white.
+- `rol`: `"kahraman"` for a topic-specific shot viewers should remember; otherwise omit it. The cold open is always a hero. Videos of 90 s or longer need at least two hero scenes using different visual mechanisms. Cards cannot be heroes.
+- `sfx`: up to four restrained sync cues, for example `[{"t":"b14","tur":"tik","ses":0.16}]`. Use `kalem` when a drawing or layer appears and `tik` for one decisive measurement, mark or stamp. Do not score every movement; the compiler limits effect density.
+- `bolum`: lightweight sheet change on a **3D scene**, `{"ust":"A-2","ad":"SECTION","olcek":"1:50"}`. It updates the small title-block strip and the final sheet index without stopping the picture. Prefer this over a full-screen `pafta` card.
+- `varlik`: a stable asset name declared once in top-level `varliklar`. Use it when the same house/object returns in different scenes; the compiler injects that asset's defaults for the current scene type, and the scene may override only what changes.
+- `not`: free text for yourself; ignored.
+
+### Visual memory
+
+For a recurring object, declare per-scene representations once instead of reinventing it in every scene:
+
+```json
+{
+  "varliklar": {
+    "ana_ev": {
+      "tipler": {
+        "sokak": {"evler":["kutu","egimli","kutu"]},
+        "isaretliEv": {"ev":"egimli"}
+      }
+    }
+  },
+  "sahneler": [
+    {"birim":0,"tip":"sokak","varlik":"ana_ev","p":{"aralik":1.8}},
+    {"birim":4,"tip":"isaretliEv","varlik":"ana_ev","p":{"isaretler":[{"t":0.5,"n":"yan-pencere-ust","r":44}]}}
+  ]
+}
+```
+
+The channel profile owns semantic colours (`gorselDil.kavramRenkleri`): water stays `su`, faults stay `hata`, safe solutions stay `guvenli`. A new channel changes the palette in its profile without forking scene code.
+
+## 2. The fixed skeleton (every video)
+
+1. **Cold open** (first 2–5 scenes, ideally 20–60 s): prove one odd, concrete detail in uninterrupted 3D, then reveal the wider view. No card, chart, document or data dashboard first. Give the first 15 s at least two timed visual beats or camera moves: odd detail → visible consequence → wider cause. Videos of 3 minutes or longer cannot show the cover before 25 s. The reference channel earns its first title card only after the mystery is visually established.
+2. **`kapak`** (cover sheet), once, after the cold open. It sits under the sentence that asks the video's question and ends with "Let's open the drawings."
+3. **Sheets**: create sheet sections with `bolum` on the first 3D scene of each section: A-1, A-2…, a one-word `ad`, and an `olcek` that gets **smaller in ratio as the video goes deeper** (1:1000 → 1:500 → 1:100 → 1:50 → 1:20 → 1:5 → 1:1). The small title-block strip changes while the explanation keeps moving.
+4. **Full-screen `pafta` is rare punctuation, not the default.** Use none in videos under 2.5 minutes; about one per 2.5 minutes thereafter, at a genuinely major turn. Keep at least two content scenes between full-screen cards. A card lasts about 4–6 s. The compiler rejects card-heavy plans.
+5. **`asBuilt`** as the very last scene: the answer in one line.
+
+`kalip` names the route the sheets take: `supheliler` (three common explanations tested and struck out, then the real one), `takip` (follow water, heat, sound or fire through the building), `zaman` (the same lot or room across decades), `sokum` (peel the building layer by layer), `ikiBina` (two buildings side by side, one difference per sheet), `olcek` (plain zoom from block to detail).
+
+## 3. How to choose scenes
+
+- **Foundations, basements, crawl spaces, slabs, frost depth, footings, soil, clay, cellars, groundwater → `temelKesit`.** It is the only scene that shows what is under the ground. `kesit` is a timber house above ground; `isaretliEv` circles only things you can see from outside (windows, doors, roof, eaves, the side yard) — never point it at a hidden footing, a cellar, clay or soil; `katmanYakin` is only for wall or roof build-ups (layers of a wall), not soil.
+- **Bathrooms, plumbing, drains, traps, vents, stacks, soil pipes → `tesisatKesit` and `sifonDetay`.** `tesisatKesit` shows where the pipes run in a real house (one wall, stacked bathrooms, the stack through the roof, an old British pipe on the outside wall, water and air moving); `sifonDetay` is the close mechanism: the trap's water seal, the weir, the trap arm's slope and length, the vent, siphoning, and branch lengths to scale. Never use `akis` or `kesit` for plumbing. `tesisatKesit` may be up to 50 % of the 3D scenes; two `tesisatKesit` scenes in a row are cut together.
+- **A comparison about depth is drawn in section, never with outside houses.** `abKiyas`, `vurguSira` and `isaretliEv` show houses from outside: two of them look the same whatever the narration says about their foundations. Deep against shallow, basement against slab, "walls already deep", "no room below", frost against no frost → `temelKesit` with two or three columns (for example `bodrum` against `serit`, or `bodrum` against `doseme`), each with a `baslik`. Use `abKiyas` only when the two houses differ above ground.
+- **A room view (`icMekan`) shows only what is inside the room.** Never place its clouds on a bare wall for an idea (cost, a rule, a number, a depth). If the sentence is about the basement or the footing, use `temelKesit`; if it is a number, use a data scene.
+- **A sentence that is struck out and rewritten** ("strike it through, write a new line") → `revizyonNotu`, not a row of houses.
+- **Draw the depth the words claim.** A footing "below the frost line" needs `derinlik` at least 0.3 m deeper than the frost depth (the footing is 0.3 m thick). "Deep" against "shallow" must differ by at least 0.6 m.
+- **Marks arrive with the words.** A label, cloud or region appears within about 1 s of the narration naming it, never 5 s early or late, and never in the last 1.5 s of a scene.
+- **Data scenes start moving at once.** In `sayac`, `abKiyas`, `zamanRayi`, `malzemeBloklari`, `veriIzgara`, `noktaHarita`, `grafikLevha`, `belge`, `oranCubugu` the first timed event must come within 2.5 s of the scene start (the compiler rejects it otherwise). Cards: `pafta` ≤ 12 s, `kapak` ≤ 10 s, `asBuilt` ≤ 20 s on screen.
+- **Never a still picture for more than 15 s.** Between two timed events (and from the last event to the scene end) at most 15 s may pass; a self-drawing chart counts as moving while it draws (3 s), a dial while it fills (2.2 s). Give each new fact in the narration its own timed event, or split the scene. `sokak` has no timed events, so keep it under 15 s. Dials (`sayac`) must start filling at least 3.2 s before the scene ends.
+- **Stamps (`kase`)** always sit small in the top-right corner; `x`/`y` are ignored.
+- **Show what the sentence claims.** A number → `malzemeBloklari`, `grafikLevha`, `oranCubugu`, `sayac`, `veriIzgara`. A place on the house → `isaretliEv`, `kesit`, `icMekan`. A cause moving through the building → `akis`, `gunesAcisi`, `katmanYakin`. A date or a rule → `belge`, `zamanRayi`. Old against new → `abKiyas`, `vurguSira`. Where in the country → `noktaHarita`.
+- **Length.** A scene needs its minimum time (listed per type) and should rarely hold more than 30 s. A long scene must have timed events (several `acilar`, `isaretler`, `adimlar`…) so something changes every 4–8 s. Most scenes cover 1–4 units.
+- **Variety.** Never the same type twice in a row. No type may be more than 30 % of the 3D scenes (`temelKesit` up to 50 %: it is the drawing for anything below ground; `tesisatKesit` up to 50 % in a plumbing video). A full-length video uses at least 8 different types.
+- **Hero moments.** Mark the cold-open reveal and at least one later topic-specific mechanism with `"rol":"kahraman"`. Good pairs are macro detail → full section, room → flow, exterior symptom → hidden construction. A generic chart or card is not a hero. Two heroes may not use the same scene type.
+- **Text on screen is short.** Labels are captions, not sentences; every text field has a character limit and the draft is rejected when it overflows. The narration is already shown as subtitles, so never repeat a sentence as a label.
+- **Only real figures.** A number, year, percentage or quotation may appear on screen only if the narration says it. `belge.alinti` must be a quotation the script actually attributes to that document; otherwise do not use `belge`.
+- **Names for places.** Where a field takes a point, use an anchor name from section 5 instead of coordinates.
+
+## 4. Scene types
+
+House shapes used below: `kutu` (new flat-roof box, attached garage), `egimli` (new, single-slope roof with solar panel), `kirma` (older hip-roof house with eaves), `besik` (older gable-roof house with eaves).
+
+### Skeleton cards
+
+| type | min s | shows | `p` |
+|---|---|---|---|
+| `kapak` | 6 | cover sheet: title, sheet index, a house drawing itself | `baslik` (≤70, the video's question), `seri` (≤24, optional) |
+| `pafta` | 4.2 | **rare full-screen** sheet card for a major turn: number, name, scale, scale bar, index | `no`* (≤5, "A-2"), `ad`* (≤14), `olcek`* (≤8, "1:100"), `alt` (≤44, what this sheet examines), `olcekEtiket` (≤8, "4 m") |
+| `asBuilt` | 6 | closing: all sheets line up, the answer, an ANSWER stamp | `cevap`* (≤90, the answer in one line), `kase` (≤12, default "ANSWER") |
+
+### Street and whole house
+
+| type | min s | shows | `p` |
+|---|---|---|---|
+| `sokak` | 4 | a street of houses with road, pole, tree, car | `evler`* (3–9 house shapes, left to right), `aralik` (gap between houses in m, 1.2–10; small = tight new street), `agac`, `araba`, `direk` (true/false) |
+| `vurguSira` | 4 | a row of houses where chosen ones light up | `evler`* (3–7 of `{tip, vurgu, t}`; `vurgu`: `turuncu` \| `kirmizi` \| `x` (crossed out) \| `soru` (question mark)), `etiket` (≤28), `iptal` (time: the `etiket` — the common answer — is struck through in red, at the words that reject it) |
+| `isaretliEv` | 4 | one house, numbered revision clouds on spots, labels beside the house | `ev` (shape), `isaretler`* (1–4 of `{t, n, r, etiket, carpi}`; `n` = house anchor, `r` = cloud radius px 24–70, `etiket` ≤26, `carpi` true = struck out) |
+| `abKiyas` | 6 | two houses on two plinths, A against B, with a value under each | `sol`*, `sag`* (`{ev, baslik ≤20, deger ≤14, t}`), `tDeger` (when the values appear) |
+| `parselPlan` | 5 | the lot from straight above, the house footprint filled in | `pay` (extra band outside the wall in m, 0–1.5), `etiket` (≤14), `olcu` (≤10, a dimension text), `t0` (when the footprint fills) |
+| `sinirDuzlemi` | 5 | two houses, the lot line and the sloped setback plane | `h0`, `egim` (height in m at the line, slope), `etiket` (≤26), `solSacak`, `t0` |
+
+### Section and inside
+
+| type | min s | shows | `p` |
+|---|---|---|---|
+| `kesit` | 4 | a two-storey **timber** house on short posts, cut open from the front, above ground only (no basement, no soil); optional rain and wet wall — use it for walls, floors, eaves and rain, never for foundations or basements (that is `temelKesit`) | `sacak` (eave depth m, 0–1.2), `ikinci: {sacak}` (a second house beside it to compare), `yagmur: {t}`, `islak: {t, kuru}` (wall gets wet; `kuru` = dry height in m), `olcu: {t, metin ≤10}`, `etiketler` (≤3 of `{t, n, metin ≤26, yon}`; `n` = section anchor) |
+| `temelKesit` | 5 | **foundations below ground**: 1–3 houses cut open down into the soil, side by side — basement, crawl space, slab or a shallow strip footing — with a dashed frost line, water table and a depth dimension | `kolonlar`* (1–3 of `{tip, derinlik, baslik ≤22, kil, merdiven, tugla, t}`; `tip`: `bodrum` (full basement) \| `surunme` (crawl space) \| `doseme` (slab on grade) \| `serit` (shallow strip footing, British style); `derinlik` = footing depth below ground in m, 0.3–3.2; `kil` true = clay soil; `kaya` true = the footing bears on rock (rock layer under that house); `komur` true (basement only) = an old British coal cellar: brick cellar walls, the coal hole cover in the ground outside, a chute and a coal heap, no sofa; `kar` true = snow on the roof; `dolgu` true (serit only) = British trench fill: the narrow trench under each wall is solid concrete up to just below the ground; `sira` true = a British terraced house: attached neighbours on both sides and a pavement in front (with `komur`, the coal hole sits in that pavement); `yalitim` true (doseme/serit) = frost-protected shallow foundation: insulation boards on the footing face and as a wing in the ground; anchors of a `komur` column: `komur` (coal heap), `kapak` (coal hole cover outside), `oluk` (the chute); `taban` = the basement floor (or the ground floor when there is no basement); `merdiven` true = stairs into the basement; `tugla` true = brick house; `kat` 1 or 2 = storeys above ground (say 2 when the narration says two floors); `don` = this house's own frost depth in m (a dashed line under this house only — use it when the columns are in different climates; `donHatti` is one line across all of them; `donT` = when that line appears, at the words that name it); `t` = when that column draws; the first column must draw within 1.5 s), `donHatti: {derinlik, etiket ≤24, t}`, `su: {derinlik, etiket ≤24, t}`, `olcu: {kolon, metin ≤14, t, hedef}` (depth dimension on one column; with a `donHatti` it measures ground to the frost line, `hedef: "temel"` measures to the footing instead — the number in `metin` must be that depth), `etiketler` (≤4 of `{t, kolon, n, metin ≤24, isaret}`; `isaret` true also draws a revision cloud with a numbered delta on the anchor — use it whenever the narration says the drawing is marked up, circled or flagged; `n` = foundation anchor, `kolon` = 0-based column; the middle of three columns takes one label), `dis: {acilis, kar}` (cold open only: until `acilis` the house is seen CLOSED from outside — facade, windows, a front yard, snow if `kar` — then the facade fades and the section opens; open from outside at eye level like the reference channel, cut in when the narration goes inside), `cevap: {t, metin ≤32, iptal, bitis}` (the common answer as a line over the scene, struck through in red at `iptal` — use it instead of a separate card), `yakin` (cold open only, ≤16 camera keys `{t, kolon, n, olcek, dx, dy, goz}`; `goz` = camera height in m for an eye-level exterior shot; `n: "pencere"` = the basement window in the facade: at `t` the camera looks at that anchor from `olcek` × the full-frame distance, 0.15–1; `n: "genel"` = back to the full frame; follow the narration's eye — stairs, the room, then the seam — and end on `genel`), a label's `bitis` = when it fades (use it in a close-up when the eye moves on), `dikisVurgu: {t, kolon}` (the basement wall-floor seam is drawn in red around the room, at the words that name it) |
+| `gunesAcisi` | 6 | section house, sun, a ray, the patch of light on the floor | `acilar`* (1–4 of `{t, aci, etiket ≤26, not ≤30}`; `aci` = sun height in degrees 10–85, `not` = caption such as "Winter noon"), `sacak`, `komsu: {t, aralik, h}` (a neighbour's wall appears `aralik` m away, `h` m tall, and blocks the ray) |
+| `akis` | 5 | particles running along a route through the section house | `yollar`* (1–4 of `{noktalar, tur, boru, t, adet, hiz, etiket ≤22}`; `noktalar` = 2–10 section anchors or `[x,y,z]` in order, `tur`: `su` \| `isi` \| `hava`, `boru` true draws a pipe) |
+| `katmanYakin` | 5 | close-up of a wall or roof build-up as separate slabs with labels | `katmanlar`* (2–6 of `{ad ≤18, k, renk}`, outside to inside; `k` = real thickness in m; a layer without `ad` and `renk` is an air gap), `parcacik`: `su` \| `hava` (particles trying to pass) |
+| `tesisatKesit` | 5 | **bathroom plumbing**: a two-storey house cut open from the front, a bathroom upstairs (and downstairs with `altBanyo`) with a basin and its U-shaped trap holding water, a toilet and a shower, sloping branch drains, the main vertical pipe (the stack) and its vent end above the roof; the buried drain is drawn as a dashed hidden line. One house frames the bathroom side large; two houses side by side compare | `kolonlar`* (1–2 of `{yerlesim, kolon, altBanyo, dus, gully, tugla, baslik ≤22, t}`; `yerlesim`: `tek-duvar` (all fixtures on one wall, short runs; default) \| `daginik` (fixtures scattered round the room, long runs); `kolon`: `ic` (stack inside the wall, out through the roof; default) \| `dis` (old British soil pipe on the outside wall, up past the eaves); `altBanyo` true = a second bathroom directly below on the same stack; `dus` false = no shower (old house); `gully` true = old London two-pipe layout: the basin waste goes out through the wall and down into a grated gully at ground level; `tugla` true = brick walls; `t` = when that house draws, the first within 1.5 s), `su` (≤3 of `{t, kaynak}`: water runs from `lavabo` \| `klozet` \| `dus` \| `hepsi` down the branches into the stack), `hava: {t}` (air rises up the stack and out of the vent end), `duvarVurgu: {t, kolon}` (the bathroom's back wall turns orange: the shared wet wall), `etiketler` (≤4 of `{t, kolon, n, metin ≤24, isaret, bitis}`; `n` = plumbing anchor; `isaret` draws a revision cloud), `kadraj`: `banyo` (one house: default) \| `ev` (whole house), `yakin` (≤8 camera keys `{t, kolon, n, olcek}`: close in on an anchor at `olcek` × the frame distance, 0.15–1; `n: "genel"` back to the frame) |
+| `sifonDetay` | 5 | **2D detail drawing on cream paper** (a drawing-set detail sheet). `mod: "sifon"`: the U-shaped trap under a basin in section with its water seal (blue), the weir (dashed level line), the trap arm sloping to a vent tee; optional slope change, drop dimension and the failure case. `mod: "dallar"`: branch drains drawn to scale from one stack, each with its length (e.g. basin 1.7 m vs WC 6 m) | `mod`, `baslik` (≤40, small sheet heading), sifon mode: `cap` (≤10, pipe size "2 in"), `egim: {metin ≤22, t, son: {metin, t}}` (slope text; `son` = the arm gets steeper at `t` and its allowed length shortens), `uzunluk: {metin ≤12, t, son ≤12}` (arm length dimension; `son` = the shorter length after the slope change), `dusus: {metin ≤14, t}` (the arm's drop, equal to the pipe size), `asim: {t, metin ≤40}` (the arm runs too far: the vent opening drops below the weir, drawn in red), `emme: {t}` (rushing water pulls the seal down the arm), `hava: {t}` (air enters from the vent and the seal stays; only in the correct case, never together with `asim`), `etiketler` (≤4 of `{t, n, metin ≤22, bitis}`; `n`: `sifon` \| `su` \| `savak` (weir) \| `kol` (trap arm) \| `havalandirma` (vent) \| `kolon` (stack) \| `dusus`); dallar mode: `dallar`* (1–3 of `{ad ≤18, uzunluk m 0.2–12, cap ≤10, t}`) |
+| `icMekan` | 4 | a cut-open room with furniture and people | `oda`: `oturma` (sofa, TV, lamp) \| `yatak` (bed, wardrobe), `pencere` (true/false), `isaretler` (≤3 of `{t, n, r, etiket ≤22, yon}`; `n` = room anchor) |
+
+### Hero mechanisms
+
+These use the shared camera, projected anchors and edge-label columns. Use them for a memorable mechanism, not as decorative variety.
+
+| type | min s | shows | `p` |
+|---|---|---|---|
+| `rontgenDetay` | 5 | a whole house with a projected inspection point and a dynamic circular X-ray inset | `icerik`: `duvar` \| `boru` \| `yalitim` \| `catlak`, `etiket`* ≤26, `t`, optional `katmanlar` (2–6 `{ad, renk}`), `vurgu` index |
+
+### Evidence and numbers
+
+| type | min s | shows | `p` |
+|---|---|---|---|
+| `revizyonNotu` | 4 | a sentence on paper: a revision cloud draws around it, a red line strikes it through, a new line is written underneath in red | `baslik` (≤30, small heading), `eski`* (`{metin ≤40, t}`; `t` = when the cloud draws), `cizgi` (`{t}`, when it is struck through), `yeni` (`{metin ≤40, t}`, the corrected line) |
+| `belge` | 6 | a document on a desk; the camera closes in on one line, underlined in red | `yil`* (≤10), `baslik`* (≤40, the document's name), `alinti`* (≤58, the quoted line), `kaynak` (≤60), `t` (when the underline draws) |
+| `malzemeBloklari` | 6 | two stacks of blocks, two years or two cases, with a big multiplier | `sol`*, `sag`* (`{etiket ≤12, adet 1–120}`; one block = one unit you choose, e.g. 100 ft²), `carpan` (≤8, "×1.6"), `tSol`, `tSag`, `tCarpan` |
+| `veriIzgara` | 5 | a grid of small houses; a share of them changes colour step by step | `adimlar`* (1–5 of `{t, oran 0–1, yil ≤10, etiket ≤10, not ≤34}`), `baslik` (≤34), `satir`, `sutun` (4–12), `renk` |
+| `oranCubugu` | 6 | a house with a segmented bar in front (shares of 100) | `ev`, `baslik` (≤40), `parcalar`* (2–5 of `{ad ≤14, oran, renk, t}`; shares must add up to 100) |
+| `grafikLevha` | 6 | a standing board on which a line or bar chart draws itself | `baslik`* (≤40), `xler`* (2–8 labels ≤8), `degerler`* (same count), `ymax`, `birim` (≤10), `tur`: `cizgi` \| `cubuk`, `vurgu` (index of the point to highlight), `t0` |
+| `zamanRayi` | 6 | a wooden rail with year ticks, event posts and period bands | `bas`*, `son`* (first and last year), `adim` (tick step), `olaylar`* (1–5 of `{yil, t, etiket ≤20}`), `bantlar` (≤3 of `{bas, son, t, etiket ≤20, renk}`) |
+| `sayac` | 6 | one to three dials that fill to a value | `kadranlar`* (1–3 of `{deger, max, birim ≤8, etiket ≤22, t}`) |
+| `noktaHarita` | 5 | dot map of the USA or Britain, regions lighting up | `harita`: `abd` \| `britanya`, `bolgeler`* (1–5 of `{lon: [min,max], lat: [min,max], t, etiket ≤16, renk}`; leave `lon`/`lat` out for the whole country) |
+
+`*` = required. Limits such as ≤26 are characters.
+
+## 5. Anchors
+
+**House anchors** (`isaretliEv.isaretler[].n`) — depend on `ev`:
+
+- `kutu`: `pencere-ust-sol`, `pencere-ust-sag`, `garaj-kapisi`, `on-kapi`, `yan-pencere-ust`, `yan-pencere-alt`, `yan-bahce` (the strip of ground beside the house), `cati`, `dis-unite` (outdoor AC unit)
+- `egimli`: `pencere-ust-sol`, `pencere-ust-sag`, `garaj-kapisi`, `on-kapi`, `yan-pencere-ust`, `yan-pencere-alt`, `yan-bahce`, `gunes-paneli`
+- `kirma`, `besik`: `pencere-ust-sol`, `pencere-ust-sag`, `pencere-alt`, `on-kapi`, `yan-pencere-ust`, `yan-pencere-alt`, `sacak` (eave), `cati`, `yan-bahce`
+
+**Section anchors** (`kesit.etiketler[].n`, `akis.yollar[].noktalar`): `dis-duvar-sol`, `dis-duvar-sag`, `ic-duvar-sol`, `ic-duvar-sag`, `arka-duvar-ust`, `arka-duvar-alt`, `zemin-kat` (ground floor slab), `ust-kat` (upper floor slab), `tavan`, `cati-sol`, `cati-sag`, `mahya` (ridge), `sacak-ucu-sol`, `sacak-ucu-sag`, `temel` (foundation)
+
+**Foundation anchors** (`temelKesit.etiketler[].n`, per column): `dikis` (the seam where wall meets floor), `temel` (the footing), `duvar` (foundation wall), `doseme` (ground floor), `oda` (the basement room, or the ground-floor room), `bosluk` (the crawl gap; `surunme` only), `havalandirma` (vent), `zemin` (the ground surface beside the house), `don-hatti` (needs `donHatti`), `ev` (the house above), `merdiven` (needs a `bodrum` with `merdiven: true`)
+
+**Plumbing anchors** (`tesisatKesit.etiketler[].n`, `yakin[].n`): `lavabo` (basin), `sifon` (the trap under the basin), `klozet` (toilet), `dus` (shower), `kolon` (the stack), `cati-boru` (the vent end above the roof or eaves), `dal` (the basin's branch drain), `gully` (needs `gully: true`), `banyo` (the room), `alt-banyo` (needs `altBanyo: true`), `zemin` (ground beside the house), `kanal` (the buried drain, dashed)
+
+**Room anchors** (`icMekan.isaretler[].n`): `tv`, `kanepe`, `pencere`, `lamba`, `arka-duvar`, `sol-duvar`, `zemin` (living room); `yatak`, `dolap`, `pencere`, `arka-duvar`, `sol-duvar`, `zemin` (bedroom)
+
+## 6. Before you answer, check
+
+1. Scene 0 starts at unit 0, is a 3D `kahraman` scene on the concrete mystery; `kapak` comes once after that cold open; the last scene is `asBuilt`.
+2. `bolum.ust` sheet numbers run A-1, A-2…, scales shrink, and section changes happen on moving 3D scenes. Full-screen `pafta` cards are sparse.
+3. No type twice in a row; no type above 30 %.
+4. Every `"bN"` belongs to the scene it is written in.
+5. Every label fits its limit and says something the narration does not already say word for word.
+6. Every figure on screen is spoken in the narration.

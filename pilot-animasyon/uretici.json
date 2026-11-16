@@ -1,0 +1,35 @@
+{
+  "_aciklama": "Üretici paketi tanımı (bkz. ffmpeg-helper/uretici.js ve URETICI.md). Yardımcı bu dosyayı okur; komutlar proje klasöründe çalışır. Yer tutucular: {taslak} {zamanlama} {secenekler} {plan} {video} {kare} {saniye}.",
+  "ad": "bina-kit",
+  "motor": "remotion",
+  "surum": 2,
+  "cacheDosyalari": ["src/bina-kit", "src/noki", "src/index.tsx", "package-lock.json", "remotion.config.ts", "araclar/plan-render.mjs"],
+  "katalog": "src/bina-kit/KATALOG.md",
+  "sesEfektleri": { "kalem": "public/sfx/kalem.wav", "tik": "public/sfx/tik.wav" },
+  "video": { "genislik": 1920, "yukseklik": 1080, "fps": 30, "sesli": false },
+  "renderProfilleri": {
+    "taslak": { "genislik": 960, "yukseklik": 540, "fps": 15, "ao": "medium", "crf": 25, "es": 4,
+      "tarama": { "kareSaniye": 3, "sutun": 4, "satir": 6, "kareGenislik": 320,
+        "storyboardQc": {
+          "etkin": true,
+          "ornekler": [0.15, 0.5, 0.85],
+          "kareGenislik": 320,
+          "guvenliAlanlar": [
+            { "ad": "altyazi", "x": 0.08, "y": 0.82, "w": 0.84, "h": 0.16 },
+            { "ad": "antet", "x": 0, "y": 0, "w": 0.32, "h": 0.12 }
+          ],
+          "kurallar": ["etiket_cakismasi", "altyazi_guvenli_alani", "capa_gorunurlugu", "metin_tasmasi", "kamera_geometrisi"]
+        }
+      } },
+    "final": { "genislik": 1920, "yukseklik": 1080, "fps": 30, "ao": "ultra", "crf": 18, "es": 4,
+      "tarama": { "kareSaniye": 3, "sutun": 4, "satir": 6, "kareGenislik": 480 } }
+  },
+  "komutlar": {
+    "derle": ["node", "araclar/plan-derle.mjs", "--taslak", "{taslak}", "--zamanlama", "{zamanlama}", "--secenekler", "{secenekler}", "--cikti", "{plan}"],
+    "preflight": ["node", "araclar/plan-preflight.mjs", "--plan", "{plan}", "--cikti", "{storyboard}", "--ayar", "{ayar}"],
+    "render": ["node", "araclar/plan-render.mjs", "--plan", "{plan}", "--cikti", "{video}", "--profil", "{profil}", "--genislik", "{genislik}", "--yukseklik", "{yukseklik}", "--fps", "{fps}", "--ao", "{ao}", "--crf", "{crf}", "--es", "{es}"],
+    "kare": ["node", "araclar/plan-render.mjs", "--plan", "{plan}", "--kare", "{saniye}", "--cikti", "{kare}"],
+    "kontrol": ["node", "araclar/uretici-kontrol.mjs"]
+  },
+  "tarama": { "kareSaniye": 3, "sutun": 4, "satir": 6, "kareGenislik": 480 }
+}

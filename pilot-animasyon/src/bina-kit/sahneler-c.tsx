@@ -1,0 +1,695 @@
+/**
+ * Bina kiti — sahne tipleri C (kütüphane 1. paket, REFERANS-KATALOG.md):
+ * icMekan (E1 iç mekân + manken), akis (D1 parçacık akışı), belge (C1 belge sahnesi),
+ * abKiyas (B8 yan yana kıyas), oranCubugu (B1), grafikLevha (B3), zamanRayi (B4), sayac (B5).
+ * Işık ortamı (A1 gece/akşam) tüm sahnelerde plan alanı `ortam` ile.
+ *
+ * Çakışma kuralları (bina-3d-sistemi): zemin/komşu yüzeyle eş düzlem yok (≥1 cm), nesneler birbirine girmez,
+ * 2D yazılar altyazı bandına (y ≥ 822) inmez.
+ */
+import React, {useLayoutEffect, useMemo, useRef} from 'react';
+import * as THREE from 'three';
+import {KESIT, KesitEv} from '../noki/kesit';
+import {EskiEv, GunesEv, Kutu, KutuEv, Manken, Mobilya, Pencere} from '../noki/parcalar';
+import {Delta, RevizyonBulutu} from './pafta';
+import type {SahneBilesen} from './sahneler-a';
+import {KenarEtiketleri} from './sahneler-d';
+import {Etiket, Kimlik, KirmiziDaire, MONO, PAFTA, RENK, Sahne3D, Sayi, type V3, ara, useYazi, yumusat} from './temel';
+
+type EvTip = 'kutu' | 'egimli' | 'kirma' | 'besik';
+const Ev: React.FC<{tip: EvTip; k: V3}> = ({tip, k}) =>
+	tip === 'kutu' ? <KutuEv k={k} w={5.4} d={6.0} h={5.8} /> : tip === 'egimli' ? <GunesEv k={k} w={5.4} d={6.0} hAlt={5.4} hUst={7.1} /> : <EskiEv k={k} w={6.6} d={6.2} tip={tip === 'besik' ? 'beşik' : 'kirma'} />;
+const EV_YUK: Record<EvTip, number> = {kutu: 6.1, egimli: 7.2, kirma: 7.6, besik: 7.6};
+
+/** Vurgu işareti: pafta kimliğinde revizyon bulutu + delta, değilse kırmızı daire. */
+const Isaret: React.FC<{x: number; y: number; r: number; u: number; n: number}> = ({x, y, r, u, n}) =>
+	React.useContext(Kimlik) === 'pafta' ? (
+		<>
+			<RevizyonBulutu x={x} y={y} r={r} u={u} />
+			<Delta x={x - r * 1.12} y={y - r * 1.12} n={n} op={ara(u, [0.6, 1], [0, 1])} />
+		</>
+	) : (
+		<KirmiziDaire x={x} y={y} r={r} u={u} />
+	);
+
+const vurguRenk = () => (React.useContext(Kimlik) === 'pafta' ? PAFTA.redline : RENK.kirmizi);
+
+// ================================================================ E1. İÇ MEKÂN (kesik oda + mobilya + manken)
+export type IcMekanP = {
+	oda?: 'oturma' | 'yatak';
+	/** Manken figürleri (oda koordinatı, ayak tabanı). poz: ayakta | oturan. */
+	insanlar?: {k: V3; don?: number; poz?: 'ayakta' | 'oturan'; t?: number}[];
+	isaretler?: {t: number; n: V3; r?: number; etiket?: string; yon?: 'sol' | 'sag' | 'ust'}[];
+	pencere?: boolean;
+};
+
+const ODA = {w: 7, d: 5, h: 2.7, taban: 0.3, duvar: 0.15};
+
+export const IcMekan: SahneBilesen<IcMekanP> = ({sn, p, kamera}) => {
+	const {w, d, h, taban, duvar} = ODA;
+	const oda = p.oda ?? 'oturma';
+	const insanlar =
+		p.insanlar ??
+		(oda === 'oturma'
+			? [
+					// kanepe arka duvarda, yüzü kameraya: oturan figür önden görünür (arkadan bakınca bacaklar kolçağa giriyor gibiydi)
+					{k: [-0.8, taban, -1.55] as V3, don: 0, poz: 'oturan' as const},
+					// ayakta figür kameraya üç çeyrek döner (tam profilde tek kollu, tek bacaklı görünüyordu)
+					{k: [2.4, taban, -0.5] as V3, don: 0.3, poz: 'ayakta' as const},
+				]
+			: [{k: [1.6, taban, 1.2] as V3, don: -Math.PI * 0.75, poz: 'ayakta' as const}]);
+	const etkinCapalar = Object.fromEntries((p.isaretler ?? []).flatMap((m, i) => m.etiket && yumusat(ara(sn, [m.t, m.t + 0.6], [0, 1])) > 0.5 ? [[`isaret-${i}`, m.n]] : [])) as Record<string, V3>;
+	return (
+		<Sahne3D
+			sn={sn}
+			kamera={kamera ?? [
+				{t: 0, p: [6.8, 4.9, 8.4], h: [-0.6, 1.0, -0.6]},
+				{t: 14, p: [6.2, 4.6, 7.6], h: [-0.6, 1.0, -0.6]},
+			]}
+			golgeAlan={10}
+			isik={[8, 12, 9]}
+			capalar={etkinCapalar}
+			ust={(an, izd, capaGorunurluk) =>
+				(p.isaretler ?? []).map((m, i) => {
+					const s = izd(m.n);
+					const u = yumusat(ara(sn, [m.t, m.t + 0.6], [0, 1]));
+					const r = m.r ?? 44;
+					const yon = m.yon ?? (s.x > 960 ? 'sag' : 'sol');
+					return (
+						<React.Fragment key={i}>
+							<Isaret x={s.x} y={s.y} r={r} u={u} n={i + 1} />
+							{m.etiket ? <Etiket x={s.x + (yon === 'sag' ? r : yon === 'sol' ? -r : 0)} y={s.y - (yon === 'ust' ? r : 0)} metin={m.etiket} op={u} yon={yon} uzak={90} boy={28} kutu capaId={`isaret-${i}`} capaGorunur={capaGorunurluk[`isaret-${i}`]?.gorunur} /> : null}
+						</React.Fragment>
+					);
+				})
+			}
+		>
+			{/* döşeme tablası (üstü 0,3 m'de; zeminle eş düzlem yok) + arka ve sol duvar */}
+			<Kutu b={[w, taban, d]} renk="#dcd6cb" cizgi={0.45} />
+			<Kutu b={[w, h, duvar]} k={[0, taban, -d / 2 + duvar / 2]} renk="#efebe3" cizgi={0.4} />
+			<Kutu b={[duvar, h, d - duvar]} k={[-w / 2 + duvar / 2, taban, duvar / 2]} renk="#ebe6dd" cizgi={0.4} />
+			{p.pencere !== false ? <Pencere w={1.6} h={1.1} k={[oda === 'oturma' ? 1.6 : 0.6, taban + 1.0, -d / 2 + duvar]} /> : null}
+			{oda === 'oturma' ? (
+				<>
+					<Mobilya tip="hali" k={[-1.0, taban, 0]} />
+					<Mobilya tip="kanepe" k={[-0.8, taban, -1.5]} don={0} />
+					<Mobilya tip="tv" k={[-3.0, taban, 0.6]} don={Math.PI / 2} />
+					<Mobilya tip="lamba" k={[-2.8, taban, -1.8]} />
+				</>
+			) : (
+				<>
+					<Mobilya tip="hali" k={[0.2, taban, 0.6]} />
+					<Mobilya tip="yatak" k={[-1.4, taban, -1.2]} />
+					<Mobilya tip="dolap" k={[2.6, taban, -1.95]} />
+					<Mobilya tip="lamba" k={[-2.9, taban, -2.0]} />
+				</>
+			)}
+			{insanlar.map((m, i) => (sn >= (m.t ?? 0) ? <Manken key={i} k={m.k} don={m.don} poz={m.poz} /> : null))}
+		</Sahne3D>
+	);
+};
+
+// ================================================================ D1. PARÇACIK AKIŞI (boru / yol boyunca su, ısı, hava)
+const AKIS_RENK = {su: '#3f7fd1', isi: '#d9493a', hava: '#9a978f'};
+
+/** Bir eğri boyunca akan noktalar — R3F ağacında (instanced güncelleme burada). */
+export const Parcaciklar: React.FC<{sn: number; yol: V3[]; tur?: keyof typeof AKIS_RENK; adet?: number; hiz?: number; r?: number; op?: number}> = ({
+	sn,
+	yol,
+	tur = 'su',
+	adet = 40,
+	hiz = 1.2,
+	r = 0.06,
+	op = 1,
+}) => {
+	const ref = useRef<THREE.InstancedMesh>(null);
+	const anahtar = JSON.stringify(yol);
+	const egri = useMemo(() => new THREE.CatmullRomCurve3(yol.map((v) => new THREE.Vector3(...v)), false, 'catmullrom', 0.05), [anahtar]);
+	const uz = useMemo(() => egri.getLength(), [egri]);
+	useLayoutEffect(() => {
+		const m = ref.current;
+		if (!m) return;
+		const o = new THREE.Object3D();
+		for (let i = 0; i < adet; i++) {
+			const u = (((i / adet + (sn * hiz) / uz) % 1) + 1) % 1;
+			o.position.copy(egri.getPointAt(u));
+			o.scale.setScalar(op);
+			o.updateMatrix();
+			m.setMatrixAt(i, o.matrix);
+		}
+		m.instanceMatrix.needsUpdate = true;
+	}, [sn, egri, uz, adet, hiz, op]);
+	return (
+		<instancedMesh ref={ref} args={[undefined, undefined, adet]}>
+			<sphereGeometry args={[r, 10, 8]} />
+			<meshBasicMaterial color={AKIS_RENK[tur]} toneMapped={false} />
+		</instancedMesh>
+	);
+};
+
+/** Saydam boru (içindeki akış görünsün). */
+const Boru: React.FC<{yol: V3[]; r?: number}> = ({yol, r = 0.11}) => {
+	const geo = useMemo(() => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(yol.map((v) => new THREE.Vector3(...v)), false, 'catmullrom', 0.05), 64, r, 12, false), [JSON.stringify(yol), r]);
+	return (
+		<mesh geometry={geo}>
+			<meshStandardMaterial color="#d8dde4" transparent opacity={0.35} depthWrite={false} roughness={0.4} />
+		</mesh>
+	);
+};
+
+export type AkisP = {
+	/** Akış yolları (sahne koordinatı). boru: saydam boru çiz. t: başlama saniyesi. */
+	yollar: {noktalar: V3[]; tur?: 'su' | 'isi' | 'hava'; boru?: boolean; t?: number; adet?: number; hiz?: number; etiket?: string}[];
+	/** Arka plan: kesit ev (varsayılan) ya da yok. */
+	kesit?: boolean;
+};
+
+export const Akis: SahneBilesen<AkisP> = ({sn, p, kamera}) => {
+	const etkinCapalar = Object.fromEntries(p.yollar.flatMap((y, i) => y.etiket && ara(sn, [(y.t ?? 0) + 0.6, (y.t ?? 0) + 1.1], [0, 1]) > 0.5 ? [[`yol-${i}`, y.noktalar[Math.floor(y.noktalar.length / 2)]]] : [])) as Record<string, V3>;
+	return (
+	<Sahne3D
+		sn={sn}
+		kamera={kamera ?? [
+			// çatı sırtı (~7,7 m) ve temel kadrajda; iki yanda etiket sütunu payı
+			{t: 0, p: [2.5, 6.2, 24], h: [0.2, 3.7, -1.5]},
+			{t: 14, p: [2.0, 6.0, 22.5], h: [0.2, 3.7, -1.5]},
+		]}
+		golgeAlan={12}
+		capalar={etkinCapalar}
+		ust={(an, izd, capaGorunurluk) => {
+			const kose = [-KESIT.W / 2 - 0.8, KESIT.W / 2 + 0.8].flatMap((x) => [0, KESIT.ust + KESIT.W * KESIT.egim * 0.5 + 0.3].flatMap((y) => [-KESIT.D, 0.3].map((z) => izd([x, y, z]))));
+			const kutu = {x0: Math.min(...kose.map((q) => q.x)), x1: Math.max(...kose.map((q) => q.x)), y0: Math.min(...kose.map((q) => q.y)), y1: Math.max(...kose.map((q) => q.y))};
+			const girdi = p.yollar.flatMap((y, i) => {
+				if (!y.etiket) return [];
+				const s = izd(y.noktalar[Math.floor(y.noktalar.length / 2)]);
+				return [{ax: s.x, ay: s.y, metin: y.etiket, op: ara(sn, [(y.t ?? 0) + 0.6, (y.t ?? 0) + 1.1], [0, 1]), capaId: `yol-${i}`, capaGorunur: capaGorunurluk[`yol-${i}`]?.gorunur}];
+			});
+			return girdi.length ? <KenarEtiketleri kutu={kutu} etiketler={girdi} /> : null;
+		}}
+	>
+		{p.kesit !== false ? <KesitEv k={[0, 0, 0]} sacak={0.6} /> : null}
+		{p.yollar.map((y, i) => {
+			const op = ara(sn, [y.t ?? 0, (y.t ?? 0) + 0.5], [0, 1]);
+			return (
+				<React.Fragment key={i}>
+					{y.boru ? <Boru yol={y.noktalar} /> : null}
+					{op > 0 ? <Parcaciklar sn={sn - (y.t ?? 0)} yol={y.noktalar} tur={y.tur} adet={y.adet} hiz={y.hiz} op={op} /> : null}
+				</React.Fragment>
+			);
+		})}
+	</Sahne3D>
+);};
+
+// ================================================================ C1. BELGE SAHNESİ (masada kâğıt, kamera satıra yaklaşır, kırmızı alt çizgi)
+export type BelgeP = {yil: string; baslik: string; alinti: string; kaynak?: string; t?: number; satir?: number};
+
+const BELGE = {w: 2.1, d: 2.97, px: 840, py: 1188};
+
+export const Belge: SahneBilesen<BelgeP> = ({sn, p, kamera}) => {
+	const satir = p.satir ?? 9;
+	const satirY = 300 + satir * 58; // alıntı satırının kanvas y'si (taban çizgisi)
+	const alintiGen = React.useRef(p.alinti.length * 12.6);
+	const doku = useMemo(() => {
+		const c = document.createElement('canvas');
+		c.width = BELGE.px;
+		c.height = BELGE.py;
+		const g = c.getContext('2d')!;
+		g.fillStyle = '#fbf8f1';
+		g.fillRect(0, 0, c.width, c.height);
+		g.fillStyle = '#2d2b27';
+		g.font = 'bold 64px "Times New Roman", serif';
+		g.fillText(p.yil, 70, 130);
+		const sigdir = (metin: string, boy: number, kalin: string) => {
+			let b = boy;
+			g.font = `${kalin}${b}px "Times New Roman", serif`;
+			while (b > 18 && g.measureText(metin).width > BELGE.px - 140) {
+				b -= 1;
+				g.font = `${kalin}${b}px "Times New Roman", serif`;
+			}
+			return b;
+		};
+		sigdir(p.baslik, 34, 'bold ');
+		g.fillText(p.baslik, 70, 200);
+		g.fillRect(70, 226, 700, 3);
+		// yer tutucu satırlar kaynak yazısının (y 1130) üstünde biter
+		for (let i = 0; i < 14; i++) {
+			const y = 300 + i * 58;
+			if (p.kaynak && y > 1060) break;
+			if (i === satir) {
+				g.fillStyle = '#1f1d1a';
+				sigdir(p.alinti, 30, '');
+				alintiGen.current = g.measureText(p.alinti).width;
+				g.fillText(p.alinti, 70, y);
+			} else {
+				g.fillStyle = '#c9c3b6';
+				const uz = 520 + ((i * 97) % 180);
+				g.fillRect(70, y - 16, uz, 12);
+			}
+		}
+		if (p.kaynak) {
+			g.fillStyle = '#6d685e';
+			sigdir(p.kaynak, 24, 'italic ');
+			g.fillText(p.kaynak, 70, 1130);
+		}
+		const t = new THREE.CanvasTexture(c);
+		t.colorSpace = THREE.SRGBColorSpace;
+		t.anisotropy = 8;
+		return t;
+	}, [p.yil, p.baslik, p.alinti, p.kaynak, satir]);
+	// kâğıt koordinatı → sahne (kâğıt masada, üst kenar −z'de)
+	const kz = (py: number) => -BELGE.d / 2 + (py / BELGE.py) * BELGE.d;
+	const kx = (px: number) => -BELGE.w / 2 + (px / BELGE.px) * BELGE.w;
+	const t = p.t ?? 2.2;
+	const satirZ = kz(satirY);
+	const renk = vurguRenk();
+	return (
+		<Sahne3D
+			sn={sn}
+			zemin={false}
+			kamera={kamera ?? [
+				// açılış: sayfanın tamamı (başlık dahil) kadrajda
+				{t: 0, p: [0.8, 4.3, 2.9], h: [0, 0.12, -0.15], fov: 34},
+				{t: t, p: [0.55, 2.3, satirZ + 1.7], h: [-0.05, 0.12, satirZ], fov: 30},
+				{t: t + 8, p: [0.45, 2.15, satirZ + 1.55], h: [-0.05, 0.12, satirZ], fov: 30},
+			]}
+			golgeAlan={4}
+			isik={[3, 8, 4]}
+			arka="#e9e4d8"
+			ust={(an, izd) => {
+				const a = izd([kx(66), 0.126, satirZ + 0.012]);
+				const b = izd([kx(70 + alintiGen.current + 4), 0.126, satirZ + 0.012]);
+				const u = ara(sn, [t + 0.3, t + 1.2], [0, 1]);
+				// kamera satıra yaklaşınca sayfa başı (yıl, yayın) kadrajdan çıkar: sol üstte künye kalır
+				const kunyeOp = ara(sn, [Math.max(0.2, t - 0.6), Math.max(0.6, t)], [0, 1]);
+				return (
+					<>
+						<svg width={1920} height={1080} style={{position: 'absolute', inset: 0}}>
+							<line x1={a.x} y1={a.y} x2={a.x + (b.x - a.x) * u} y2={a.y + (b.y - a.y) * u} stroke={renk} strokeWidth={5} strokeLinecap="round" opacity={u > 0 ? 0.9 : 0} />
+						</svg>
+						<div style={{position: 'absolute', left: 120, top: 120, opacity: kunyeOp, fontFamily: '"Times New Roman", serif', color: '#2d2b27', background: 'rgba(251,248,241,0.94)', padding: '10px 22px', borderLeft: `6px solid ${renk}`}}>
+							<div style={{fontSize: 46, fontWeight: 700, lineHeight: '52px'}}>{p.yil}</div>
+							<div style={{fontSize: 32, fontWeight: 700, lineHeight: '40px'}}>{p.baslik}</div>
+						</div>
+					</>
+				);
+			}}
+		>
+			{/* masa (ahşap) + kâğıt: kâğıt masanın 4 mm üstünde, eş düzlem yok */}
+			<Kutu b={[7, 0.12, 4.6]} k={[0, 0, 0]} renk="#b98d5e" cizgi={0.25} />
+			<Kutu b={[BELGE.w, 0.004, BELGE.d]} k={[0, 0.124, 0]} renk="#ffffff" map={doku} cizgi={0.2} />
+			<Kutu b={[BELGE.w, 0.004, BELGE.d]} k={[1.5, 0.12, -0.35]} don={[0, 0.25, 0]} renk="#f4f0e6" cizgi={0.2} />
+		</Sahne3D>
+	);
+};
+
+// ================================================================ B8. A/B YAN YANA KIYAS
+export type AbKiyasP = {
+	sol: {ev: EvTip; baslik: string; deger?: string; t?: number};
+	sag: {ev: EvTip; baslik: string; deger?: string; t?: number};
+	/** Değerlerin belirme saniyesi. */
+	tDeger?: number;
+};
+
+export const AbKiyas: SahneBilesen<AbKiyasP> = ({sn, p, kamera}) => {
+	const X = 6.8;
+	const tablaH = 0.3;
+	const taraflar = [
+		{...p.sol, x: -X},
+		{...p.sag, x: X},
+	];
+	const yazi = useYazi();
+	const renk = vurguRenk();
+	return (
+		<Sahne3D
+			sn={sn}
+			// B geç geliyorsa kamera önce A'ya oturur, B belirirken ikisini birden alır (yarım kadraj boş kalmaz)
+			kamera={kamera ?? ((p.sag.t ?? 0) > 1.5
+				? [
+						{t: 0, p: [-X * 0.62, 10.5, 30], h: [-X * 0.62, 2.4, 0]},
+						{t: Math.max(0.5, (p.sag.t ?? 0) - 0.2), p: [-X * 0.6, 10.3, 29], h: [-X * 0.6, 2.4, 0]},
+						{t: (p.sag.t ?? 0) + 1.4, p: [0, 13, 40], h: [0, 2.2, 0]},
+						{t: (p.sag.t ?? 0) + 14, p: [0, 12.5, 37.5], h: [0, 2.2, 0]},
+					]
+				: [
+						{t: 0, p: [0, 13, 40], h: [0, 2.2, 0]},
+						{t: 14, p: [0, 12.5, 38], h: [0, 2.2, 0]},
+					])}
+			golgeAlan={22}
+			ust={(an, izd) => {
+				// iki başlık aynı satırda (perspektifte biri yukarı kaçmasın), antet şeridinin ve üst kenarın altında
+				const baslikY = Math.max(150, Math.min(...taraflar.map((s) => izd([s.x, EV_YUK[s.ev] + tablaH + 1.0, 0]).y)));
+				return taraflar.map((s, i) => {
+					const ust = {...izd([s.x, EV_YUK[s.ev] + tablaH + 1.0, 0]), y: baslikY};
+					const alt = izd([s.x, 0, 4.8]);
+					const op = ara(sn, [(s.t ?? 0) + 0.3, (s.t ?? 0) + 0.8], [0, 1]);
+					const dop = ara(sn, [p.tDeger ?? 2, (p.tDeger ?? 2) + 0.5], [0, 1]);
+					return (
+						<React.Fragment key={i}>
+							<div style={{position: 'absolute', left: ust.x - 300, width: 600, top: ust.y - 50, textAlign: 'center', fontFamily: yazi, fontWeight: 600, fontSize: 40, color: PAFTA.grafit, opacity: op}}>
+								<span style={{fontFamily: MONO, fontSize: 30, color: renk, marginRight: 14}}>{i === 0 ? 'A' : 'B'}</span>
+								{s.baslik}
+							</div>
+							{s.deger ? <Sayi x={alt.x} y={alt.y + 44} deger={s.deger} op={dop} boy={48} renk={i === 1 ? renk : PAFTA.grafit} /> : null}
+						</React.Fragment>
+					);
+				});
+			}}
+		>
+			{taraflar.map((s, i) => {
+				const u = yumusat(ara(sn, [s.t ?? 0, (s.t ?? 0) + 0.8], [0, 1]));
+				// tabla evle birlikte gelir (boş tabla beklemez)
+				const tu = yumusat(ara(sn, [(s.t ?? 0) - 0.4, s.t ?? 0], [0, 1]));
+				return (
+					<group key={i}>
+						{tu > 0.01 ? <Kutu b={[9.4, tablaH * tu, 9.0]} k={[s.x, 0, 0]} renk="#e2ddd2" cizgi={0.4} /> : null}
+						{u > 0.01 ? (
+							<group position={[0, (1 - u) * -0.001, 0]} scale={[1, Math.max(0.001, u), 1]}>
+								<Ev tip={s.ev} k={[s.x, tablaH, 0]} />
+							</group>
+						) : null}
+					</group>
+				);
+			})}
+		</Sahne3D>
+	);
+};
+
+// ================================================================ B1. ORAN ÇUBUĞU (3D sahnenin önünde parçalı yatay çubuk)
+export type OranCubuguP = {
+	ev?: EvTip;
+	baslik?: string;
+	parcalar: {ad: string; oran: number; renk?: string; t: number}[];
+};
+
+export const OranCubugu: SahneBilesen<OranCubuguP> = ({sn, p, kamera}) => {
+	const yazi = useYazi();
+	const x0 = 300;
+	const W = 1320;
+	const y = 752;
+	const H = 50;
+	let acc = 0;
+	const kutu = p.parcalar.map((q) => {
+		const bas = acc;
+		acc += q.oran;
+		return {...q, bas};
+	});
+	const toplam = Math.max(1, acc);
+	const varsayilan = [vurguRenk(), '#c9a46c', '#9aa6b4', '#cfc8bb'];
+	return (
+		<Sahne3D
+			sn={sn}
+			kamera={kamera ?? [
+				{t: 0, p: [9, 6.5, 24], h: [-2.5, 1.2, -2.5]},
+				{t: 14, p: [8.5, 6.3, 23], h: [-2.5, 1.2, -2.5]},
+			]}
+			golgeAlan={14}
+			ust={() => (
+				<>
+					{p.baslik ? <div style={{position: 'absolute', left: x0, top: y - 140, fontFamily: yazi, fontSize: 32, fontWeight: 600, color: PAFTA.grafit}}>{p.baslik}</div> : null}
+					<svg width={1920} height={1080} style={{position: 'absolute', inset: 0}}>
+						<rect x={x0} y={y} width={W} height={H} fill="rgba(242,238,227,0.92)" stroke={PAFTA.grafit} strokeWidth={1.5} />
+						{kutu.map((q, i) => {
+							const u = yumusat(ara(sn, [q.t, q.t + 0.7], [0, 1]));
+							const xs = x0 + (q.bas / toplam) * W;
+							const w = (q.oran / toplam) * W * u;
+							return <rect key={i} x={xs} y={y} width={w} height={H} fill={q.renk ?? varsayilan[i % varsayilan.length]} opacity={0.9} />;
+						})}
+					</svg>
+					{kutu.map((q, i) => {
+						const op = ara(sn, [q.t + 0.4, q.t + 0.8], [0, 1]);
+						const xs = x0 + (q.bas / toplam) * W;
+						return (
+							<div key={i} style={{position: 'absolute', left: xs + 8, top: y - 72, fontFamily: yazi, color: PAFTA.grafit, opacity: op, whiteSpace: 'nowrap'}}>
+								<div style={{fontSize: 26, fontWeight: 600}}>{q.ad}</div>
+								<div style={{fontFamily: MONO, fontSize: 22, color: PAFTA.grafitAcik}}>{Math.round((q.oran / toplam) * 100)}%</div>
+							</div>
+						);
+					})}
+				</>
+			)}
+		>
+			<Ev tip={p.ev ?? 'kutu'} k={[3.5, 0, -4.5]} />
+		</Sahne3D>
+	);
+};
+
+// ================================================================ B3. GRAFİK LEVHASI (sahnede ayakta duran levhada çizilen grafik)
+export type GrafikLevhaP = {
+	baslik: string;
+	xler: string[];
+	degerler: number[];
+	ymax?: number;
+	birim?: string;
+	tur?: 'cizgi' | 'cubuk';
+	/** Vurgulanan nokta indisi (kırmızı). */
+	vurgu?: number;
+	t0?: number;
+	sure?: number;
+};
+
+const LEVHA = {w: 6, h: 3.6, px: 1200, py: 720};
+
+export const GrafikLevha: SahneBilesen<GrafikLevhaP> = ({sn, p, kamera}) => {
+	const kanvas = useMemo(() => {
+		const c = document.createElement('canvas');
+		c.width = LEVHA.px;
+		c.height = LEVHA.py;
+		const t = new THREE.CanvasTexture(c);
+		t.colorSpace = THREE.SRGBColorSpace;
+		t.anisotropy = 8;
+		return {c, t};
+	}, []);
+	const t0 = p.t0 ?? 0.8;
+	const u = ara(sn, [t0, t0 + (p.sure ?? 3)], [0, 1]);
+	const renk = vurguRenk();
+	useLayoutEffect(() => {
+		const g = kanvas.c.getContext('2d')!;
+		const {px, py} = LEVHA;
+		g.fillStyle = '#fbfaf6';
+		g.fillRect(0, 0, px, py);
+		g.fillStyle = '#2f2e2a';
+		g.font = '600 44px Arial, sans-serif';
+		g.fillText(p.baslik, 60, 80);
+		const ox = 120;
+		const oy = 620;
+		const gw = 1000;
+		const gh = 440;
+		g.strokeStyle = '#2f2e2a';
+		g.lineWidth = 3;
+		g.beginPath();
+		g.moveTo(ox, oy - gh);
+		g.lineTo(ox, oy);
+		g.lineTo(ox + gw, oy);
+		g.stroke();
+		const ymax = p.ymax ?? Math.max(...p.degerler) * 1.15;
+		const n = p.xler.length;
+		const pay = (p.tur ?? 'cizgi') === 'cubuk' ? 110 : 30;
+		const xAt = (i: number) => ox + (n === 1 ? gw / 2 : (i / (n - 1)) * (gw - 2 * pay) + pay);
+		const yAt = (v: number) => oy - (v / ymax) * gh;
+		g.fillStyle = '#6c685f';
+		g.font = '30px Arial, sans-serif';
+		p.xler.forEach((x, i) => {
+			g.fillText(x, xAt(i) - g.measureText(x).width / 2, oy + 44);
+		});
+		// yüzde birimi değerlerin içinde yazılı: eksen başına ayrıca yazılmaz (ilk değerin üstüne biniyordu)
+		if (p.birim && p.birim !== '%') g.fillText(p.birim, ox - 10, oy - gh - 20);
+		const son = u * (n - 1);
+		const deger = (v: number) => `${Number.isInteger(v) ? v : v.toFixed(1)}${p.birim === '%' ? '%' : ''}`;
+		if ((p.tur ?? 'cizgi') === 'cubuk') {
+			p.degerler.forEach((v, i) => {
+				const k = Math.max(0, Math.min(1, son - i + 1));
+				if (k <= 0) return;
+				const bw = Math.min(110, (gw / n) * 0.6);
+				g.fillStyle = i === p.vurgu ? renk : '#b9b2a5';
+				g.fillRect(xAt(i) - bw / 2, yAt(v * k), bw, oy - yAt(v * k));
+				// değer çubuğun üstünde (anlatım sayıyı söylerken grafikte de okunsun)
+				if (k > 0.98) {
+					const m = deger(v);
+					g.fillStyle = i === p.vurgu ? renk : '#2f2e2a';
+					g.font = '600 36px Arial, sans-serif';
+					g.fillText(m, xAt(i) - g.measureText(m).width / 2, yAt(v) - 16);
+				}
+			});
+		} else {
+			g.strokeStyle = '#4d4a44';
+			g.lineWidth = 6;
+			g.beginPath();
+			for (let i = 0; i <= Math.floor(son) && i < n; i++) {
+				if (i === 0) g.moveTo(xAt(0), yAt(p.degerler[0]));
+				else g.lineTo(xAt(i), yAt(p.degerler[i]));
+			}
+			const i0 = Math.floor(son);
+			if (i0 < n - 1) {
+				const f = son - i0;
+				g.lineTo(xAt(i0) + (xAt(i0 + 1) - xAt(i0)) * f, yAt(p.degerler[i0] + (p.degerler[i0 + 1] - p.degerler[i0]) * f));
+			}
+			g.stroke();
+			p.degerler.forEach((v, i) => {
+				if (i > son + 0.001) return;
+				g.fillStyle = i === p.vurgu ? renk : '#4d4a44';
+				g.beginPath();
+				g.arc(xAt(i), yAt(v), i === p.vurgu ? 14 : 9, 0, Math.PI * 2);
+				g.fill();
+				if (n <= 7) {
+					const m = deger(v);
+					g.font = '600 32px Arial, sans-serif';
+					g.fillText(m, xAt(i) - g.measureText(m).width / 2, yAt(v) - 26);
+				}
+			});
+		}
+		kanvas.t.needsUpdate = true;
+	}, [u, kanvas, p, renk]);
+	return (
+		<Sahne3D
+			sn={sn}
+			kamera={kamera ?? [
+				{t: 0, p: [3.2, 2.9, 10.5], h: [0, 2.35, 0]},
+				{t: 14, p: [2.6, 2.7, 9.2], h: [0, 2.35, 0]},
+			]}
+			golgeAlan={8}
+			isik={[5, 10, 9]}
+		>
+			{/* ayaklar zeminde, levha ayakların üstünde (0,6 m), kenarlar ayrı kutu değil — eş düzlem yok */}
+			<Kutu b={[0.14, 0.62, 0.3]} k={[-2.2, 0, 0]} renk="#cfc9bd" cizgi={0.35} />
+			<Kutu b={[0.14, 0.62, 0.3]} k={[2.2, 0, 0]} renk="#cfc9bd" cizgi={0.35} />
+			<Kutu b={[LEVHA.w, LEVHA.h, 0.1]} k={[0, 0.62, 0]} renk="#ffffff" map={kanvas.t} cizgi={0.4} />
+		</Sahne3D>
+	);
+};
+
+// ================================================================ B4. ZAMAN RAYI (yıl çentikli ahşap ray + olay işaretleri + dönem bantları)
+export type ZamanRayiP = {
+	bas: number;
+	son: number;
+	adim?: number;
+	olaylar: {yil: number; t: number; etiket: string; yukseklik?: number}[];
+	bantlar?: {bas: number; son: number; t: number; etiket?: string; renk?: string}[];
+};
+
+export const ZamanRayi: SahneBilesen<ZamanRayiP> = ({sn, p, kamera}) => {
+	const L = 16;
+	const xYil = (y: number) => -L / 2 + ((y - p.bas) / (p.son - p.bas)) * L;
+	const adim = p.adim ?? 10;
+	const yillar: number[] = [];
+	for (let y = Math.ceil(p.bas / adim) * adim; y <= p.son; y += adim) if (Math.abs(y - p.bas) >= 3 && Math.abs(y - p.son) >= 3) yillar.push(y);
+	yillar.unshift(p.bas);
+	yillar.push(p.son);
+	const yazi = useYazi();
+	const renk = vurguRenk();
+	const bantRenk = (b: {renk?: string}, i: number) => b.renk ?? (i % 2 ? '#2f6f8f' : renk);
+	const etkinCapalar = Object.fromEntries(p.olaylar.flatMap((o, i) => ara(sn, [o.t + 0.4, o.t + 0.8], [0, 1]) > 0.5 ? [[`olay-${i}`, [xYil(o.yil), 0.18 + (o.yukseklik ?? 1.0), 0.12] as V3]] : [])) as Record<string, V3>;
+	return (
+		<Sahne3D
+			sn={sn}
+			kamera={kamera ?? [
+				{t: 0, p: [0, 9.5, 22], h: [0, 1.4, 0]},
+				{t: 14, p: [0.4, 9.2, 21], h: [0, 1.4, 0]},
+			]}
+			golgeAlan={14}
+			capalar={etkinCapalar}
+			ust={(an, izd, capaGorunurluk) => (
+				<>
+					{yillar.map((y) => {
+						const s = izd([xYil(y), 0, 1.35]);
+						return (
+							<div key={y} style={{position: 'absolute', left: s.x - 60, width: 120, top: s.y, textAlign: 'center', fontFamily: MONO, fontSize: 24, color: PAFTA.grafit}}>
+								{y}
+							</div>
+						);
+					})}
+					{p.olaylar.map((o, i) => {
+						const h = o.yukseklik ?? 1.0;
+						const s = izd([xYil(o.yil), 0.18 + h, 0.12]);
+						return <Etiket key={i} x={s.x} y={s.y} metin={`${o.yil} · ${o.etiket}`} op={ara(sn, [o.t + 0.4, o.t + 0.8], [0, 1])} yon="ust" uzak={46 + (i % 2) * 52} boy={28} kutu capaId={`olay-${i}`} capaGorunur={capaGorunurluk[`olay-${i}`]?.gorunur} />;
+					})}
+					{(p.bantlar ?? []).map((b, i) => {
+						if (!b.etiket) return null;
+						const s = izd([(xYil(b.bas) + xYil(b.son)) / 2, 0, 2.3]);
+						return (
+							<div key={i} style={{position: 'absolute', left: s.x - 200, width: 400, top: s.y - 8 + (i % 2) * 34, textAlign: 'center', fontFamily: yazi, fontSize: 26, fontWeight: 600, color: bantRenk(b, i), opacity: ara(sn, [b.t + 0.5, b.t + 0.9], [0, 1])}}>
+								{b.etiket}
+							</div>
+						);
+					})}
+				</>
+			)}
+		>
+			{/* ray (zemin üstünde, alt yüz görünmez), çentikler rayın üstünde */}
+			<Kutu b={[L + 0.6, 0.18, 0.5]} k={[0, 0, 0]} renk="#c79a66" cizgi={0.35} />
+			{yillar.map((y) => (
+				<Kutu key={y} b={[0.05, 0.05, 0.5]} k={[xYil(y), 0.18, 0]} renk="#7a5a36" cizgi={0.2} golgeAt={false} />
+			))}
+			{/* dönem bantları: rayın önünde ayrı şerit (zeminden 1 cm yukarıda) — çentiklerle kesişmez */}
+			{(p.bantlar ?? []).map((b, i) => {
+				const u = yumusat(ara(sn, [b.t, b.t + 0.7], [0, 1]));
+				const x0 = xYil(b.bas);
+				const w = (xYil(b.son) - x0) * u;
+				// bitişik bantlar arasında 6 cm boşluk, sırayla iki renk (tek şerit gibi okunmasın)
+				return w > 0.07 ? <Kutu key={i} b={[w - 0.06, 0.03, 0.34]} k={[x0 + w / 2, 0.01, 0.62]} renk={bantRenk(b, i)} cizgi={0} golgeAt={false} /> : null;
+			})}
+			{p.olaylar.map((o, i) => {
+				const u = yumusat(ara(sn, [o.t, o.t + 0.5], [0, 1]));
+				const h = (o.yukseklik ?? 1.0) * u;
+				return h > 0.01 ? <Kutu key={i} b={[0.2, h, 0.2]} k={[xYil(o.yil), 0.23, 0]} renk={renk} cizgi={0.3} /> : null;
+			})}
+		</Sahne3D>
+	);
+};
+
+// ================================================================ B5. SAYAÇ / KADRAN (dolan kırmızı dilim + değer)
+export type SayacP = {kadranlar: {deger: number; max: number; birim: string; etiket: string; t: number}[]};
+
+export const Sayac: SahneBilesen<SayacP> = ({sn, sure, p}) => {
+	const yazi = useYazi();
+	const pafta = React.useContext(Kimlik) === 'pafta';
+	const renk = vurguRenk();
+	const n = p.kadranlar.length;
+	const R = n > 1 ? 190 : 210;
+	const cy = 420;
+	// aynı birimli kadranlar ortak ölçek kullanır (eğri karşılaştırma olmasın)
+	const olcek = (b: string) => Math.max(...p.kadranlar.filter((q) => q.birim === b).map((q) => Math.max(q.max, q.deger)));
+	const ondalik = (d: number) => Math.min(2, (String(d).split('.')[1] ?? '').length);
+	return (
+		<div style={{position: 'absolute', inset: 0, background: pafta ? PAFTA.kagit : '#f2f0ec', transform: `scale(${1 + 0.04 * Math.min(1, sn / Math.max(1, sure))})`, transformOrigin: '50% 45%'}}>
+			{p.kadranlar.map((k, i) => {
+				const cx = 960 + (i - (n - 1) / 2) * 620;
+				const u = yumusat(ara(sn, [k.t, k.t + 2.2], [0, 1]));
+				const v = k.deger * u;
+				const a = (v / olcek(k.birim)) * Math.PI * 2;
+				const x = cx + Math.sin(a) * R;
+				const y = cy - Math.cos(a) * R;
+				const buyuk = a > Math.PI ? 1 : 0;
+				// tam tur (değer = ölçek) yayı sıfıra çöker: o durumda dilim yerine tam daire
+				const tam = v / olcek(k.birim) >= 0.9995;
+				const dilim = u > 0.001 && !tam ? `M ${cx} ${cy} L ${cx} ${cy - R} A ${R} ${R} 0 ${buyuk} 1 ${x} ${y} Z` : '';
+				// kadranlar ilk saniyede belirir (boş), dolum k.t'de başlar
+				const op = ara(sn, [0.1, 0.7], [0, 1]);
+				return (
+					<React.Fragment key={i}>
+						<svg width={1920} height={1080} style={{position: 'absolute', inset: 0, opacity: op}}>
+							<circle cx={cx} cy={cy} r={R} fill="#fbfaf6" stroke={PAFTA.grafit} strokeWidth={3} />
+							{Array.from({length: 12}, (_, j) => {
+								const b = (j / 12) * Math.PI * 2;
+								return <line key={j} x1={cx + Math.sin(b) * (R - 16)} y1={cy - Math.cos(b) * (R - 16)} x2={cx + Math.sin(b) * R} y2={cy - Math.cos(b) * R} stroke={PAFTA.grafit} strokeWidth={2} />;
+							})}
+							{dilim ? <path d={dilim} fill={renk} opacity={0.78} /> : null}
+							{tam ? <circle cx={cx} cy={cy} r={R - 1.5} fill={renk} opacity={0.78} /> : null}
+							<line x1={cx} y1={cy} x2={x} y2={y} stroke={PAFTA.grafit} strokeWidth={4} strokeLinecap="round" />
+							<circle cx={cx} cy={cy} r={9} fill={PAFTA.grafit} />
+						</svg>
+						<div style={{position: 'absolute', left: cx - 300, width: 600, top: cy + R + 26, textAlign: 'center', opacity: op, whiteSpace: 'nowrap'}}>
+							{/* dolum başlamadan değer yazılmaz ("0 in" okunuyordu): yerine soluk tire */}
+							<span style={{fontFamily: MONO, fontSize: 64, fontWeight: 500, color: sn < k.t ? '#b9b3a6' : i === n - 1 && n > 1 ? renk : PAFTA.grafit}}>{sn < k.t ? '' : v.toFixed(ondalik(k.deger))}</span>
+							{/* değer gelmeden birim de yazılmaz ("— in" boş yer tutucu gibi okunuyordu) */}
+							<span style={{fontFamily: yazi, fontSize: 32, marginLeft: 10, color: PAFTA.grafit, opacity: sn < k.t ? 0 : 1}}>{k.birim}</span>
+							<div style={{fontFamily: yazi, fontSize: 34, fontWeight: 500, color: PAFTA.grafit, marginTop: 2}}>{k.etiket}</div>
+						</div>
+					</React.Fragment>
+				);
+			})}
+		</div>
+	);
+};
+
+// kesit ölçüleri dışa (akış yollarını planlarken)
+export const KESIT_OLCU = KESIT;

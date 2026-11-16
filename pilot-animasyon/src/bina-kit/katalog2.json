@@ -1,0 +1,22 @@
+{
+ "fps": 30,
+ "kimlik": "pafta",
+ "baslik": "Scene library · pack 1",
+ "sahneler": [
+  {"tip": "pafta", "sure": 4, "p": {"no": "L-1", "ad": "Library", "olcek": "1:1", "alt": "Pack 1: nine new scene types", "olcekEtiket": "1 m"}},
+  {"tip": "sokak", "sure": 7, "gecis": "aydinger", "ortam": "gece", "p": {"evler": ["kirma", "kutu", "egimli", "kutu", "besik"], "agac": true}},
+  {"tip": "icMekan", "sure": 7, "gecis": "aydinger", "ortam": "aksam", "p": {"oda": "oturma", "isaretler": [{"t": 2.2, "n": [-2.9, 1.15, 0], "r": 52, "etiket": "TV wall", "yon": "sol"}]}},
+  {"tip": "icMekan", "sure": 6, "gecis": "aydinger", "ortam": "gece", "p": {"oda": "yatak"}},
+  {"tip": "akis", "sure": 8, "gecis": "aydinger", "p": {"yollar": [
+    {"noktalar": [[2.45, 5.5, -3.3], [2.45, 3.6, -3.3], [2.45, 2.2, -3.3], [2.45, 1.0, -3.3], [1.2, 1.0, -3.3], [1.2, 1.4, -3.3]], "tur": "su", "boru": true, "t": 0.6, "etiket": "Water supply"},
+    {"noktalar": [[-3.0, 1.9, -1.0], [-1.0, 2.5, -1.6], [1.2, 2.1, -1.2]], "tur": "hava", "t": 2.5, "adet": 30, "hiz": 0.8}
+  ]}},
+  {"tip": "belge", "sure": 7, "gecis": "aydinger", "p": {"yil": "1959", "baslik": "Building Standard (demo page)", "alinti": "Wooden buildings shall not exceed three storeys.", "kaynak": "Demo text, not a real quotation", "t": 2.0}},
+  {"tip": "abKiyas", "sure": 7, "gecis": "aydinger", "p": {"sol": {"ev": "kirma", "baslik": "1970s house", "deger": "~1,500 ft²", "t": 0.3}, "sag": {"ev": "kutu", "baslik": "2015 house", "deger": "~2,500 ft²", "t": 0.9}, "tDeger": 2.6}},
+  {"tip": "oranCubugu", "sure": 7, "gecis": "aydinger", "p": {"baslik": "Where the heat goes (demo split)", "parcalar": [{"ad": "Walls", "oran": 33, "t": 0.8}, {"ad": "Windows", "oran": 20, "t": 1.6}, {"ad": "Roof", "oran": 25, "t": 2.4}, {"ad": "Other", "oran": 22, "t": 3.2}]}},
+  {"tip": "grafikLevha", "sure": 7, "gecis": "aydinger", "p": {"baslik": "Median new home size (ft²)", "xler": ["1973", "1985", "1995", "2005", "2015"], "degerler": [1525, 1605, 1890, 2227, 2467], "ymax": 2800, "tur": "cizgi", "vurgu": 4, "t0": 0.9, "sure": 3.2}},
+  {"tip": "grafikLevha", "sure": 6, "gecis": "aydinger", "p": {"baslik": "Bar variant", "xler": ["A", "B", "C", "D"], "degerler": [3, 7, 4, 9], "ymax": 10, "tur": "cubuk", "vurgu": 3, "t0": 0.8, "sure": 2.4}},
+  {"tip": "zamanRayi", "sure": 8, "gecis": "aydinger", "p": {"bas": 1950, "son": 2020, "adim": 10, "olaylar": [{"yil": 1957, "t": 1.0, "etiket": "Latex paint", "yukseklik": 0.9}, {"yil": 1973, "t": 2.2, "etiket": "Oil crisis", "yukseklik": 1.3}, {"yil": 2001, "t": 3.4, "etiket": "Energy code", "yukseklik": 0.9}], "bantlar": [{"bas": 1955, "son": 1975, "t": 4.4, "etiket": "Wallpaper era"}]}},
+  {"tip": "sayac", "sure": 7, "gecis": "aydinger", "p": {"kadranlar": [{"deger": 3.1, "max": 30, "birim": "min", "etiket": "Plain glass", "t": 0.8}, {"deger": 22.5, "max": 30, "birim": "min", "etiket": "Wired glass", "t": 1.6}]}}
+ ]
+}

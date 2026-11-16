@@ -1,0 +1,53 @@
+{
+	"baslik": "Why Did Wallpaper Disappear from American Homes?",
+	"not": "Kit denemesi (2026-11-10). Yayın değil; olgular genel bilinen tarihler, yayından önce kaynakla doğrulanmalı.",
+	"sahneler": [
+		{"tip": "sokak", "cumleler": [
+			"Walk into a house built in the nineteen fifties, and you will often find wallpaper hiding under the paint.",
+			"Walk into a house built today, and the walls are flat, bare, and painted."
+		]},
+		{"tip": "vurguSira", "cumleler": [
+			"In a few decades, one of the most common wall finishes in America almost vanished.",
+			"So where did it go?"
+		]},
+		{"tip": "baslikKarti", "cumleler": ["The answer is not in the paper. It is in the wall behind it."]},
+		{"tip": "kesit", "cumleler": [
+			"Before the Second World War, most interior walls were plaster.",
+			"Workers troweled it by hand, over thin strips of wood called lath."
+		]},
+		{"tip": "katmanYakin", "cumleler": [
+			"Plaster went on in coats, and every coat needed time to dry.",
+			"The result was hard and solid, but rarely perfectly smooth."
+		]},
+		{"tip": "isaretliEv", "cumleler": [
+			"As the house settled, plaster cracked.",
+			"Wallpaper covered all of it. Hairline cracks, uneven patches, and old stains disappeared in an afternoon."
+		]},
+		{"tip": "baslikKarti2", "cumleler": ["Then a new kind of wall arrived."]},
+		{"tip": "katmanYakin2", "cumleler": [
+			"Gypsum board is a layer of gypsum pressed between two sheets of paper.",
+			"Nail it to the studs, tape the seams, and the wall is ready the same day."
+		]},
+		{"tip": "vurguSira2", "cumleler": [
+			"After the war, builders had to put up houses faster than ever.",
+			"Whole neighborhoods went up with walls made of board, not plaster."
+		]},
+		{"tip": "isaretliEv2", "cumleler": [
+			"At about the same time, water based latex paint reached hardware stores.",
+			"It dried quickly, cleaned up with water, and went on with a roller."
+		]},
+		{"tip": "veriIzgara", "cumleler": [
+			"A smooth new wall no longer needed anything to hide.",
+			"Room by room, a coat of paint replaced the roll of paper."
+		]},
+		{"tip": "katmanYakin3", "cumleler": [
+			"There was one more problem.",
+			"On gypsum board, wallpaper paste grips the paper face of the board itself.",
+			"Pull the old wallpaper off, and the face of the wall can tear away with it."
+		]},
+		{"tip": "sokak2", "cumleler": [
+			"So wallpaper did not lose because it went out of style.",
+			"It lost because the wall behind it changed, and paint fit the new wall better."
+		]}
+	]
+}

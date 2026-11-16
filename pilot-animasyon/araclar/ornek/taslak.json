@@ -1,0 +1,25 @@
+{
+ "baslik": "Why Are New American Houses Built So Close Together?",
+ "kalip": "olcek",
+ "sahneler": [
+  {"birim": 0, "tip": "sokak", "rol": "kahraman", "p": {"evler": ["kutu", "egimli", "kutu", "kutu", "egimli", "kutu", "kutu"], "aralik": 1.4},
+   "kamera": [
+    {"t": 0, "p": [-18.7, 4.6, 2.4], "h": [-19.9, 4.3, -6.5], "fov": 40},
+    {"t": "b0+4.4", "p": [-18.7, 4.9, 3.0], "h": [-19.9, 4.3, -6.5], "fov": 40},
+    {"t": "b1+0.3", "p": [-17.5, 8.5, 9], "h": [-18, 3.2, -4.4], "fov": 30},
+    {"t": "son", "p": [2, 14, 34], "h": [-2, 3, -4.4], "fov": 30}]},
+  {"birim": 2, "tip": "kapak", "sfx": [{"t": 0.5, "tur": "kalem", "ses": 0.18}], "p": {"baslik": "Why are new American houses built so close together?"}},
+  {"birim": 3, "tip": "veriIzgara", "bolum": {"ust": "A-1", "ad": "Block", "olcek": "1:1000"}, "p": {"renk": "#e2a36b", "adimlar": [{"t": 0, "oran": 0.35}, {"t": "b5+0.4", "oran": 1.0}]}},
+  {"birim": 6, "tip": "parselPlan", "bolum": {"ust": "A-2", "ad": "Lot", "olcek": "1:500"}, "p": {"pay": 0, "etiket": "House", "t0": "b8"}},
+  {"birim": 9, "tip": "malzemeBloklari", "bolum": {"ust": "A-3", "ad": "House", "olcek": "1:100"}, "p": {"sol": {"etiket": "1973", "adet": 15}, "sag": {"etiket": "2015", "adet": 25}, "carpan": "×1.6", "tSol": "b9+0.4", "tSag": "b11+0.3", "tCarpan": "b11+3.3"},
+   "kase": [{"t": "b10+1.2", "metin": "U.S. CENSUS", "alt": "NEW HOMES · MEDIAN", "x": 430, "y": 215}]},
+  {"birim": 12, "tip": "gunesAcisi", "rol": "kahraman", "bolum": {"ust": "A-4", "ad": "Section", "olcek": "1:50"}, "sfx": [{"t": "b14", "tur": "tik", "ses": 0.16}], "p": {"sacak": 0.9,
+    "acilar": [{"t": 0.3, "aci": 73, "not": "Summer noon"}, {"t": "b14", "aci": 27, "not": "Winter noon", "etiket": "Light reaches in"}, {"t": "b15+0.6", "aci": 27, "not": "With a house next door"}],
+    "komsu": {"t": "b15+0.4", "aralik": 1.5, "h": 7.2}},
+   "kamera": [{"t": 0, "p": [-4.4, 6.8, 25], "h": [-3.6, 5.2, 0]}, {"t": "son", "p": [-4.2, 6.6, 23.5], "h": [-3.5, 5.2, 0]}]},
+  {"birim": 16, "tip": "isaretliEv", "bolum": {"ust": "A-5", "ad": "Window", "olcek": "1:20"}, "p": {"ev": "kutu", "isaretler": [
+    {"t": "b17+0.8", "n": "yan-pencere-ust", "r": 46, "etiket": "Window faces siding"},
+    {"t": "b18+1.0", "n": "yan-bahce", "r": 40, "etiket": "The gap: about 4 ft"}]}},
+  {"birim": 19, "tip": "asBuilt", "sfx": [{"t": 0.5, "tur": "kalem", "ses": 0.16}, {"t": "son-1.5", "tur": "tik", "ses": 0.22}], "p": {"cevap": "Bigger homes on smaller, pricier lots leave one place to give up space: the gap.", "kase": "ANSWER"}}
+ ]
+}

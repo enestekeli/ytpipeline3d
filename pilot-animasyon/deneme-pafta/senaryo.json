@@ -1,0 +1,38 @@
+{
+	"baslik": "Why Are New American Houses Built So Close Together?",
+	"not": "İskelet denemesi (çizim seti, 2026-11-10). Yayın değil. Rakamlar: ABD Census yeni ev medyanı 1973 ≈1.525 ft², 2015 ≈2.467 ft²; 40° enlemde öğle güneşi yaz ≈73°, kış ≈27°. Doğrulanmalı.",
+	"sahneler": [
+		{"tip": "acilis", "cumleler": [
+			"This side window looks out at exactly one thing. The wall of the house next door.",
+			"And on new streets across America, that is not a mistake. It is the plan."
+		]},
+		{"tip": "kapak", "cumleler": ["Why are new American houses built so close together? Let's open the drawings."]},
+		{"tip": "paftaA1", "cumleler": ["Sheet one. The block."]},
+		{"tip": "veriIzgara", "cumleler": [
+			"Every lot needs a road in front, and water and sewer lines underneath.",
+			"Fit more homes along the same street, and each one pays a smaller share of that cost."
+		]},
+		{"tip": "paftaA2", "cumleler": ["Sheet two. The lot."]},
+		{"tip": "parselPlan", "cumleler": [
+			"Lots did not grow over the decades. If anything, they got smaller.",
+			"So the house now covers far more of its own land."
+		]},
+		{"tip": "paftaA3", "cumleler": ["Sheet three. The house."]},
+		{"tip": "malzemeBloklari", "cumleler": [
+			"In nineteen seventy three, the typical new American house had about fifteen hundred square feet.",
+			"By twenty fifteen, it had grown to almost twenty five hundred."
+		]},
+		{"tip": "paftaA4", "cumleler": ["Sheet four. The section."]},
+		{"tip": "gunesAcisi", "cumleler": [
+			"In summer, the noon sun stands high, and the eaves keep it off the windows.",
+			"In winter, it sits low, and its light reaches deep into the room.",
+			"Put another house a few feet away, and that low winter light lands on a wall instead."
+		]},
+		{"tip": "paftaA5", "cumleler": ["Sheet five. The window."]},
+		{"tip": "isaretliEv", "cumleler": [
+			"Now look at that side window again.",
+			"Bigger homes, on smaller and pricier land, left only one place to give up space. The gap in between."
+		]},
+		{"tip": "asBuilt", "cumleler": ["That is the whole drawing set, in one line."]}
+	]
+}
