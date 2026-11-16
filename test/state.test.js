@@ -202,8 +202,13 @@ export default async function calistir() {
     const state = await import("../yt-extension/lib/state.js?m5");
     const j = await state.bul("eski_1");
     esit(j.schemaVersion, state.SEMA_SURUMU, "sürüm yazılmalı");
-    esit(Array.isArray(j.gorsel_promptlar), true, "eksik dizi alanı tamamlanmalı");
+    esit(j.deneme, 0, "eksik sayaç tamamlanmalı");
     esit(j.op_belirsiz, false, "yeni alan varsayılana çekilmeli");
+    esit(j.artifacts, {}, "artifact kabı eklenmeli");
+    esit(j.channelId, null, "eski iş kanala bağlanmaz");
+    esit(j.durum, "SIRADA", "geçerli durum korunur");
+    for (const alan of ["gorsel_promptlar", "video_urller", "medya_stratejisi", "medya_plan"])
+      dogru(!(alan in j), alan + " kaldırılan hatta aitti, en güncel şemada kalmamalı");
   });
 
   await test("göç diske bir kez yazılır ve kalıcıdır", async () => {
@@ -215,10 +220,10 @@ export default async function calistir() {
 
   await test("güncel kayıt göçten etkilenmez", async () => {
     const state0 = await import("../yt-extension/lib/state.js?m7a");
-    chromeKur({ jobs: [{ id: "yeni", konu: "x", durum: "SIRADA", schemaVersion: state0.SEMA_SURUMU, gorsel_promptlar: ["p"] }] });
+    chromeKur({ jobs: [{ id: "yeni", konu: "x", durum: "SIRADA", schemaVersion: state0.SEMA_SURUMU, sahne_plani: ["p"] }] });
     const state = await import("../yt-extension/lib/state.js?m7");
     const j = await state.bul("yeni");
-    esit(j.gorsel_promptlar, ["p"], "mevcut veri korunmalı");
+    esit(j.sahne_plani, ["p"], "mevcut veri korunmalı");
   });
 
   grup("state — kuyruk seçimi");
@@ -281,31 +286,46 @@ export async function regresyonlar() {
     dogru(!(await state.bul("bozuk")).op, "yapısı bozuk iz temizlenmeliydi");
   });
 
-  grup("state — CapCut emekliliği göçü");
+  grup("state — eski montaj hattı göçü (CapCut 2→3, Flow/CapCut emekliliği 7→8)");
 
-  await test("CAPCUT_* durumundaki iş FFMPEG_MONTAJ'a taşınır (takılı kalmasın)", async () => {
-    // CapCut adaptörü kaldırıldı. Yolda kalmış bir iş artık var olmayan bir duruma bakıyor olurdu:
-    // durum makinesi onu ilerletemez. Görsel ve ses IndexedDB'de durduğu için FFmpeg'e
-    // aktarmak kredi harcamaz.
+  await test("CAPCUT_*/FLOW_* işleri en güncel şemada kod hattına taşınır (takılı kalmasın)", async () => {
+    // CapCut önce FFmpeg'e (2→3), sonra resimli hat tamamen kaldırıldı (7→8). Yolda kalmış iş
+    // artık var olmayan bir duruma bakıyor olurdu: altyazısı varsa sahne planına, yoksa sese döner.
     chromeKur({ jobs: [
-      { id: "c1", durum: "CAPCUT_MONTAJ", schemaVersion: 2, export_bas: 123 },
+      { id: "c1", durum: "CAPCUT_MONTAJ", schemaVersion: 2, export_bas: 123, altyazi_srt: "1\n00:00:00,000 --> 00:00:01,000\nx" },
       { id: "c2", durum: "CAPCUT_EXPORT", schemaVersion: 2 },
-      { id: "c3", durum: "HATA", hata_durum: "CAPCUT_EXPORT", schemaVersion: 2 }
+      { id: "c3", durum: "HATA", hata_durum: "CAPCUT_EXPORT", schemaVersion: 2 },
+      { id: "c4", durum: "FLOW_URETIM", schemaVersion: 7, flow_index: 3, gorsel_promptlar: ["p"], medya_plan: [], capcut_x: 1, render_motoru: "ffmpeg", video_urller: ["u"] }
     ] });
     const state = await import("../yt-extension/lib/state.js?c1");
-    esit((await state.bul("c1")).durum, "FFMPEG_MONTAJ");
-    esit((await state.bul("c2")).durum, "FFMPEG_MONTAJ");
-    esit((await state.bul("c3")).hata_durum, "FFMPEG_MONTAJ", "↻ yeniden dene doğru adıma dönmeli");
-    dogru(!("export_bas" in (await state.bul("c1"))), "CapCut'a özgü alan temizlenmeli");
+    const c1 = await state.bul("c1");
+    esit(c1.durum, "SAHNE_PLANI_YAZILIYOR", "altyazılı iş sahne planına");
+    esit(c1.schemaVersion, state.SEMA_SURUMU);
+    dogru(!("export_bas" in c1), "CapCut'a özgü alan temizlenmeli");
+    esit((await state.bul("c2")).durum, "SESLENDIRME", "altyazısız iş sese döner");
+    const c3 = await state.bul("c3");
+    esit(c3.durum, "HATA");
+    dogru(!["CAPCUT_EXPORT", "FFMPEG_MONTAJ"].includes(c3.hata_durum), "artık var olmayan hata adımı kalmamalı: " + c3.hata_durum);
+    const c4 = await state.bul("c4");
+    esit(c4.durum, "SESLENDIRME");
+    for (const alan of ["flow_index", "gorsel_promptlar", "medya_plan", "capcut_x", "render_motoru", "video_urller"])
+      dogru(!(alan in c4), alan + " temizlenmeli");
   });
 
-  await test("göç yalnız CapCut durumlarına dokunur", async () => {
-    chromeKur({ jobs: [{ id: "s1", durum: "SESLENDIRME", hata_durum: "FLOW_URETIM", schemaVersion: 2, ses_task_id: "t1" }] });
+  await test("göç kod hattı durumlarına ve kredi alanlarına dokunmaz", async () => {
+    chromeKur({ jobs: [
+      { id: "s1", durum: "SESLENDIRME", schemaVersion: 2, ses_task_id: "t1" },
+      { id: "s2", durum: "HATA", hata_durum: "SESLENDIRME", schemaVersion: 7, altyazi_srt: "1" },
+      { id: "s3", durum: "KOD_RENDER", schemaVersion: 7, altyazi_srt: "1", sahne_plani: ["p"] }
+    ] });
     const state = await import("../yt-extension/lib/state.js?c2");
     const j = await state.bul("s1");
     esit(j.durum, "SESLENDIRME");
-    esit(j.hata_durum, "FLOW_URETIM");
     esit(j.ses_task_id, "t1", "kredi taşıyan alan korunmalı");
+    esit((await state.bul("s2")).hata_durum, "SESLENDIRME", "geçerli hata adımı korunur");
+    const s3 = await state.bul("s3");
+    esit(s3.durum, "KOD_RENDER");
+    esit(s3.sahne_plani, ["p"]);
   });
 
   await test("yarıda kalmış düzeltme bayrağı durum makinesine taşınır", async () => {
@@ -344,19 +364,19 @@ export async function regresyonlar() {
 
   await test("göç, eşzamanlı kaydet() ile yarışıp alan kaybettirmez", async () => {
     // Göç tüm diziyi yeniden yazıyor. Kilit dışında yapılırsa arada kaydedilen alanlar silinir.
-    chromeKur({ jobs: [{ id: "yaris", durum: "FLOW_URETIM" }] });
+    chromeKur({ jobs: [{ id: "yaris", durum: "KOD_RENDER" }] });
     const state = await import("../yt-extension/lib/state.js?r4");
     const okunan = await state.bul("yaris");           // göçü tetikler
-    okunan.flow_index = 12;                            // arka planın yazdığı alan
+    okunan.ses_task_id = "t12";                         // arka planın yazdığı alan
     await state.kaydet(okunan);
     await state.tumJoblar();                           // göç tekrar çalışsa bile
-    esit((await state.bul("yaris")).flow_index, 12, "göç yazımı alanı ezmemeli");
+    esit((await state.bul("yaris")).ses_task_id, "t12", "göç yazımı alanı ezmemeli");
   });
 
   await test("kaydet artifacts'ı alt alan bazında birleştirir: eşzamanlı stale işareti adımın kaydıyla ezilmez", async () => {
     // Adım (tik) iş kopyasını okur, dakikalarca çalışır; bu arada operatör senaryoyu düzenler ve
     // ses/mp4 stale işaretlenir. Adım bitip kendi kopyasını kaydedince işaretler kayboluyordu.
-    chromeKur({ jobs: [{ id: "art", durum: "GORSEL_PROMPT", schemaVersion: 6,
+    chromeKur({ jobs: [{ id: "art", durum: "SESLENDIRME", schemaVersion: 6,
       artifacts: { ses: { rev: 1, stale: false }, mp4: { rev: 1, stale: false }, images: { "0": { rev: 1 }, "1": { rev: 1 } } } }] });
     const state = await import("../yt-extension/lib/state.js?art1");
     const adim = await state.bul("art");                 // tik'in kopyası
@@ -379,32 +399,28 @@ export async function regresyonlar() {
     esit(Object.keys((await state.bul("art")).artifacts.images), ["1"]);
   });
 
-  grup("state — şema göçü 5→6 (medya stratejisi)");
+  grup("state — şema göçü 5→6 (medya stratejisi, 7→8 ile kaldırıldı)");
 
-  await test("sürüm 5 kayıt medya_stratejisi ve medya_plan alır", async () => {
-    chromeKur({ jobs: [{ id: "s5", durum: "SIRADA", schemaVersion: 5 }] });
+  await test("sürüm 5 kayıt en güncel şemaya çekilir, medya alanı taşımaz", async () => {
+    chromeKur({ jobs: [
+      { id: "s5", durum: "SIRADA", schemaVersion: 5 },
+      { id: "s5b", durum: "SIRADA", schemaVersion: 5, medya_stratejisi: "yanlis", medya_plan: [{ x: 1 }] }
+    ] });
     const state = await import("../yt-extension/lib/state.js?ms1");
-    const j = await state.bul("s5");
-    esit(j.schemaVersion, state.SEMA_SURUMU, "en güncel sürüme çekilmeli");
-    esit(j.medya_stratejisi?.mod, "full_flow", "varsayılan mod full_flow");
-    esit(Array.isArray(j.medya_plan), true, "medya_plan dizi olmalı");
-    esit(j.medya_plan.length, 0, "başlangıçta boş");
+    for (const id of ["s5", "s5b"]) {
+      const j = await state.bul(id);
+      esit(j.schemaVersion, state.SEMA_SURUMU, "en güncel sürüme çekilmeli");
+      esit(j.durum, "SIRADA");
+      dogru(!("medya_stratejisi" in j) && !("medya_plan" in j), id + ": medya alanları kalmamalı");
+      esit(j.channelId, null, "sonraki göçler de uygulanmalı");
+    }
   });
 
-  await test("bozuk medya_stratejisi objesi de düzelir", async () => {
-    chromeKur({ jobs: [{ id: "s5b", durum: "SIRADA", schemaVersion: 5, medya_stratejisi: "yanlis" }] });
-    const state = await import("../yt-extension/lib/state.js?ms2");
-    const j = await state.bul("s5b");
-    esit(j.medya_stratejisi?.mod, "full_flow", "bozuk değer full_flow'a çekilmeli");
-  });
-
-  await test("yeni job medya_stratejisi full_flow ve medya_plan [] ile oluşur", async () => {
+  await test("yeni job medya stratejisi olmadan güncel şemada oluşur", async () => {
     chromeKur();
     const state = await import("../yt-extension/lib/state.js?ms3");
     const j = await state.jobEkle("test konusu");
-    esit(j.medya_stratejisi?.mod, "full_flow", "yeni job full_flow ile başlamalı");
-    esit(Array.isArray(j.medya_plan), true, "medya_plan dizi olmalı");
-    esit(j.medya_plan.length, 0, "medya_plan boş başlamalı");
+    dogru(!("medya_stratejisi" in j) && !("medya_plan" in j), "yeni işte medya alanı yok");
     esit(j.schemaVersion, state.SEMA_SURUMU, "yeni job güncel şemada");
   });
 
@@ -456,6 +472,7 @@ export async function regresyonlar() {
 // kilit yeniden girişli değil, gözlemci kilidin içinden çağrılırsa state çağıran her
 // gözlemci boru hattını sonsuza kadar dondurur.
 export async function gozlemciTestleri() {
+  const { SEMA_SURUMU: S } = await import("../yt-extension/lib/state.js?surum");
   grup("state — değişim gözlemcisi (iş arşivi kancası)");
 
   const yukle = async (etiket) => {
@@ -527,7 +544,7 @@ export async function gozlemciTestleri() {
     state._gozlemcileriSil();
   });
 
-  await test("profil tazeleme: aynı kanaldaki işin sabitlenmiş profili canlıya çekilir; Shorts, başka kanal ve güncel profil dokunulmaz", async () => {
+  await test("profil tazeleme: aynı kanaldaki işin sabitlenmiş profili canlıya çekilir; başka kanal ve güncel profil dokunulmaz", async () => {
     chromeKur({ ayarlar: { aktifKanal: "k1", kanalOnbellek: { format: { dil: "English", yeniKural: true } } } });
     const state = await import("../yt-extension/lib/state.js?profil");
     const is = { id: "j1", channelId: "k1", channelConfigHash: "eski", channelSnapshot: { format: { dil: "English" } } };
@@ -536,17 +553,16 @@ export async function gozlemciTestleri() {
     esit(is.channelSnapshot.format.yeniKural, true);
     dogru(is.channelConfigHash && is.channelConfigHash !== "eski", "hash da güncellenmeli");
     esit((await state.jobProfiliniTazele(is)).degisti, false, "ikinci kez: zaten güncel");
-    esit((await state.jobProfiliniTazele({ ...is, channelConfigHash: "x", tur: "shorts" })).degisti, false, "Shorts dokunulmaz");
     esit((await state.jobProfiliniTazele({ ...is, channelConfigHash: "x", channelId: "k2" })).degisti, false, "başka kanal dokunulmaz");
   });
   grup("state — bitmiş işler ayrı anahtarda (2026-10-23: 15 MB'lık tek dizi her kayıtta yazılıyordu)");
 
   await test("bitmiş iş okumada arşive taşınır; tik yolu (acikJoblar) arşivi okumaz, tumJoblar sırayı korur", async () => {
     const c = chromeKur({ jobs: [
-      { id: "eski", durum: "TAMAM", olusturuldu: "2026-10-01T00:00:00Z", schemaVersion: 7 },
-      { id: "aktif", durum: "FLOW_URETIM", olusturuldu: "2026-10-20T00:00:00Z", schemaVersion: 7 },
-      { id: "iptal", durum: "IPTAL", olusturuldu: "2026-10-10T00:00:00Z", schemaVersion: 7 },
-      { id: "hata", durum: "HATA", olusturuldu: "2026-10-15T00:00:00Z", schemaVersion: 7 },
+      { id: "eski", durum: "TAMAM", olusturuldu: "2026-10-01T00:00:00Z", schemaVersion: S },
+      { id: "aktif", durum: "KOD_RENDER", olusturuldu: "2026-10-20T00:00:00Z", schemaVersion: S },
+      { id: "iptal", durum: "IPTAL", olusturuldu: "2026-10-10T00:00:00Z", schemaVersion: S },
+      { id: "hata", durum: "HATA", olusturuldu: "2026-10-15T00:00:00Z", schemaVersion: S },
     ] });
     const state = await import("../yt-extension/lib/state.js?arsiv1");
     esit((await state.acikJoblar()).map((j) => j.id), ["aktif", "hata"], "HATA açık sayılır");
@@ -558,14 +574,14 @@ export async function gozlemciTestleri() {
   });
 
   await test("açık işin kaydı arşivi yazmaz; bitince arşive, geri çağrılınca açığa geçer", async () => {
-    const c = chromeKur({ jobs: [{ id: "a", durum: "FLOW_URETIM", olusturuldu: "2026-10-20T00:00:00Z", schemaVersion: 7 }],
-      jobs_bitmis: [{ id: "b", durum: "TAMAM", olusturuldu: "2026-10-01T00:00:00Z", schemaVersion: 7 }] });
+    const c = chromeKur({ jobs: [{ id: "a", durum: "KOD_RENDER", olusturuldu: "2026-10-20T00:00:00Z", schemaVersion: S }],
+      jobs_bitmis: [{ id: "b", durum: "TAMAM", olusturuldu: "2026-10-01T00:00:00Z", schemaVersion: S }] });
     const state = await import("../yt-extension/lib/state.js?arsiv2");
     const yazilan = [];
     const asil = chrome.storage.local.set;
     chrome.storage.local.set = async (n) => { yazilan.push(...Object.keys(n)); return asil(n); };
     const a = await state.bul("a");
-    a.flow_index = 9;
+    a.render_ilerleme = 9;
     await state.kaydet(a);
     esit(yazilan, ["jobs"], "açık iş kaydı yalnız açık diziyi yazar");
     a.durum = "TAMAM";
@@ -573,17 +589,17 @@ export async function gozlemciTestleri() {
     esit(c._depo.jobs.length, 0);
     esit(c._depo.jobs_bitmis.map((j) => j.id).sort(), ["a", "b"], "biten iş arşive geçer");
     const b = await state.bul("b");
-    b.durum = "FFMPEG_MONTAJ";
+    b.durum = "KOD_RENDER";
     await state.kaydet(b);
-    esit(c._depo.jobs.map((j) => j.id), ["b"], "montaj ↺ ile geri çağrılan iş açığa döner");
+    esit(c._depo.jobs.map((j) => j.id), ["b"], "render ↺ ile geri çağrılan iş açığa döner");
     esit(c._depo.jobs_bitmis.map((j) => j.id), ["a"]);
-    esit((await state.bul("b")).durum, "FFMPEG_MONTAJ");
+    esit((await state.bul("b")).durum, "KOD_RENDER");
     chrome.storage.local.set = asil;
   });
 
   await test("sil ve bitmisleriSil iki anahtarda da çalışır", async () => {
-    const c = chromeKur({ jobs: [{ id: "a", durum: "SIRADA", schemaVersion: 7 }, { id: "h", durum: "HATA", schemaVersion: 7 }],
-      jobs_bitmis: [{ id: "b", durum: "TAMAM", schemaVersion: 7 }, { id: "i", durum: "IPTAL", schemaVersion: 7 }] });
+    const c = chromeKur({ jobs: [{ id: "a", durum: "SIRADA", schemaVersion: S }, { id: "h", durum: "HATA", schemaVersion: S }],
+      jobs_bitmis: [{ id: "b", durum: "TAMAM", schemaVersion: S }, { id: "i", durum: "IPTAL", schemaVersion: S }] });
     const state = await import("../yt-extension/lib/state.js?arsiv3");
     esit((await state.sil("b")).id, "b");
     esit(c._depo.jobs_bitmis.map((j) => j.id), ["i"]);

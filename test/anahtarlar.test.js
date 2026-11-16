@@ -131,14 +131,16 @@ export default async function anahtarTestleri() {
 
   await test("uzantı: Bağlantılar bölümü profilden uygulanır, yerel API anahtarı silinmez; diske giden bölümlerde anahtar yok", async () => {
     const { kanalUygula, kanalBolumleri, KANAL_ALANLARI } = await import("../yt-extension/lib/ayarlar.js");
-    for (const a of ["claude", "flow", "genaipro", "ffmpeg"]) dogru(KANAL_ALANLARI.includes(a), a);
+    for (const a of ["claude", "genaipro", "ffmpeg"]) dogru(KANAL_ALANLARI.includes(a), a);
+    dogru(!KANAL_ALANLARI.includes("flow"), "Flow bölümü kaldırıldı, profilden uygulanmamalı");
     const yerel = { genaipro: { apiKey: "yerel-anahtar-123", voiceId: "eski" }, ffmpeg: { port: 8765 },
       kanalOnbellek: { genaipro: { voiceId: "diskteki", modelId: "eleven_v4" }, ffmpeg: { port: 8768 }, flow: { projectId: "p1" } } };
     const u = kanalUygula(yerel);
     esit(u.genaipro, { apiKey: "yerel-anahtar-123", voiceId: "diskteki", modelId: "eleven_v4" });
-    esit(u.ffmpeg.port, 8768); esit(u.flow.projectId, "p1");
-    const b = kanalBolumleri({ ...u, flow: { projectId: "p1", referansCache: { p1: { name: "m", iz: "x" } } }, youtubeAnalytics: { clientSecret: "s" }, aktifKanal: "k" });
-    esit(b.flow, { projectId: "p1" }, "Flow referans önbelleği diske gitmemeli");
+    esit(u.ffmpeg.port, 8768);
+    dogru(!("flow" in u), "eski profildeki flow bölümü ayarlara taşınmamalı");
+    const b = kanalBolumleri({ ...u, flow: { projectId: "p1" }, youtubeAnalytics: { clientSecret: "s" }, aktifKanal: "k" });
+    dogru(!("flow" in b), "Flow bölümü diske yazılmamalı");
     esit(b.genaipro, { voiceId: "diskteki", modelId: "eleven_v4" }, "apiKey diske gitmemeli");
     dogru(!("youtubeAnalytics" in b) && !("aktifKanal" in b) && !("kanalOnbellek" in b), JSON.stringify(Object.keys(b)));
   });

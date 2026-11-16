@@ -102,9 +102,14 @@ export default async function calistir() {
     esit(sseMetin(ham).metin, "sağlam");
   });
 
+  // Eski Flow sahne planı (scenePlanOlustur) kaldırıldı; yerini kod hattının kodPlanYaz'ı aldı.
+  // İstek bütün girdiyi (katalog + anlatım birimleri) açıkça taşır, proje bağlamı gerekmez;
+  // bayat/yanlış project_uuid HTTP 404 üretip SAHNE_PLANI_YAZILIYOR adımını düşürür.
   await test("scene plan Claude Project UUID göndermeden çalışır", () => {
-    dogru(kaynak.includes('projectContext: false'),
-      "scenePlanOlustur project_uuid göndermemeli; bayat Claude projesi HTTP 404 üretir");
+    const govde = kaynak.match(/export async function kodPlanYaz\([\s\S]*?\n\}/);
+    dogru(govde, "claude.js kodPlanYaz tanımlamalı");
+    dogru(govde[0].includes('projectContext: false'),
+      "kodPlanYaz project_uuid göndermemeli; bayat Claude projesi HTTP 404 üretir");
     dogru(kaynak.includes('opts.projectContext === false ? null'),
       "gonder() projectContext:false gelince projectUuid'yi null'a çekmeli");
   });

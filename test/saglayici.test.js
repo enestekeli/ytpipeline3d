@@ -40,8 +40,7 @@ export default async function calistir() {
     stubKur();
     esit(await saglayici.saglayiciAl("senaryo"), "claude");
     esit(await saglayici.saglayiciAl("kalite"), "claude");
-    esit(await saglayici.saglayiciAl("gorselPrompt"), "claude");
-    esit(await saglayici.saglayiciAl("scenePlan"), "claude");
+    esit(await saglayici.saglayiciAl("kodPlan"), "claude");
     esit(await saglayici.saglayiciAl("aciklama"), "claude");
   });
 
@@ -166,7 +165,7 @@ export default async function calistir() {
     const bg = oku("lib", "step-runtime.js");
     const script = oku("steps", "script-step.js");
     const quality = oku("steps", "quality-step.js");
-    const visual = oku("steps", "visual-step.js");
+    const sceneplan = oku("steps", "sceneplan-step.js");
     const description = oku("steps", "description-step.js");
     const bas = bg.indexOf("async adimiCalistir");
     const govde = bg.slice(bas, bas + 900);
@@ -180,15 +179,10 @@ export default async function calistir() {
       "senaryo: script step dışarıdaki job referansını geçmeli");
     dogru(quality.includes('adimiCalistir("kalite", job,'),
       "kalite: quality step dışarıdaki job referansını geçmeli");
-    dogru(visual.includes("saglayiciCalistir(gorselRuntime, job,"),
-      "gorselPrompt: visual step dışarıdaki job referansını geçmeli");
+    dogru(sceneplan.includes('adimiCalistir("kodPlan", job,'),
+      "kodPlan: sceneplan step dışarıdaki job referansını geçmeli");
     dogru(description.includes('adimiCalistir("aciklama", job,'),
       "aciklama: description step dışarıdaki job referansını geçmeli");
-    const render = oku("steps", "render-step.js");
-    for (const adim of ["scenePlan"]) {
-      dogru(render.includes(`adimiCalistir("${adim}", job,`),
-        `${adim}: çağrı dışarıdaki job referansını geçmeli`);
-    }
   });
 
   await test("konu bulma tabanın altındaki listeyi kabul etmez", () => {
@@ -399,7 +393,6 @@ export default async function calistir() {
       esit(fikir.gunlukKarar, "Suyu aksam ne zaman birakmali", dosya + ": gunluk karar parse edilmeli");
       esit(fikir.kanitUygunlugu.slice(0, 4), "ORTA", dosya + ": onceki alanlar bozulmamali");
     }
-    dogru(oku("dashboard", "dashboard.js").includes("idea.gunlukKarar"), "panel gunluk karari gostermeli");
   });
 
   await test("seçilmeyen konu önerileri kalıcı hard-ban listesine yazılmaz", () => {
@@ -408,128 +401,6 @@ export default async function calistir() {
     dogru(!/state\.onerileriEkle/.test(topic), "topic-step önerilen 15 fikri kalıcı geçmişe yazmamalı");
     dogru(/state\.onerileriEkle\(\[j\.secilen_konu\.baslik \|\| j\.secilen_konu\]/.test(background),
       "yalnız operatörün seçtiği konu kalıcı geçmişe eklenmeli");
-  });
-
-  await test("scene plan düzeltme turu GÖREVİN TAMAMINI tekrar gönderir", () => {
-    // Gemini'de sohbet zinciri yok: yalnızca "bunu düzelt" demek, kuralları görmeden
-    // düzeltme yazdırmak demekti.
-    const src = oku("lib", "sahneplan.js");
-    dogru(/\$\{anaIstek\}\s*\n\s*\n---\s*\nYOUR PREVIOUS OUTPUT WAS INVALID/.test(src),
-      "düzeltme isteği anaIstek'i yeniden içermeli");
-  });
-
-  await test("sahne planına giden görsel özeti kalıbı atıp DİYAGRAMI tutar", async () => {
-    // Eski hal ham promptu 80 karaktere kırpıyordu; o 80 karakterin çoğu her promptta AYNI
-    // olan iskeletti ("Worn dark chalkboard, <kadraj>."), yani model eşleştirmeyi neredeyse
-    // yalnızca etikete bakarak yapıyordu. Senkronu asıl sınırlayan yerlerden biri buydu.
-    const { gorselOzeti } = await import("../yt-extension/lib/sahneplan.js");
-    const ham = "[retina kesiti] Worn dark chalkboard, full-frame close-up of the board. "
-      + "Cross-section of the human eye in white chalk, the macula highlighted in light blue. "
-      + 'Bold block chalk capitals read "THE PART THAT FAILS FIRST". '
-      + "Three chalk colours only, clean confident linework, even classroom light, slight vignette.";
-    const ozet = gorselOzeti(ham);
-    dogru(ozet.startsWith("[retina kesiti]"), "etiket korunmalı");
-    dogru(ozet.includes("macula"), "diyagramın kendisi özete girmeli");
-    dogru(!/three chalk colours/i.test(ozet), "sabit kuyruk atılmalı");
-    dogru(!/worn dark chalkboard/i.test(ozet), "her promptta aynı olan zemin cümlesi atılmalı");
-    // Yeni prompt sürümünün kuyruğu farklı; ikisi de tanınmalı yoksa özet yine kalıpla dolar.
-    const yeni = "[mide kesiti] (B) Worn dark chalkboard, tight crop on one diagram. Labelled "
-      + "cross-section of the stomach wall, the inflamed lining marked in light blue. "
-      + 'Bold block chalk capitals read "THIS IS WHERE IT STARTS". '
-      + "White and light-blue chalk, clean confident linework with engraving-like hatching, even classroom light.";
-    const ozet2 = gorselOzeti(yeni);
-    dogru(ozet2.includes("stomach"), "yeni kalıpta da diyagram korunmalı");
-    dogru(!/white and light-blue chalk/i.test(ozet2), "yeni sabit kuyruk da atılmalı");
-    // Kalıp tutmazsa (operatör promptu değiştirmiş olabilir) hiçbir şey silinmez.
-    const yabanci = "x".repeat(400);
-    dogru(gorselOzeti(yabanci).length <= 201, "tanınmayan prompt yalnızca uzunluktan kırpılmalı");
-  });
-
-  await test("çapa yolu kesin (v2), LLM yolu cue tabanlı (v1) plan döndürür; ikisi de helper sözleşmesinde", async () => {
-    // Gerçek hata: çapa yolu düz [[bas,son]] dizisi döndürüyordu. Helper scenePlanGecerli()
-    // içinde scenePlan.plan'ın dizi olmasına ve her kalemde imageIndex bulunmasına bakıyor;
-    // düz dizide .plan yok → plan SESSİZCE reddedilip V2a'ya düşüyordu. Çapa doğru
-    // hesaplanıyor ama hiç uygulanmıyordu ve hiçbir yerde hata görünmüyordu.
-    const { scenePlanUret } = await import("../yt-extension/lib/sahneplan.js");
-    const srt = Array.from({ length: 12 }, (_, i) => {
-      const z = (s) => new Date(s * 1000).toISOString().substr(11, 12).replace(".", ",");
-      return `${i + 1}\n${z(i * 8)} --> ${z(i * 8 + 7)}\nbolum ${i} burada anlatiliyor\n`;
-    }).join("\n");
-    const promptlar = Array.from({ length: 4 }, (_, i) => `[s${i}] (B) Worn dark chalkboard, close-up. ${"d".repeat(40)}.`);
-    const capalar = ["bolum 0 burada anlatiliyor", "bolum 3 burada anlatiliyor", "bolum 6 burada anlatiliyor", "bolum 9 burada anlatiliyor"];
-
-    const bicimDogrula = (r, etiket) => {
-      dogru(!!r.plan, `${etiket}: plan üretilmeli`);
-      esit(r.plan.scenePlanVersion, 1, `${etiket}: scenePlanVersion 1 olmalı`);
-      dogru(Array.isArray(r.plan.plan), `${etiket}: plan.plan dizi olmalı`);
-      esit(r.plan.plan.length, 4, `${etiket}: dört kalem`);
-      r.plan.plan.forEach((p, i) => {
-        esit(p.imageIndex, i, `${etiket}: imageIndex ${i}`);
-        dogru(Number.isInteger(p.cueStart) && Number.isInteger(p.cueEnd), `${etiket}: cueStart/cueEnd tamsayı`);
-      });
-    };
-
-    const capaSonuc = await scenePlanUret(srt, promptlar, async () => { throw new Error("çapa varken LLM'e sorulmamalı"); }, capalar);
-    esit(capaSonuc.kaynak, "capa", "çapa yolu kullanılmalı");
-    esit(capaSonuc.plan.scenePlanVersion, 2, "çapa planı kesin saniye taşımalı");
-    esit(capaSonuc.plan.plan.map((p) => [p.imageIndex, p.startSec]), [[0, 0], [1, 24], [2, 48], [3, 72]], "kare çapanın söylendiği saniyede başlamalı");
-    const { createRequire } = await import("node:module");
-    const sunucu = createRequire(import.meta.url)("../ffmpeg-helper/server.js")._test;
-    const cueler = (await import("../yt-extension/lib/parsers.js")).srtCuelerAyistir(srt);
-    esit(sunucu.scenePlanRedSebebi(capaSonuc.plan, cueler, 4, 96), null, "helper v2 planı kabul etmeli");
-
-    const llmSonuc = await scenePlanUret(srt, promptlar, async () => ({ metin: "[[0,3],[3,6],[6,9],[9,12]]", oturum: null }));
-    esit(llmSonuc.kaynak, "llm", "çapa yokken LLM yoluna düşmeli");
-    bicimDogrula(llmSonuc, "llm");
-  });
-
-  await test("çapa yolu plan kuramazsa LLM hatasında bile kaç çapa çözüldüğü döner", async () => {
-    const { scenePlanUret } = await import("../yt-extension/lib/sahneplan.js");
-    const srt = Array.from({ length: 20 }, (_, i) => {
-      const z = (s) => new Date(s * 1000).toISOString().substr(11, 12).replace(".", ",");
-      return `${i + 1}\n${z(i * 6)} --> ${z(i * 6 + 5)}\nbolum ${i} burada anlatiliyor\n`;
-    }).join("\n");
-    const promptlar = Array.from({ length: 4 }, (_, i) => `[s${i}] ${"gorsel ".repeat(20)}`);
-    const capalar = ["bolum 0 burada anlatiliyor", "hic yok bir", "hic yok iki", "hic yok uc"];
-    const r = await scenePlanUret(srt, promptlar, async () => { throw new Error("claude: HTTP 404"); }, capalar);
-    esit(r.plan, null, "LLM de patlayınca plan null kalmalı");
-    dogru(/\(1\/4\)/.test(r.capaNeden || ""), "çözülen çapa sayısı kaybolmamalı: " + r.capaNeden);
-    dogru(/HTTP 404/.test(r.hata), "asıl LLM hatası korunmalı");
-  });
-
-  await test("sahne planı zaman aşımı planlayıcının içinde: süre dolunca ikinci deneme açılmaz, adapter kalan süreyi alır", async () => {
-    const { scenePlanUret } = await import("../yt-extension/lib/sahneplan.js");
-    const srt = Array.from({ length: 12 }, (_, i) => {
-      const z = (s) => new Date(s * 1000).toISOString().substr(11, 12).replace(".", ",");
-      return `${i + 1}\n${z(i * 6)} --> ${z(i * 6 + 5)}\nbolum ${i} burada anlatiliyor\n`;
-    }).join("\n");
-    const promptlar = Array.from({ length: 2 }, (_, i) => `[s${i}] ${"gorsel ".repeat(20)}`);
-    const cagrilar = [];
-    const t0 = Date.now();
-    const r = await scenePlanUret(srt, promptlar, (_istek, _oturum, ek) => {
-      cagrilar.push(ek);
-      return new Promise(() => {}); // hiç cevap gelmiyor
-    }, null, { zamanAsimiMs: 120 });
-    dogru(Date.now() - t0 < 2000, "süre dolunca beklemeden dönmeli");
-    esit(r.plan, null);
-    dogru(/zaman aşımı/.test(r.hata), "sebep zaman aşımı olmalı: " + r.hata);
-    esit(cagrilar.length, 1, "süre dolduktan sonra ikinci deneme açılmamalı");
-    dogru(cagrilar[0] && Number(cagrilar[0].timeoutMs) > 0 && cagrilar[0].timeoutMs <= 120, "adapter kalan süreyi almalı (isteği kendisi iptal etsin)");
-    // Zaman aşımı verilmezse eski davranış: sınırsız, üçüncü argüman boş.
-    const hizli = await scenePlanUret(srt, promptlar, async (_i, _o, ek) => { cagrilar.push(ek); return { metin: "[[0,6],[6,12]]", oturum: null }; }, null);
-    esit(hizli.kaynak, "llm");
-    esit(cagrilar[1], {}, "bütçesiz çağrıda timeoutMs gönderilmemeli");
-  });
-
-  await test("render adımı sahne planı bütçesini planlayıcıya verir; kendi Promise.race'i kalmadı", () => {
-    const render = oku("steps", "render-step.js");
-    dogru(!render.includes("Promise.race(["), "kaybeden isteği arkada bırakan yarış kalmamalı");
-    dogru(render.includes("zamanAsimiMs: SAHNE_PLANI_ZAMAN_ASIMI_MS"), "bütçe planlayıcıya seçenek olarak gitmeli");
-    for (const dosya of ["claude.js"]) {
-      const src = oku("adapters", dosya);
-      dogru(/scenePlanUret\([\s\S]*?ek && ek\.timeoutMs/.test(src), dosya + ": sahne planı çağrısı kalan süreyi gonder'e taşımalı");
-      dogru(src.includes("new AbortController()") && src.includes("signal: denetleyici.signal"), dosya + ": süre dolunca sayfadaki istek gerçekten iptal edilmeli");
-    }
   });
 
   await test("research artifact'ı TEK yerde doğrulanır: adımda, adapterda değil", () => {
@@ -545,27 +416,19 @@ export default async function calistir() {
       "doğrulama research-step'te, ÖLÇÜLEN çağrının içinde olmalı (hatası telemetriye düşsün)");
   });
 
-  await test("prompt hedefi yönlendirmeden okunur, statik metadata'dan değil", () => {
+  await test("prompt hedefi yönlendirmeden okunur, statik metadata'dan değil", async () => {
     dogru(!/hedef:\s*"(Claude|Gemini)"/.test(oku("lib", "promptlar.js")),
       "prompt şablonlarında statik hedef kalmamalı");
-    dogru(oku("dashboard", "dashboard.js").includes("promptHedefi"),
-      "Prompt Merkezi gerçek yönlendirmeyi göstermeli");
+    stubKur();
+    esit(await saglayici.promptHedefi("geminiKontrol"), "Claude", "prompt anahtarı yönlendirme adımından çözülmeli");
+    esit(await saglayici.promptHedefi("kodPlan"), "Claude");
+    esit(await saglayici.promptHedefi("olmayanPrompt"), "", "yönlendirmesi olmayan prompt boş döner");
   });
 
   await test("format tek kaynaktan okunur", () => {
     const c = oku("adapters", "claude.js");
     dogru(c.includes('from "../lib/format.js"'), "claude.js ortak format modülünü kullanmalı");
     dogru(!/^const VARSAYILAN = \{[\s\S]*?kelimeMin/m.test(c), "claude.js kendi format kopyasını tutmamalı");
-  });
-
-  await test("görsel promptları sağlayıcıdan seçilebilir — referans kanal klasöründen gelir", async () => {
-    // Stil referansı artık claude.ai projesinde varsayılmıyor; aktif kanal klasöründen Flow'a
-    // gidiyor. Bu yüzden görsel prompt adımı Claude'a kilitlenirse kanal taşınabilirliğini
-    // korumak yerine gereksiz sağlayıcı bağı oluşturur.
-    stubKur();
-    esit(await saglayici.saglayiciAl("gorselPrompt"), "claude");
-    dogru(saglayici.ADIMLAR.gorselPrompt, "değiştirilebilir listede olmalı");
-    dogru(!saglayici.KILITLI_ADIMLAR.gorselPrompt, "kilitli listede olmamalı");
   });
 
   await test("kilitli adımlar varsa gerekçesiyle tanımlanır", () => {
@@ -579,7 +442,6 @@ export default async function calistir() {
     // Sarmalayıcı Prompt Merkezi şablonunda GÖRÜNMEZ ama isteğe girer. İmzaya girmezse
     // biri sarmalayıcıyı değiştirdiğinde "aynı sürüm" görünür, çıktı farklı olur.
     esit(saglayici.sarmalayiciImzasi("claude", "senaryo"), "", "sarmalayıcısı olmayan boş döner");
-    esit(saglayici.sarmalayiciImzasi("claude", "gorselPrompt"), "", "Claude görsel promptunda sarmalayıcı yok");
   });
 
   await test("model telemetriye giriyor — deney birimi provider+model+prompt", async () => {
@@ -609,19 +471,6 @@ export default async function calistir() {
     // Eksik alan çağrı yerinde değil ADIMIN içinde patlamalı.
     patlar(() => stepRuntime.gerekli(null, ["state"]), /step runtime eksik/, "boş runtime reddedilmeli");
     patlar(() => stepRuntime.gerekli({}, ["blobIndir"]), /blobIndir eksik/, "eksik alan adı söylenmeli");
-  });
-
-  await test("kalite durumu metni sağlayıcıya göre değişir", () => {
-    const src = oku("dashboard", "dashboard.js");
-    dogru(src.includes("{saglayici} editör incelemesinde"), "metin yer tutucu kullanmalı");
-    dogru(/replace\("\{saglayici\}"/.test(src), "yer tutucu çalışma anında doldurulmalı");
-  });
-
-  await test("scene plan telemetride prompt sürümü TAŞIR", () => {
-    dogru(oku("lib", "sahneplan.js").includes("PROMPT_IMZASI"),
-      "koda gömülü prompt imza dışa açmalı");
-    dogru(oku("steps", "render-step.js").includes("PROMPT_IMZASI"),
-      "scene plan çağrısı imzayı telemetriye geçirmeli");
   });
 
   await test("kayıt sayısı sınırlı — storage sınırsız büyümez", async () => {

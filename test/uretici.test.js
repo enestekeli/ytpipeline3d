@@ -73,14 +73,18 @@ function sahteRuntime() {
 
 const ffmpegVar = spawnSync("ffmpeg", ["-version"], { windowsHide: true }).status === 0;
 
-// gorseldb.jobGorselleri'nin kullandığı kadar IndexedDB: işin ses kaydını döndürür.
+// ses-db.sesOku'nun kullandığı kadar IndexedDB: işin ses kaydını döndürür.
 function sahteSesDeposu(kayitlar) {
   const eski = { indexedDB: globalThis.indexedDB, IDBKeyRange: globalThis.IDBKeyRange };
   const istek = (sonuc) => { const r = { result: sonuc }; queueMicrotask(() => r.onsuccess && r.onsuccess()); return r; };
   globalThis.IDBKeyRange = { only: (v) => v };
   globalThis.indexedDB = { open: () => istek({
     objectStoreNames: { contains: () => true },
-    transaction: () => ({ objectStore: () => ({ index: () => ({ getAll: (jobId) => istek(kayitlar.filter((k) => k.jobId === jobId)) }) }) }),
+    transaction: () => ({ objectStore: () => ({
+      // ses-db.sesOku: anahtar "ses:<jobId>"; eski kayıtlar ses türüyle de eşleşir.
+      get: (id) => istek(kayitlar.find((k) => k.id === id || (`ses:${k.jobId}` === id && (k.tur === "ses" || k.idx === -1))) || undefined),
+      index: () => ({ getAll: (jobId) => istek(kayitlar.filter((k) => k.jobId === jobId)) }),
+    }) }),
     close() {},
   }) };
   return () => { globalThis.indexedDB = eski.indexedDB; globalThis.IDBKeyRange = eski.IDBKeyRange; };
@@ -493,14 +497,11 @@ export default async function calistir() {
   });
 
   await test("kod kanalında geçişler: açıklama → sahne planı → kod render → tarama onayı; Flow/CapCut durumlarına hiç girilmez", () => {
-    esit(workflowEngine.sonrakiDurum(kodIs({ durum: "ONAY_BEKLIYOR_BASLIK" }), "GORSEL_PROMPT"), "SESLENDIRME", "başlıktan sonra görsel prompt yok, ses var");
+    esit(workflowEngine.sonrakiDurum(kodIs({ durum: "ONAY_BEKLIYOR_BASLIK" }), "SESLENDIRME"), "SESLENDIRME", "başlıktan sonra ses gelir");
     esit(workflowEngine.sonrakiDurum(kodIs({ durum: "SESLENDIRME" }), "ACIKLAMA_YAZILIYOR"), "ACIKLAMA_YAZILIYOR");
-    esit(workflowEngine.sonrakiDurum(kodIs({ durum: "ACIKLAMA_YAZILIYOR" }), "ONAY_BEKLIYOR_VIDEO"), "SAHNE_PLANI_YAZILIYOR");
+    esit(workflowEngine.sonrakiDurum(kodIs({ durum: "ACIKLAMA_YAZILIYOR" }), "SAHNE_PLANI_YAZILIYOR"), "SAHNE_PLANI_YAZILIYOR");
     esit(workflowEngine.sonrakiDurum(kodIs({ durum: "SAHNE_PLANI_YAZILIYOR" }), "KOD_RENDER"), "KOD_RENDER");
     esit(workflowEngine.sonrakiDurum(kodIs({ durum: "KOD_RENDER" }), "ONAY_BEKLIYOR_TARAMA"), "ONAY_BEKLIYOR_TARAMA");
-    // varsayılan (Flow + CapCut) kanal yeni durumlara girmez
-    esit(workflowEngine.durumAdimi({ id: "j", durum: "KOD_RENDER" }), null);
-    esit(workflowEngine.sonrakiDurum({ id: "j", durum: "ACIKLAMA_YAZILIYOR" }, "ONAY_BEKLIYOR_VIDEO"), "ONAY_BEKLIYOR_VIDEO");
   });
 
   await test("tarama onayı bir onay kapısıdır: girdi gelene kadar iş atıl, karar noktası video_tarama", () => {

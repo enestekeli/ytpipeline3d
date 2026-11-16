@@ -7,7 +7,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { test, grup, esit, dogru } from "./yardimci.js";
 import { ALTYAZI_PRESETLERI, ALTYAZI_ANIMASYONLARI, ALTYAZI_MODLARI } from "../yt-extension/lib/sozlesme.js";
-import { SCENE_MIN_KLIP, SCENE_MAX_KAT } from "../yt-extension/lib/parsers.js";
+import { SCENE_MAX_KAT } from "../yt-extension/lib/parsers.js";
 
 const buDosya = path.dirname(fileURLToPath(import.meta.url));
 const SUNUCU = path.join(buDosya, "..", "ffmpeg-helper", "server.js");
@@ -64,10 +64,6 @@ export default async function calistir() {
   ].join("\n");
   const A = new Function(`${assKumeler}\n${assParcalar.join("\n")}\nreturn { ${assIsimler.join(", ")}, ALTYAZI_STILLERI };`)();
 
-  // CapCut segment üretimi: srtParse ve saf altyazı modülü enjekte edilir.
-  const C = new Function("srtParse", "capcutAltyaziModulu",
-    `${govdeCikar(kaynak, "capcutAltyazilari")}\nreturn { capcutAltyazilari };`
-  )(A.srtParse, req(path.join(buDosya, "..", "ffmpeg-helper", "capcut", "altyazi.js")));
 
   grup("helper — render ayarı sınırlama");
 
@@ -135,13 +131,6 @@ export default async function calistir() {
       "yalnızca gerçek true kabul edilmeli");
   });
 
-  await test("altyazı kapalıyken CapCut draft'ına metin segmenti girmez", () => {
-    const srt = "1\n00:00:00,000 --> 00:00:02,000\nilk cümle\n\n2\n00:00:02,000 --> 00:00:04,000\nikinci cümle\n";
-    esit(C.capcutAltyazilari(srt, { altyaziStili: { mode: "phrase" } }).length, 2, "açıkken cue'lar geçmeli");
-    esit(C.capcutAltyazilari(srt, { altyaziStili: { mode: "phrase", kapali: true } }).length, 0,
-      "kapalıyken hiç segment üretilmemeli");
-  });
-
   await test("altyaziStili — bilinmeyen preset ve animation güvenli varsayılana düşer", () => {
     const a = S.ayarlariSinirla({ altyaziStili: { preset: "'; DROP TABLE--", animation: "XSS<script>" } });
     esit(a.altyaziStili.preset,    "classic", "zararlı preset kalmamalı");
@@ -202,25 +191,6 @@ export default async function calistir() {
     esit(stil.shadow, 0, "classic eski orijinal Shadow=0 olmalı");
     esit(stil.alignment, 2, "classic eski orijinal Alignment=2 olmalı");
     esit(stil.marginV, 150, "classic eski orijinal MarginV=150 olmalı");
-  });
-
-  await test("sahne suresi sabitleri helper ile senkron — tek tarafi degistirmek sessiz V2a demek", () => {
-    // parsers.js (eklenti) ve server.js (helper) AYNI kurali ayri ayri yaziyor. Eklenti plani
-    // kabul edip helper reddederse plan sessizce V2a'ya duser: video yine uretilir, yalnizca
-    // gorseller anlatimla eslesmez. Bugun tam bu sinifa iki hata cikti (plan bicimi, onbellek).
-    // Alt sınır artık işe göre parametre (Shorts daha kısa); senkron olması gereken şey
-    // VARSAYILAN değer ve iki tarafın aynı parametreyi kullanması.
-    const minler = [...kaynak.matchAll(/function (?:scenePlanRedSebebi|timingPlani)\([^)]*minKlip = ([0-9.]+)\)/g)].map((m) => Number(m[1]));
-    dogru(minler.length >= 2, "helper'da MIN_KLIP tanimlari bulunamadi");
-    dogru(/const MIN_KLIP = minKlip;[\s\S]*const MIN_KLIP = minKlip;/.test(kaynak), "iki helper yolu da parametreyi kullanmalı");
-    dogru(kaynak.includes("timingPlani(srt, gorselSayisi, sesSn, gecisHedef, scenePlan || null, bilgi, a.minKlip)"), "CapCut yolu ayardaki alt sınırı geçirmeli");
-    for (const m of minler) {
-      esit(m, SCENE_MIN_KLIP, "helper MIN_KLIP ile parsers.SCENE_MIN_KLIP ayni olmali");
-    }
-    // Capa/LLM plan yolunun ust siniri: helper (sesSn / gorselSayisi) * KAT kullaniyor.
-    const katSatiri = kaynak.match(/const MAX_KLIP = \(sesSn \/ gorselSayisi\) \* ([0-9.]+);/);
-    dogru(!!katSatiri, "helper'da scene plan MAX_KLIP kati bulunamadi");
-    esit(Number(katSatiri[1]), SCENE_MAX_KAT, "helper MAX kati ile parsers.SCENE_MAX_KAT ayni olmali");
   });
 
   await test("sozlesme.js preset listesi helper ile senkron — yeni preset her iki yere de eklenmeli", () => {

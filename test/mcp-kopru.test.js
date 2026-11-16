@@ -7,7 +7,7 @@ import { test, grup, esit, dogru } from "./yardimci.js";
 import { kararNoktasi, isDetayi, komutCalistir, kopruKur, MCP_IZINLI_MESAJLAR } from "../yt-extension/lib/mcp-kopru.js";
 
 const require = createRequire(import.meta.url);
-// Önceki test dosyaları (sunucu/capcut/kanal) global fetch'i stub'layıp bırakıyor; MCP sunucusu
+// Önceki test dosyaları (sunucu/kanal) global fetch'i stub'layıp bırakıyor; MCP sunucusu
 // gerçek HTTP ile sahte yardımcıya gider. Gerçek fetch import anında yakalanır, test süresince kurulur.
 const fetchGercek = globalThis.fetch;
 const yardimciKopru = require("../ffmpeg-helper/mcp-kopru.js");
@@ -16,29 +16,25 @@ const mcp = require("../ffmpeg-helper/mcp/sunucu.js");
 export default async function calistir() {
   grup("mcp köprüsü — uzantı tarafı");
 
-  await test("karar noktaları: onay kapıları ve CapCut export ayrı; çalışan adım null", () => {
+  await test("karar noktaları: onay kapıları ve video tarama ayrı; çalışan adım null", () => {
     esit(kararNoktasi({ durum: "ONAY_BEKLIYOR_KONU" }), "konu_sec");
     esit(kararNoktasi({ durum: "GEMINI_ONAY_BEKLIYOR" }), "kalite_karari");
-    esit(kararNoktasi({ durum: "ONAY_BEKLIYOR_PROMPT" }), "prompt_onayi");
-    esit(kararNoktasi({ durum: "FLOW_URETIM" }), null);
-    esit(kararNoktasi({ durum: "FFMPEG_MONTAJ", render_motoru: "ffmpeg" }), null);
-    esit(kararNoktasi({ durum: "FFMPEG_MONTAJ", render_motoru: "capcut", render_asama: "export_bekliyor" }), "capcut_export");
-    esit(kararNoktasi({ durum: "ONAY_BEKLIYOR_VIDEO", render_asama: "export_bekliyor", capcut_is_id: "a".repeat(32) }), "capcut_export", "park edilmiş iş onay değil export bekler");
-    esit(kararNoktasi({ durum: "ONAY_BEKLIYOR_VIDEO" }), "video_onayi");
+    esit(kararNoktasi({ durum: "ONAY_BEKLIYOR_BASLIK" }), "baslik_sec");
+    esit(kararNoktasi({ durum: "ONAY_BEKLIYOR_TARAMA" }), "video_tarama");
+    esit(kararNoktasi({ durum: "SAHNE_PLANI_YAZILIYOR" }), null);
+    esit(kararNoktasi({ durum: "KOD_RENDER" }), null);
     esit(kararNoktasi({ durum: "HATA" }), "hata");
+    esit(kararNoktasi({ durum: "TAMAM" }), "tamam");
+    esit(kararNoktasi(null), null);
   });
 
-  await test("iş detayı: öneriler ve promptlar 1'den numaralı, konu önerileri yalnız seçim beklerken", () => {
-    const d = isDetayi({ id: "j", durum: "ONAY_BEKLIYOR_KONU", konu_onerileri: ["a", { baslik: "b", heroMechanism: "m" }], gorsel_promptlar: ["p1", "p2"] });
+  await test("iş detayı: öneriler 1'den numaralı, konu önerileri yalnız seçim beklerken", () => {
+    const d = isDetayi({ id: "j", durum: "ONAY_BEKLIYOR_KONU", konu_onerileri: ["a", { baslik: "b", heroMechanism: "m" }] });
     esit(d.konu_onerileri.map((k) => k.sira), [1, 2]);
     esit(d.konu_onerileri[1].mekanizma, "m");
-    esit(d.gorsel_promptlar, ["1. p1", "2. p2"]);
     dogru(!("konu_onerileri" in isDetayi({ id: "j", durum: "SENARYO_YAZILIYOR", konu_onerileri: ["a"] })), "seçim sonrası öneriler gelmemeli");
-    const yu = isDetayi({ id: "j", durum: "GORSEL_DEGISTIRME", gorsel_degistir_kuyruk: [8, 12],
-      gorsel_degistir_sonuc: { istek: 5, istenen: [1, 2, 9, 13], yenilenen: [1, 2] } }).son_yeniden_uretim;
-    esit(yu.sirada, [9, 13], "sürerken sıradaki kareler 1 tabanlı");
-    esit(yu.yenilenen, [1, 2]);
-    esit(yu.bitti, false);
+    const b = isDetayi({ id: "j", durum: "ONAY_BEKLIYOR_BASLIK", baslik_onerileri: [{ baslikDe: "X", baslikEn: "X-en", kapaklar: [{ de: "K", en: "" }] }] });
+    esit(b.baslik_onerileri.map((x) => [x.sira, x.baslik, x.baslik_en, x.kapaklar]), [[1, "X", "X-en", ["K"]]]);
   });
 
   await test("izinli olmayan komut işleyiciye ulaşmaz; okuma komutları köprüde cevaplanır", async () => {
@@ -48,6 +44,9 @@ export default async function calistir() {
     dogru(!red.ok && /izinli olmayan/.test(red.hata), red.hata);
     esit(islenen, null, "silme komutu işleyiciye gitmemeli");
     dogru(!MCP_IZINLI_MESAJLAR.includes("ayarPatch") && !MCP_IZINLI_MESAJLAR.includes("gecmisiTemizle"));
+    for (const tip of ["mcpGorselKaydet", "gorselDegistir", "gorselDegistirToplu", "kapakUret", "mcpKisiKarti"]) {
+      dogru(!MCP_IZINLI_MESAJLAR.includes(tip), "kaldırılan görsel hattı mesajı izinli kalmamalı: " + tip);
+    }
     const liste = await komutCalistir({ tip: "mcpIsler" }, bag);
     esit(liste.isler[0].karar, "tamam");
     esit(islenen, null, "okuma işleyiciye gitmemeli");
@@ -80,13 +79,13 @@ export default async function calistir() {
     let yavasBitir;
     const kuyruk = [
       { komutlar: [], claudeAktif: false, uzunYoklama: true },
-      { komutlar: [{ id: "yavas", mesaj: { tip: "mcpGorselKaydet" } }], claudeAktif: false, uzunYoklama: true },
+      { komutlar: [{ id: "yavas", mesaj: { tip: "konuYenile" } }], claudeAktif: false, uzunYoklama: true },
       { komutlar: [{ id: "hizli", mesaj: { tip: "mcpIs" } }], claudeAktif: false, uzunYoklama: true },
     ];
     const kopru = kopruKur({
       al: async (bekleMs) => { istenen.push(bekleMs); return kuyruk.shift() || { komutlar: [], uzunYoklama: true }; },
       bildir: async (id) => bildirilen.push(id),
-      calistir: (m) => m.tip === "mcpGorselKaydet" ? new Promise((r) => { yavasBitir = () => r({ ok: true }); }) : Promise.resolve({ ok: true }),
+      calistir: (m) => m.tip === "konuYenile" ? new Promise((r) => { yavasBitir = () => r({ ok: true }); }) : Promise.resolve({ ok: true }),
       zamanla: (fn, ms) => { zamanlananlar.push([fn, ms]); return 1; },
     });
     await kopru.yokla();
@@ -152,10 +151,10 @@ export default async function calistir() {
 
   await test("MCP vazgeçtikten sonra teslim edilmemiş komut iptal olur, uzantı gelince çalışmaz", async () => {
     // Gerçek risk: komut() 4 dk sonra "almadı" der, rehber tekrar çağırtır; kuyrukta kalan ilk komut
-    // Chrome açılınca ikinci kez çalışırdı (gorselDegistir/kapakUret/konuEkle: kredi, ikinci iş).
+    // Chrome açılınca ikinci kez çalışırdı (konuEkle: ikinci iş).
     let t = 1000;
     const k = yardimciKopru.kopruOlustur({ simdi: () => t });
-    const ekle = await k.komutEkle({ tip: "kapakUret" }, 0, 60000);
+    const ekle = await k.komutEkle({ tip: "konuEkle" }, 0, 60000);
     t += 60000 + yardimciKopru.TESLIM_PAYI_MS + 1;
     esit(k.komutlariVer("kanal-a").komutlar.length, 0, "süresi dolan komut teslim edilmemeli");
     const r = await k.sonuc(ekle.id, 0);
@@ -242,90 +241,49 @@ export default async function calistir() {
     const o = await sahteOrtam((m) => {
       if (m.tip === "tik") { tik++; return { ok: true }; }
       if (m.tip === "mcpLoglar") return { ok: true, satirlar: [] };
-      if (m.tip === "mcpIs") return tik ? { ok: true, is: { id: "j1", durum: "ONAY_BEKLIYOR_GORSEL", karar: "gorsel_onayi" } }
-        : { ok: true, is: { id: "j1", durum: "FLOW_URETIM", karar: null }, duraklatildi: true };
+      if (m.tip === "mcpIs") return tik ? { ok: true, is: { id: "j1", durum: "ONAY_BEKLIYOR_TARAMA", karar: "video_tarama" } }
+        : { ok: true, is: { id: "j1", durum: "KOD_RENDER", karar: null }, duraklatildi: true };
       return { ok: false, hata: "yok" };
     });
     try {
       const r = await o.arac("bekle", { is_id: "j1", en_fazla_dk: 1 });
       dogru(!r.hata, r.metin);
-      esit(r.json.karar, "gorsel_onayi");
+      esit(r.json.karar, "video_tarama");
       esit(r.json.otomatik_ilerletildi, true);
       esit(tik, 1, "yalnız bir kez ilerletilmeli");
     } finally { await o.kapat(); }
   });
 
-  await test("görsel onayı: GenAIPro kredisi senaryoya yetmezse onay GÖNDERİLMEZ, yetince gönderilir", async () => {
-    let kalan = 0;
-    const is = { id: "lot", durum: "ONAY_BEKLIYOR_GORSEL", karar: "gorsel_onayi", senaryo: "x".repeat(25000) };
-    const o = await sahteOrtam((m) => m.tip === "mcpIs" ? { ok: true, is } : m.tip === "kredi" ? { ok: true, kalan } : { ok: true });
+  await test("onayla: video taramasında GenAIPro kredisine bakılmaz; onay bir kez gider, yeni durum söylenir", async () => {
+    let onaylandi = false;
+    const o = await sahteOrtam((m) => {
+      if (m.tip === "onayVer") { onaylandi = true; return { ok: true }; }
+      if (m.tip === "mcpIs") return { ok: true, is: onaylandi ? { id: "v", durum: "TAMAM", karar: "tamam" }
+        : { id: "v", durum: "ONAY_BEKLIYOR_TARAMA", karar: "video_tarama", senaryo_karakter: 25000 } };
+      return m.tip === "kredi" ? { ok: true, kalan: 0 } : { ok: true };
+    });
     try {
-      let r = await o.arac("onayla", { is_id: "lot" });
-      dogru(!r.hata && r.json && r.json.onaylandi === false && /yetersiz/.test(r.json.kredi_engeli), r.metin);
-      dogru(!o.gelen.some((m) => m.tip === "onayVer"), "kredi yokken onay uzantıya gitmemeli");
-      kalan = 40000;
-      r = await o.arac("onayla", { is_id: "lot" });
-      dogru(!r.hata && /Onaylandı/.test(r.metin), r.metin);
+      const r = await o.arac("onayla", { is_id: "v" });
+      dogru(!r.hata && /Onaylandı/.test(r.metin) && /TAMAM/.test(r.metin), r.metin);
+      dogru(!o.gelen.some((m) => m.tip === "kredi"), "kredi sorulmamalı");
       esit(o.gelen.filter((m) => m.tip === "onayVer").length, 1);
     } finally { await o.kapat(); }
   });
 
-  await test("test işinde ve prompt onayında GenAIPro kredisine bakılmaz", async () => {
-    const isler = { t: { id: "t", karar: "gorsel_onayi", test: true, senaryo: "x".repeat(9000) }, p: { id: "p", karar: "prompt_onayi", senaryo: "x" } };
-    const o = await sahteOrtam((m) => m.tip === "mcpIs" ? { ok: true, is: isler[m.id] } : m.tip === "kredi" ? { ok: true, kalan: 0 } : { ok: true });
-    try {
-      dogru(!(await o.arac("onayla", { is_id: "t" })).hata);
-      dogru(!(await o.arac("onayla", { is_id: "p" })).hata);
-      dogru(!o.gelen.some((m) => m.tip === "kredi"), "kredi sorulmamalı");
-      esit(o.gelen.filter((m) => m.tip === "onayVer").length, 2);
-    } finally { await o.kapat(); }
-  });
-
-  await test("is_detay: senaryo ve promptlar varsayılan gelmez; alan ve aralıkla parça parça gelir", async () => {
-    const is = { id: "j", durum: "ONAY_BEKLIYOR_PROMPT", karar: "prompt_onayi", senaryo: "s".repeat(27000), senaryo_kelime: 4400,
-      gorsel_promptlar: Array.from({ length: 232 }, (_, i) => `${i + 1}. prompt ${i + 1}`), kalite_raporu: "[OK]" };
+  await test("is_detay: senaryo ve sahne planı varsayılan gelmez; alanlarla istenince gelir", async () => {
+    const is = { id: "j", durum: "ONAY_BEKLIYOR_TARAMA", karar: "video_tarama", senaryo: "s".repeat(27000), senaryo_kelime: 4400,
+      kalite_raporu: "[OK]", sahne_plani: { sahneler: Array.from({ length: 300 }, (_, i) => ({ tip: "kesit", birim: i })) } };
     const o = await sahteOrtam((m) => m.tip === "mcpIs" ? { ok: true, is } : { ok: true });
     try {
       let r = await o.arac("is_detay", { is_id: "j" });
-      dogru(!("senaryo" in r.json) && !("gorsel_promptlar" in r.json), "büyük alanlar varsayılan gelmemeli");
-      esit([r.json.gorsel_prompt_sayisi, r.json.senaryo_karakter, r.json.kalite_raporu], [232, 27000, "[OK]"]);
+      dogru(!("senaryo" in r.json) && !("sahne_plani" in r.json), "büyük alanlar varsayılan gelmemeli");
+      esit([r.json.senaryo_karakter, r.json.kalite_raporu], [27000, "[OK]"]);
       dogru(r.metin.length < 3000, "özet küçük kalmalı: " + r.metin.length);
-      r = await o.arac("is_detay", { is_id: "j", alanlar: ["gorsel_promptlar"], prompt_araligi: "40-42" });
-      esit(r.json.gorsel_promptlar, ["40. prompt 40", "41. prompt 41", "42. prompt 42"]);
-      dogru((await o.arac("is_detay", { is_id: "j", alanlar: ["gorsel_promptlar"], prompt_araligi: "230-240" })).hata, "aralık dışı reddedilmeli");
-    } finally { await o.kapat(); }
-  });
-
-  await test("gorselleri_kaydet aralığı 0 tabanlı indekse çevirir; kare yolu iş klasöründen kaçamaz", async () => {
-    const o = await sahteOrtam((m) => m.tip === "mcpGorselKaydet" ? { ok: true, dosyalar: m.indeksler.map((i) => ({ sira: i + 1, yol: `C:/k/isler/is/gorseller/kare-${i + 1}.jpg` })), eksik: [] } : { ok: true });
-    try {
-      const r = await o.arac("gorselleri_kaydet", { is_id: "j", siralar: "3-4" });
-      esit(o.gelen.find((m) => m.tip === "mcpGorselKaydet").indeksler, [2, 3]);
-      esit(r.json.adet, 2);
-    } finally { await o.kapat(); }
-    const kanal = require("../ffmpeg-helper/kanal.js");
-    dogru(/gorseller[\\/]kare-012\.jpg$/.test(kanal.isGorselYolu("C:/r", "kanal-a", "2026-10-04_is", "kare-012.jpg")));
-    for (const [is, ad] of [["../dis", "kare-001.jpg"], ["is", "../../x.jpg"], ["is", "kare-1.exe"]]) {
-      let hata = null;
-      try { kanal.isGorselYolu("C:/r", "kanal-a", is, ad); } catch (e) { hata = e; }
-      dogru(hata, `${is}/${ad} reddedilmeli`);
-    }
-  });
-
-  await test("kapak_uret: üretimi başlatır, tamam olunca kapakları yazdırır; sadece_kaydet üretmez", async () => {
-    let durum = "uretiliyor";
-    const o = await sahteOrtam((m) => m.tip === "kapakUret" ? (durum = "tamam", { ok: true, basladi: true })
-      : m.tip === "mcpIs" ? { ok: true, is: { id: "j", durum: "SESLENDIRME", karar: null, kapak: { durum } } }
-      : m.tip === "mcpKapakKaydet" ? { ok: true, durum, dosyalar: [{ paket: "A", yol: "x/kapak-A-1.jpg" }, { paket: "B", yol: "x/kapak-B-1.jpg" }] } : { ok: true });
-    try {
-      const r = await o.arac("kapak_uret", { is_id: "j" });
-      dogru(!r.hata, r.metin);
-      esit(r.json.uretildi, true);
-      esit(r.json.dosyalar.map((d) => d.paket), ["A", "B"]);
-      esit(o.gelen.filter((m) => m.tip === "kapakUret").length, 1);
-      const k = await o.arac("kapak_uret", { is_id: "j", sadece_kaydet: true });
-      esit(o.gelen.filter((m) => m.tip === "kapakUret").length, 1, "sadece_kaydet üretim başlatmamalı");
-      esit(k.json.dosyalar.length, 2);
+      r = await o.arac("is_detay", { is_id: "j", alanlar: ["senaryo"] });
+      esit(r.json.senaryo.length, 27000);
+      dogru(!("sahne_plani" in r.json), "istenmeyen büyük alan gelmemeli");
+      r = await o.arac("is_detay", { is_id: "j", alanlar: ["sahne_plani"] });
+      esit(r.json.sahne_plani.sahneler.length, 300);
     } finally { await o.kapat(); }
   });
 
@@ -341,7 +299,7 @@ export default async function calistir() {
 
   await test("isler sadece_aktif: bitmiş işler elenir, sayılar döner", async () => {
     const o = await sahteOrtam((m) => m.tip === "mcpIsler" ? { ok: true, isler: [
-      { id: "a", durum: "TAMAM" }, { id: "b", durum: "FLOW_URETIM" }, { id: "c", durum: "IPTAL" }, { id: "d", durum: "HATA" }] } : { ok: true });
+      { id: "a", durum: "TAMAM" }, { id: "b", durum: "KOD_RENDER" }, { id: "c", durum: "IPTAL" }, { id: "d", durum: "HATA" }] } : { ok: true });
     try {
       const hepsi = await o.arac("isler", {});
       esit(hepsi.json.length, 4, "varsayılan tümü");
@@ -351,118 +309,21 @@ export default async function calistir() {
     } finally { await o.kapat(); }
   });
 
-  await test("baslik_sec verilen sırayı korur ve a_basligi'nı geçirir; gorsel_degistir siralar aralığını 0 tabanlı yollar", async () => {
-    const o = await sahteOrtam((m) => m.tip === "mcpIs" ? { ok: true, is: { id: "j", durum: "ONAY_BEKLIYOR_GORSEL", karar: "gorsel_onayi" } } : { ok: true });
+  await test("baslik_sec verilen sırayı korur ve a_basligi'nı geçirir", async () => {
+    const o = await sahteOrtam((m) => m.tip === "mcpIs" ? { ok: true, is: { id: "j", durum: "ONAY_BEKLIYOR_BASLIK", karar: "baslik_sec" } } : { ok: true });
     try {
       dogru(!(await o.arac("baslik_sec", { is_id: "j", siralar: [11, 2, 6], a_basligi: "Karşı çerçeve" })).hata);
       const b = o.gelen.find((m) => m.tip === "baslikSec");
       esit(b.indeksler, [10, 1, 5], "sıra numaraya göre dizilmemeli");
       esit(b.aBasligi, "Karşı çerçeve");
-      const r = await o.arac("gorsel_degistir", { is_id: "j", siralar: "17-18,40", bekle: false });
-      dogru(!r.hata, r.metin);
-      esit(o.gelen.filter((m) => m.tip === "gorselDegistir").length, 0, "çoklu kare tek tek gönderilmez");
-      esit(o.gelen.filter((m) => m.tip === "gorselDegistirToplu").map((m) => m.indeksler), [[16, 17, 39]], "tek toplu komut, 0 tabanlı");
-      esit(r.json.kuyruga_alinan, [17, 18, 40]);
+      dogru((await o.arac("baslik_sec", { is_id: "j", siralar: [0, 1, 2] })).hata, "0 numara reddedilmeli");
     } finally { await o.kapat(); }
   });
 
-  await test("gorsel_degistir toplu: bekler, yenilenen/kalan raporu iş detayından; ara_ver varsayılan kapalı", async () => {
-    let yoklama = 0;
+  await test("bekle: iş takıldıysa beklemeden sebebiyle döner", async () => {
     const o = await sahteOrtam((m) => {
-      if (m.tip === "gorselDegistirToplu") return { ok: true, istek: 77, adet: m.indeksler.length };
-      if (m.tip === "mcpIs") {
-        yoklama++;
-        if (yoklama < 3) return { ok: true, is: { id: "j", durum: "GORSEL_DEGISTIRME", son_yeniden_uretim: { istek: 77, istenen: [3, 4, 5, 9], yenilenen: [3, 4, 5], sirada: [9] } } };
-        return { ok: true, is: { id: "j", durum: "ONAY_BEKLIYOR_GORSEL", son_yeniden_uretim: { istek: 77, istenen: [3, 4, 5, 9], yenilenen: [3, 4, 5, 9], bitti: true } } };
-      }
-      return { ok: true };
-    });
-    mcp._degistirYoklamaAyarla(20);
-    try {
-      const t0 = Date.now();
-      const r = await o.arac("gorsel_degistir", { is_id: "j", siralar: "3-5,9" });
-      dogru(!r.hata, r.metin);
-      esit(r.json.yenilenen, [3, 4, 5, 9]);
-      esit(r.json.kalan, undefined);
-      dogru(Date.now() - t0 < 5000, "ara_ver kapalıyken 20-40 sn bekleme yok");
-      esit(o.gelen.filter((m) => m.tip === "gorselDegistirToplu").length, 1);
-    } finally { mcp._degistirYoklamaAyarla(10000); await o.kapat(); }
-  });
-
-  await test("gorsel_degistir toplu: Flow reddi → yenilenen + kalan + prompt notu; başka isteğin raporu karışmaz", async () => {
-    const o = await sahteOrtam((m) => {
-      if (m.tip === "gorselDegistirToplu") return { ok: true, istek: 78 };
-      if (m.tip === "mcpIs") return { ok: true, is: { id: "j", durum: "ONAY_BEKLIYOR_GORSEL",
-        son_yeniden_uretim: { istek: 78, istenen: [10, 11, 12, 13], yenilenen: [10], kalan: [11, 12, 13], hata: "kare 11 reddedildi — Flow bu görseli üretmedi", bitti: true } } };
-      return { ok: true };
-    });
-    mcp._degistirYoklamaAyarla(20);
-    try {
-      const r = await o.arac("gorsel_degistir", { is_id: "j", siralar: "10-13" });
-      esit(r.json.yenilenen, [10]);
-      esit(r.json.kalan, [11, 12, 13]);
-      dogru(/reddedildi/.test(r.json.hata) && /duzenle/.test(r.json.not), r.metin);
-    } finally { mcp._degistirYoklamaAyarla(10000); await o.kapat(); }
-    const o2 = await sahteOrtam((m) => {
-      if (m.tip === "gorselDegistirToplu") return { ok: true, istek: 80 };
-      if (m.tip === "mcpIs") return { ok: true, is: { id: "j", durum: "ONAY_BEKLIYOR_GORSEL", son_yeniden_uretim: { istek: 79, yenilenen: [1, 2], bitti: true } } };
-      return { ok: true };
-    });
-    mcp._degistirYoklamaAyarla(20);
-    try {
-      const r = await o2.arac("gorsel_degistir", { is_id: "j", siralar: "5-6" });
-      esit(r.json.yenilenen, [], "eski isteğin raporu bu çağrıya yazılmaz");
-    } finally { mcp._degistirYoklamaAyarla(10000); await o2.kapat(); }
-  });
-
-  await test("gorsel_degistir: akış freni çekiliyken (uzantı yeniden yüklendi) bir kez ilerletir, takılı yenileme bitince kuyruğa alır", async () => {
-    // 2026-10-22: uzantı yeniden yüklendi, fren çekili geldi; iş GORSEL_DEGISTIRME'de takıldı ve
-    // toplu istek 3 dk "meşgul" alıp düştü — toplu yenileme "çalışmıyor" göründü.
-    let fren = true, tikSayisi = 0, takili = 2;
-    const o = await sahteOrtam((m) => {
-      if (m.tip === "tik") { tikSayisi++; fren = false; return { ok: true }; }
-      if (m.tip === "gorselDegistirToplu") {
-        if (fren || takili > 0) { if (!fren) takili--; return { ok: false, hata: "bu kare henuz hazir degil veya akis su anda mesgul" }; }
-        return { ok: true, istek: 91 };
-      }
-      if (m.tip === "mcpIs") {
-        const surer = fren || takili > 0;
-        return { ok: true, duraklatildi: fren, is: { id: "j", durum: surer ? "GORSEL_DEGISTIRME" : "ONAY_BEKLIYOR_GORSEL",
-          son_yeniden_uretim: surer ? { istek: 90, yenilenen: [] } : { istek: 91, yenilenen: [7, 8], bitti: true } } };
-      }
-      return { ok: true };
-    });
-    mcp._degistirYoklamaAyarla(20);
-    try {
-      const r = await o.arac("gorsel_degistir", { is_id: "j", siralar: "7-8" });
-      dogru(!r.hata, r.metin);
-      esit(tikSayisi, 1, "fren yalnız bir kez bırakılır");
-      esit(r.json.otomatik_ilerletildi, true);
-      esit(r.json.yenilenen, [7, 8]);
-    } finally { mcp._degistirYoklamaAyarla(10000); await o.kapat(); }
-  });
-
-  await test("gorsel_degistir: henüz üretilmemiş kare reddi beklenmez; ara_ver: true eski tek tek yolu kullanır", async () => {
-    const o = await sahteOrtam((m) => m.tip === "gorselDegistirToplu"
-      ? { ok: false, hata: "bu kare henuz hazir degil veya akis su anda mesgul (henüz üretilmemiş: kare 200)" }
-      : m.tip === "mcpIs" ? { ok: true, is: { id: "j", durum: "ONAY_BEKLIYOR_GORSEL" } } : { ok: true });
-    try {
-      const t0 = Date.now();
-      const r = await o.arac("gorsel_degistir", { is_id: "j", siralar: "199-200" });
-      dogru(Date.now() - t0 < 5000, "3 dk meşgul döngüsüne girmez");
-      esit(r.json.kalan, [199, 200]);
-      dogru(/henüz üretilmemiş/.test(r.json.hata), r.metin);
-      const r2 = await o.arac("gorsel_degistir", { is_id: "j", siralar: "5-6", ara_ver: true, bekle: false });
-      dogru(!r2.hata, r2.metin);
-      esit(o.gelen.filter((m) => m.tip === "gorselDegistir").map((m) => m.indeks), [4], "ara_ver: true → tek tek");
-    } finally { await o.kapat(); }
-  });
-
-  await test("bekle: iş takıldıysa beklemeden sebebiyle döner; kisi_karti komutu geçirir", async () => {
-    const o = await sahteOrtam((m) => {
-      if (m.tip === "mcpIs") return { ok: true, is: { id: "j", durum: "FLOW_URETIM", karar: null, takildi: { sebep: "7 dk'dır akış bu işe dokunmadı", dk: 7 } } };
+      if (m.tip === "mcpIs") return { ok: true, is: { id: "j", durum: "SENARYO_YAZILIYOR", karar: null, takildi: { sebep: "7 dk'dır akış bu işe dokunmadı", dk: 7 } } };
       if (m.tip === "mcpLoglar") return { ok: true, satirlar: [] };
-      if (m.tip === "mcpKisiKarti") return { ok: true, kisiler: Object.keys(m.kisiler), uygulanan_kare: [3], uretilmis_kareler: [1] };
       return { ok: true };
     });
     try {
@@ -471,17 +332,11 @@ export default async function calistir() {
       dogru(Date.now() - t0 < 5000, "takılan işte 20 sn'lik bekleme döngüsüne girmemeli");
       esit(r.json.takildi.dk, 7);
       dogru(/TAKILDI/.test(r.json.not), r.json.not);
-      const k = await o.arac("kisi_karti", { is_id: "j", kisiler: { "the blind man": { kart: "a thin man of about thirty", eslesme: ["the beggar"] } } });
-      esit(k.json.uygulanan_kare, [3]);
-      dogru(/uretilmislere_de/.test(k.json.not), k.metin);
-      const g = o.gelen.find((m) => m.tip === "mcpKisiKarti");
-      esit(g.kisiler["the blind man"].eslesme, ["the beggar"]);
-      esit(g.uretilmislereDe, false);
     } finally { await o.kapat(); }
   });
 
   await test("komutCalistir: takilma bağımlılığı isler ve is'e takildi ekler", async () => {
-    const isler = [{ id: "a", durum: "FLOW_URETIM" }, { id: "b", durum: "TAMAM" }];
+    const isler = [{ id: "a", durum: "SENARYO_YAZILIYOR" }, { id: "b", durum: "TAMAM" }];
     const deps = { isle: async () => ({ ok: true }), tumJoblar: async () => isler, bul: async (id) => isler.find((x) => x.id === id),
       loglar: async () => [], takilma: async (j) => (j.id === "a" ? { sebep: "x", dk: 6 } : null) };
     const l = await komutCalistir({ tip: "mcpIsler" }, deps);
@@ -490,11 +345,12 @@ export default async function calistir() {
     esit((await komutCalistir({ tip: "mcpIs", id: "a" }, deps)).is.takildi.sebep, "x");
   });
 
-  await test("talimat: kalite kapısında sağlayıcıya yeniden yazdırma yok, görsel onayında kareler incelenir", () => {
+  await test("talimat: kalite kapısında sağlayıcıya yeniden yazdırma yok, video taramasında tabakalar incelenir", () => {
     dogru(/"duzelt" KULLANMA/.test(mcp.REHBER));
-    dogru(/gorselleri_kaydet/.test(mcp.REHBER) && /kredi_engeli/.test(mcp.REHBER));
-    dogru(/atla_karar/.test(mcp.REHBER) && /bayat_isaretleme/.test(mcp.REHBER) && /a_basligi/.test(mcp.REHBER));
-    dogru(/kapak_uret/.test(mcp.REHBER), "rehber kapak üretimini anlatmalı");
+    dogru(/video_tara/.test(mcp.REHBER) && /tabaka/i.test(mcp.REHBER) && /sahne_degistir/.test(mcp.REHBER));
+    dogru(/atla_karar/.test(mcp.REHBER) && /a_basligi/.test(mcp.REHBER));
+    dogru(/Kapak bu akışta üretilmez/.test(mcp.REHBER), "rehber kapağın üretilmediğini söylemeli");
+    dogru(!/gorselleri_kaydet|gorsel_degistir|kapak_uret|kisi_karti/.test(mcp.REHBER), "rehber kaldırılan araçları anmamalı");
     // Claude Code talimatı 2048 karakterde kesiyor: kısa talimat sığmalı ve rehberi işaret etmeli.
     dogru(mcp.TALIMAT.length < 2000, "talimat " + mcp.TALIMAT.length + " karakter");
     dogru(/rehber/.test(mcp.TALIMAT));
@@ -506,7 +362,10 @@ export default async function calistir() {
     dogru(/TAM OTOMATİK/.test(ilk.instructions));
     const liste = await mcp.isle({ jsonrpc: "2.0", id: 2, method: "tools/list" });
     const adlar = liste.tools.map((t) => t.name);
-    for (const ad of ["rehber", "artifact_kurtar", "yeni_video", "bekle", "konu_sec", "baslik_sec", "onayla", "duzenle", "yeniden_dene", "gorselleri_kaydet", "kredi"]) dogru(adlar.includes(ad), ad);
+    for (const ad of ["rehber", "yeni_video", "bekle", "konu_sec", "baslik_sec", "onayla", "duzenle", "yeniden_dene", "adima_don", "video_tara", "uretici_kontrol", "kredi"]) dogru(adlar.includes(ad), ad);
+    for (const ad of ["gorselleri_kaydet", "flow_kurtar", "gorsel_degistir", "gorsel_render_disi", "kisi_karti", "sahne_ekle", "draft_zamanlama", "kapak_uret"]) {
+      dogru(!adlar.includes(ad), "kaldırılan araç listede: " + ad);
+    }
     dogru(liste.tools.every((t) => t.inputSchema && t.inputSchema.type === "object"));
     esit(await mcp.isle({ jsonrpc: "2.0", method: "notifications/initialized" }), undefined);
     let hata = null;

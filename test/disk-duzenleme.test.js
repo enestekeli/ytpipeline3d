@@ -30,8 +30,7 @@ export default async function calistir() {
     dogru(!duzenlemeyiCoz({ gorsel_ice_aktar: "1,1" }, JOB).ok, "çift numara");
     dogru(!duzenlemeyiCoz({ gorsel_ice_aktar: { "1": "../x.jpg" } }, JOB).ok, "klasör dışına çıkan ad");
     dogru(!duzenlemeyiCoz({ gorsel_ice_aktar: { "1": "x.gif" } }, JOB).ok, "görsel olmayan uzantı");
-    const r3 = duzenlemeyiCoz({ gorsel_promptlar: ["a", "b", "c", "d"], gorsel_ice_aktar: "4" }, JOB);
-    dogru(r3.ok, "aynı dosyadaki yeni prompt listesinin uzunluğu esas alınır");
+    dogru(!duzenlemeyiCoz({ gorsel_ice_aktar: "1" }, { senaryo: "x" }).ok, "promptsuz işte içe aktarma reddedilir");
   });
 
   await test("ice-aktar: kare numarasıyla dosya bulunur, klasör dışı ve belirsiz ad reddedilir", () => {
@@ -57,53 +56,6 @@ export default async function calistir() {
     fs.rmSync(kok, { recursive: true, force: true });
   });
 
-  await test("FLOW_URETIM: içe aktarılmış kareler atlanır, prompt değişince kare yeniden üretilecek sayılır", async () => {
-    const mediaStep = await import("../yt-extension/steps/media-step.js");
-    const artifact = await import("../yt-extension/lib/artifact.js");
-    const job = { id: "ice-test", gorsel_promptlar: ["a", "b", "c", "d"], flow_x2: true, flow_index: 0, video_urller: [] };
-    for (const i of [0, 1, 3]) {
-      artifact.gorselUretildi(job, i, artifact.hash(job.gorsel_promptlar[i]));
-      job.video_urller[i] = "ice-aktar:" + (i + 1) + ".jpg";
-    }
-    dogru(mediaStep.iceAktarilmis(job, 0) && !mediaStep.iceAktarilmis(job, 2));
-    const runtime = { state: { kaydet: async () => {} }, opBasla: async () => {}, opBitir: async () => {}, blobIndir: async () => { throw new Error("indirme olmamalı"); } };
-    await mediaStep.flowUret(job, runtime);
-    esit(job.flow_index, 2, "1-2 atlanmalı, Flow 3. kareden başlamalı");
-    job.gorsel_promptlar[3] = "d yeni";
-    dogru(!mediaStep.iceAktarilmis(job, 3), "promptu değişen kare artık içe aktarılmış sayılmaz");
-  });
-
-  await test("promptlari_hazir: tam prompt+çapa dizisiyle kabul, eksikte reddedilir; adım kapanınca iş prompt onayına geçer", async () => {
-    const r = duzenlemeyiCoz({ promptlari_hazir: true, gorsel_promptlar: ["a", "b"], gorsel_capalar: ["x", "y"] }, { gorsel_promptlar: [] });
-    dogru(r.ok && r.promptlariHazir, r.hata);
-    dogru(!duzenlemeyiCoz({ promptlari_hazir: true, gorsel_promptlar: { "1": "a" } }, JOB).ok, "numaralı düzenleme yetmez");
-    dogru(!duzenlemeyiCoz({ promptlari_hazir: true, gorsel_promptlar: ["a", "b"] }, JOB).ok, "çapasız reddedilir");
-    const visualStep = await import("../yt-extension/steps/visual-step.js");
-    const job = { id: "hazir", durum: "HATA", hata_durum: "GORSEL_PROMPT", hata: "x", gorsel_promptlar: ["a (A) wide shot. x", "b (I) close. y"], gorsel_capalar: ["c1", "c2"] };
-    visualStep.hazirPromptlariKapat(job, { flowCarpan: 1 });
-    esit(job.durum, "ONAY_BEKLIYOR_PROMPT"); esit(job.hata, null); esit(job.flow_index, 0); esit(job.flow_x2, true);
-    esit(job.gorsel_promptlar.length, 2, "promptlar olduğu gibi kalır");
-    let hata = "";
-    try { visualStep.hazirPromptlariKapat({ gorsel_promptlar: ["a"] }, { flowCarpan: 2 }); } catch (e) { hata = e.message; }
-    dogru(/x2/.test(hata), "x2 kanalda reddedilir");
-  });
-
-  await test("numaralı prompt düzenlemesi tam listeye çevrilir, çapalar korunur", () => {
-    const r = duzenlemeyiCoz({ gorsel_promptlar: { "2": " yeni p2 " }, not: "kadraj hatası" }, JOB);
-    dogru(r.ok, r.hata);
-    esit(r.degisiklikler.gorsel_promptlar, ["p1", "yeni p2", "p3"]);
-    esit(r.degisiklikler.gorsel_capalar, ["c1", "c2", "c3"], "çapa verilmezse mevcut çapalar silinmemeli");
-    esit(r.not, "kadraj hatası");
-    esit(JOB.gorsel_promptlar, ["p1", "p2", "p3"], "iş nesnesi değiştirilmemeli (saf)");
-  });
-
-  await test("prompt başına kopyalanan kendi sıra numarası silinir; başka sayı içerik sayılır", () => {
-    esit(duzenlemeyiCoz({ gorsel_promptlar: { "2": "2. yeni p2" } }, JOB).degisiklikler.gorsel_promptlar, ["p1", "yeni p2", "p3"]);
-    esit(duzenlemeyiCoz({ gorsel_promptlar: { "2": "3 kings at dusk" } }, JOB).degisiklikler.gorsel_promptlar[1], "3 kings at dusk");
-    esit(duzenlemeyiCoz({ gorsel_promptlar: ["1. a", "2) b", "c"] }, JOB).degisiklikler.gorsel_promptlar, ["a", "b", "c"]);
-    dogru(/boş/.test(duzenlemeyiCoz({ gorsel_promptlar: { "2": "2." } }, JOB).hata), "yalnız numara boş sayılmalı");
-  });
-
   await test("parça değiştirme tam bir kez geçen metinde çalışır; bulunamaz ya da tekrar ederse reddedilir", () => {
     const r = duzenlemeyiCoz({ degistir: [{ alan: "senaryo", eski: "İkinci cümle", yeni: "Düzeltilmiş cümle" }] }, JOB);
     dogru(r.ok, r.hata);
@@ -123,29 +75,32 @@ export default async function calistir() {
     dogru(r.degisiklikler.senaryo.startsWith("Açılış cümlesi burada."), r.degisiklikler.senaryo);
   });
 
-  await test("fail-closed: tanınmayan alan, aralık dışı numara, boş metin dosyanın tamamını reddeder", () => {
+  await test("fail-closed: tanınmayan alan (görsel prompt alanları dahil), yanlış tür, boş düzenleme reddedilir", () => {
     dogru(!duzenlemeyiCoz({ durum: "TAMAM" }, JOB).ok, "durum gibi sistem alanı yazılamamalı");
-    dogru(/geçersiz numara/.test(duzenlemeyiCoz({ gorsel_promptlar: { "4": "x" } }, JOB).hata));
-    dogru(/geçersiz numara/.test(duzenlemeyiCoz({ gorsel_promptlar: { "0": "x" } }, JOB).hata));
-    dogru(/boş/.test(duzenlemeyiCoz({ gorsel_promptlar: { "1": "  " } }, JOB).hata));
+    for (const alan of ["gorsel_promptlar", "gorsel_capalar"]) {
+      const r = duzenlemeyiCoz({ [alan]: ["a", "b", "c"] }, JOB);
+      dogru(!r.ok && /tanınmayan alan/.test(r.hata), alan + " artık düzenlenemez: " + r.hata);
+    }
+    dogru(!duzenlemeyiCoz({ promptlari_hazir: true }, JOB).ok, "promptlari_hazir tam liste olmadan reddedilir");
     dogru(!duzenlemeyiCoz({ senaryo: 42 }, JOB).ok);
     dogru(!duzenlemeyiCoz([], JOB).ok);
     dogru(/düzenlenecek bir şey yok/.test(duzenlemeyiCoz({ not: "yalnız not" }, JOB).hata));
   });
 
   await test("bayat_isaretleme: false kabul edilir ve çözüme taşınır; varsayılan bayat işaretler", () => {
-    const r = duzenlemeyiCoz({ gorsel_promptlar: { "2": "yeni p2" }, bayat_isaretleme: false }, JOB);
+    const r = duzenlemeyiCoz({ baslik: "Yeni", bayat_isaretleme: false }, JOB);
     dogru(r.ok, r.hata);
     esit(r.bayatIsaretleme, false);
-    esit(duzenlemeyiCoz({ gorsel_promptlar: { "2": "yeni p2" } }, JOB).bayatIsaretleme, true);
+    esit(duzenlemeyiCoz({ baslik: "Yeni" }, JOB).bayatIsaretleme, true);
     dogru(!duzenlemeyiCoz({ bayat_isaretleme: false }, JOB).ok, "tek başına bayat_isaretleme düzenleme değildir");
   });
 
-  await test("tam alan değerleri ve tam dizi kabul edilir", () => {
-    const r = duzenlemeyiCoz({ baslik: "Yeni Başlık", gorsel_promptlar: ["a", "b", "c"] }, JOB);
+  await test("tam alan değerleri ve baslik_paketleri dizisi kabul edilir", () => {
+    const r = duzenlemeyiCoz({ baslik: "Yeni Başlık", baslik_paketleri: [{ baslik: "A" }] }, JOB);
     dogru(r.ok, r.hata);
     esit(r.degisiklikler.baslik, "Yeni Başlık");
-    esit(r.degisiklikler.gorsel_promptlar, ["a", "b", "c"]);
+    esit(r.degisiklikler.baslik_paketleri, [{ baslik: "A" }]);
+    dogru(!duzenlemeyiCoz({ baslik_paketleri: "x" }, JOB).ok, "baslik_paketleri dizi olmalı");
   });
 
   grup("disk-düzenleme — helper dosya işlemleri");

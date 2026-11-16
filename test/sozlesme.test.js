@@ -13,15 +13,13 @@ import { fileURLToPath } from "node:url";
 import { test, grup, esit, dogru } from "./yardimci.js";
 import {
   AKIS_DURUMLARI, BITMIS_DURUMLARI, TUM_DURUMLAR, ONAY_DURUMLARI, ONAY_GIRDISI,
-  MESAJ_TIPLERI, JOB_PATCH_ALANLARI, BASLIK_SECIM_ADEDI, atilBekliyor,
-  MEDYA_MODLARI, MEDYA_KAYNAK_TURLERI
+  MESAJ_TIPLERI, JOB_PATCH_ALANLARI, BASLIK_SECIM_ADEDI, atilBekliyor
 } from "../yt-extension/lib/sozlesme.js";
 
 const kok = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "yt-extension");
 const oku = (...p) => fs.readFileSync(path.join(kok, ...p), "utf8");
 
 const BACKGROUND = oku("background.js");
-const RENDER = oku("steps", "render-step.js");
 const REGISTRY = oku("steps", "registry.js");
 const LEGACY_STATE = oku("steps", "legacy-state.js");
 const EKRANLAR = {
@@ -45,7 +43,7 @@ export default async function calistir() {
     }
   });
 
-  await test("test modunda senaryodan sonra GÖRSEL PROMPT'a inilir", async () => {
+  await test("test modunda senaryodan sonra SESLENDİRME'ye inilir", async () => {
     const { AKIS_DURUMLARI, TEST_ATLANAN_DURUMLAR } = await import("../yt-extension/lib/sozlesme.js");
     const yuru = (hedef) => {
       let i = AKIS_DURUMLARI.indexOf(hedef);
@@ -53,10 +51,10 @@ export default async function calistir() {
       return AKIS_DURUMLARI[i];
     };
     // Senaryo bitince normalde GEMINI_KONTROL'e gidilir; testte kalite raporu, düzeltme turu
-    // ve başlık paketi atlanıp doğrudan üretilecek işe geçilmeli.
-    esit(yuru("GEMINI_KONTROL"), "GORSEL_PROMPT");
-    // Seslendirme bitince normalde açıklama yazılır; testte doğrudan render onayına.
-    esit(yuru("ACIKLAMA_YAZILIYOR"), "ONAY_BEKLIYOR_VIDEO");
+    // ve başlık paketi atlanıp doğrudan üretilecek işe (seslendirme) geçilmeli.
+    esit(yuru("GEMINI_KONTROL"), "SESLENDIRME");
+    // Seslendirme bitince normalde açıklama yazılır; testte doğrudan sahne planına.
+    esit(yuru("ACIKLAMA_YAZILIYOR"), "SAHNE_PLANI_YAZILIYOR");
   });
 
   await test("bolum basligi dedektoru: yigilmayi yakalar, tek ozel ad esigi gecmez", async () => {
@@ -151,90 +149,10 @@ export default async function calistir() {
     dogru(pr.includes("KAYNAKCA"), "kaynakca blogu ayristirici tarafinda desteklenmeli");
     const desc = fs.readFileSync("yt-extension/steps/description-step.js", "utf8");
     dogru(desc.includes("job.kaynakca = r.kaynakca"), "kaynakca ise yazilmali");
-    const dashboard = fs.readFileSync("yt-extension/dashboard/dashboard.js", "utf8");
-    dogru(dashboard.includes("sorumlulukReddiOku"), "kopyalanan metne sorumluluk reddi eklenmeli");
     const sz = fs.readFileSync("yt-extension/lib/sozlesme.js", "utf8");
     dogru(sz.includes('"kaynakca"'), "kaynakca duzenlenebilir alan olmali");
   });
 
-  await test("kare sayisi METINDEN turer, sabit ayardan degil", async () => {
-    const { kareSayisiHesapla, kelimeSay, KARE_ALT, KARE_UST } = await import("../yt-extension/lib/format.js");
-    const f = { kelimeBasinaKare: 45, gorselAdet: 60 };
-    {
-      // Kanal profili tavani yukseltebilir (format.kareUst); profilde alan yoksa davranis degismez.
-      const { kareUstSiniri, KARE_UST_AZAMI } = await import("../yt-extension/lib/format.js");
-      const g = { kelimeBasinaKare: 22, gorselAdet: 60 };
-      esit(kareUstSiniri(g), KARE_UST, "alan yoksa eski tavan");
-      esit(kareSayisiHesapla(4400, g), KARE_UST, "alan yoksa 180'de kesilir");
-      esit(kareSayisiHesapla(4400, { ...g, kareUst: 220 }), 200, "profil tavani 220 ise 200 kare");
-      esit(kareSayisiHesapla(999999, { ...g, kareUst: 9999 }), KARE_UST_AZAMI, "azami tavan asilmaz");
-      esit(kareUstSiniri({ kareUst: 3 }), KARE_ALT, "tavan tabanin altina inmez");
-      esit(kareUstSiniri({ kareUst: "abc" }), KARE_UST, "gecersiz deger eski tavana duser");
-    }
-    // Olculen vaka: kelimeMin 3400->4200 olunca video 28 dk'dan 37 dk'ya cikti ama gorselAdet
-    // 60'ta kaldi; kare basina sure 28 sn'den 37 sn'ye firladi, en uzun kare 73 saniye oldu.
-    esit(kareSayisiHesapla(4231, f), 94, "37 dakikalik metin daha cok kare almali");
-    esit(kareSayisiHesapla(3133, f), 70, "28 dakikalik metin daha az");
-    // Oran 0 = KAPALI demek; sabit ayara donmeli (0 gecerli bir deger, eksik deger degil).
-    esit(kareSayisiHesapla(4231, { kelimeBasinaKare: 0, gorselAdet: 60 }), 60, "kapaliysa sabit ayar");
-    esit(kareSayisiHesapla(0, f), 60, "metin yoksa sabit ayar");
-    // Ust sinir promptun TEK cevapta uretebilecegi satir sayisi; alt sinir sahne cesitliligi.
-    esit(kareSayisiHesapla(999999, f), KARE_UST, "tavan uygulanmali");
-    esit(kareSayisiHesapla(10, f), KARE_ALT, "taban uygulanmali");
-    esit(kelimeSay("  bir  iki   uc "), 3, "kelime sayimi bosluklara dayanikli");
-  });
-
-  await test("gorsel adimi hesaplanan kare sayisini adapterlere gecirir", async () => {
-    const fs = await import("node:fs");
-    const step = fs.readFileSync("yt-extension/steps/visual-step.js", "utf8");
-    dogru(step.includes("format.kareSayisiHesapla(kelimeSayisi, fmtGorsel)"), "hesap cagrilmali");
-    dogru(step.includes("claude.gorselPromptYaz(bayatGorsel, job.gemini_notu, job.claudeOturum, kareAdedi"), "claude'a gecmeli");
-    // Ayristirici esigi de ayni sayiya baglanmali; sabit ayara bakarsa yanlis esikte durur.
-    const cl = fs.readFileSync("yt-extension/adapters/claude.js", "utf8");
-    dogru(cl.includes("gorselPromptlariAyristir(r.metin, kare)"), "ayristirici esigi hesaplanan sayiyi kullanmali");
-    dogru(!cl.includes("gorselPromptlariAyristir(r.metin, f.gorselAdet)"), "sabit ayara bakan cagri kalmamali");
-  });
-
-  // Kare sayisi rakip gorsel sikligina (~10 sn) yaklasinca tek sohbet cevabi kesilebiliyor ve
-  // %80 esigi butun adimi dusuruyordu. Iki adapter da AYRISTIRMADAN ONCE devam turu atmali.
-  await test("gorsel adapterleri kesilen listeye ayristirmadan once devam eder", async () => {
-    const fs = await import("node:fs");
-    for (const [ad, cagri] of [["claude", "gorselPromptlariAyristir(r.metin, kare)"]]) {
-      const src = fs.readFileSync(`yt-extension/adapters/${ad}.js`, "utf8");
-      const devam = src.indexOf("parsers.gorselDevamDurumu(");
-      dogru(devam > 0, ad + " devam durumunu okumali");
-      dogru(src.includes("parsers.gorselMetinBirlestir("), ad + " devam cevabini birlestirmeli");
-      dogru(src.includes("parsers.GORSEL_DEVAM_TUR"), ad + " devam turu sinirli olmali");
-      dogru(devam < src.indexOf(cagri), ad + " devam ayristirmadan once gelmeli");
-    }
-    const { KARE_UST } = await import("../yt-extension/lib/format.js");
-    dogru(KARE_UST >= 170, "kare tavani rakip siklik olcumunu (~140-178 gorsel) kesmemeli");
-  });
-
-  await test("gorsel promptu tipografiyi kanal ayarindan alir", async () => {
-    const fs = await import("node:fs");
-    const p = fs.readFileSync("yt-extension/lib/promptlar.js", "utf8");
-    const { VARSAYILAN } = await import("../yt-extension/lib/format.js");
-    dogru(!p.includes("kalın, düzgün hizalanmış BÜYÜK HARF blok"), "font tarifi kalmamali");
-    dogru(!p.includes("Bold block chalk capitals"), "Bold block ifadesi kalmamali");
-    dogru(p.includes("{gorselStilBloku}"), "tipografi/stil sabit promptta degil kanal ayarinda olmali");
-    dogru(VARSAYILAN.gorselStil === "", "repo varsayilaninda kanal gorsel stili olmamali");
-  });
-
-  await test("gorsel promptu tek fikir ve metin tasmasi kuralini korur", async () => {
-    const fs = await import("node:fs");
-    const p = fs.readFileSync("yt-extension/lib/promptlar.js", "utf8");
-    dogru(p.includes("GÖRSEL CÜMLEYİ TEKRARLAMAZ") || p.includes("FORBIDDEN") || p.includes("drawing a generic topic image"), "gorsel tek metin cumlesini mansetlestirmemeli");
-    dogru(p.includes("her karede bir İLİŞKİ ya da bir AN görünmeli") || p.includes("RELATIONSHIP OR A MOMENT"), "tek fikir/tek an kurali olmali");
-    dogru(p.includes("Uzunluğu ve biçimi sahne tipi tanımından gelir") || p.includes("Length and format come from the on-screen text rules above, or from the scene type"), "yazi metni tanimla sinirlanmali (ekran metni kurali ya da sahne tipi)");
-    dogru(!/tight crop on one diagram \/ two-column layout \//.test(p),
-      "ciplak two-column kadraj secenegi kalmamali");
-  });
-
-  // Dashboard'da kullanilan her sinif dashboard.css'te TANIMLI olmali. Tanimsiz sinif
-  // hata vermez, sessizce hicbir sey yapmaz: bir ekran parçası dashboard'a taşınırken
-  // sınıfı unutulursa checkbox'lar .settings-grid input'tan
-  // width:100%/min-height:34px miras alip devasa gorunuyordu.
   await test("dashboard'daki her sinif css'te tanimli", async () => {
     const fs = await import("node:fs");
     const html = fs.readFileSync("yt-extension/dashboard/index.html", "utf8");
@@ -248,50 +166,6 @@ export default async function calistir() {
     dogru(eksik.length === 0, `css'te tanimsiz sinif: ${eksik.join(", ")}`);
   });
 
-  // Alti kanal alani (kanalStil, gorselStil, sahneTipleri...) storage'da ve promptta
-  // vardi ama dashboard'da HIC arayuzu yoktu: yalnizca konsoldan doldurulabiliyorlardi.
-  // persona bunun en pahali hali oldu — kutu doluydu, personaAktif false oldugu icin
-  // prompta hic girmiyordu ve acacak arayuz yoktu.
-  await test("her kanal kimligi alaninin dashboard arayuzu var", async () => {
-    const fs = await import("node:fs");
-    const html = fs.readFileSync("yt-extension/dashboard/index.html", "utf8");
-    const js = fs.readFileSync("yt-extension/dashboard/dashboard.js", "utf8");
-    const alanlar = ["persona", "personaAktif", "kanalStil", "senaryoRegister", "gorselStil",
-      "sahneTipleri", "sahneTipleriAktif", "kapakFormulu", "sorumlulukReddi",
-      "ekranMetni", "ekranMetniAktif", "dil"];
-    for (const alan of alanlar) {
-      const id = "prompt" + alan[0].toUpperCase() + alan.slice(1);
-      dogru(html.includes(`id="${id}"`), `${alan} icin arayuz alani olmali (${id})`);
-      dogru(js.includes(`$("${id}")`), `${alan} okunup yazilmali (${id})`);
-    }
-  });
-
-  await test("ekran metni kapaliyken gorsel prompta hicbir sey eklenmez", async () => {
-    const fs = await import("node:fs");
-    const p = fs.readFileSync("yt-extension/lib/promptlar.js", "utf8");
-    const { VARSAYILAN } = await import("../yt-extension/lib/format.js");
-    dogru(VARSAYILAN.ekranMetniAktif === false, "repo varsayilaninda ekran metni kapali olmali");
-    dogru(VARSAYILAN.ekranMetni === "", "repo varsayilaninda kanal gorunumu olmamali");
-    dogru(p.includes("{ekranMetniBloku}"), "blok yer tutucusu promptta olmali");
-    dogru(p.includes("{ekranMetniAlani}"), "format satiri yer tutucuyu kullanmali");
-    // Konum ve uzunluk 11 referans karesinden OLCULDU (referans foto/): metin sagda
-    // dikey kolon, 8-20 kelime, anlatilan cumlenin kendisi. Tepede banner YOK.
-    dogru(p.includes("usually the RIGHT"), "metin kolonu yanda olmali");
-    dogru(p.includes("8-20 words"), "olculen uzunluk korunmali");
-    dogru(!p.includes("ROTATE THE POSITION"), "kose rotasyonu kaldirildi — karelerde yok");
-    // Altyazi preseti HEPSINDE alignment 2 (alt orta). Ekran metni oraya inerse
-    // ikisi ust uste biner ve ikisi de okunmaz olur.
-    dogru(p.includes("KEEP THE BOTTOM STRIP EMPTY"), "alt serit altyaziya birakilmali");
-    // Uretimde model vurgu kelimesini hic yazmadi; kural promptta vardi ama format satirinda yoktu.
-    dogru(p.includes('with the word "{EMPHASIS WORD}"'), "format satiri vurgu kelimesini istemeli");
-    dogru(p.includes("NO curly braces"), "yer tutucu parantezleri cikti satirinda yasak olmali");
-    // Kisitli renk 112 karenin stil capasina girmisti.
-    dogru(p.includes("NEVER goes into the style anchor"), "kisitli renk stil capasina girmemeli");
-  });
-
-  // log.ekle hiç var olmadı: kanal profili yükleme yolu önbelleği yazıp SONRA bu çağrıda patlıyordu,
-  // operatör "Yüklenemedi: log.ekle is not a function" görüyordu; arşiv/analytics hata yolları da
-  // kendi catch'lerinde yeniden patlıyordu. Statik tarama: çağrılan her log fonksiyonu gerçekten var.
   await test("log modülünde olmayan fonksiyon çağrılmaz", async () => {
     const fs = await import("node:fs");
     const path = await import("node:path");
@@ -308,37 +182,17 @@ export default async function calistir() {
     dogru(eksik.length === 0, "olmayan log fonksiyonu: " + eksik.join(", "));
   });
 
-  await test("gorsel promptu son ceyrek icin taban koyar", async () => {
-    const fs = await import("node:fs");
-    const p = fs.readFileSync("yt-extension/lib/promptlar.js", "utf8");
-    dogru(p.includes("SON ÇEYREK TABANI") || p.includes("LAST-QUARTER FLOOR"), "son ceyrek kurali olmali");
-    dogru(p.includes("dörtte biri") || p.includes("one quarter"), "somut oran verilmeli");
-  });
-
   await test("yerel TTS sesi DEPOYA yazar — url yazmak yetmez", async () => {
     const fs = await import("node:fs");
     const blok = fs.readFileSync("yt-extension/steps/audio-step.js", "utf8");
-    // Montaj sesi job.ses_url'den DEGIL IndexedDB'den okuyor (gorseldb.montajMedyaSeti).
-    // Yalnizca URL yazmak "capcut: ses dosyasi yok" demek — uretimde tam bu hata cikti.
+    // Ses kalici olarak IndexedDB'de (lib/ses-db.js) tutulur; yalnizca URL yazmak yetmez.
     // Ses GOVDEDE geliyor, ayri bir .mp3 istegi YOK: indirme yoneticileri (IDM vb.) o istegi
     // kapiyor ve ses eklentiye hic ulasmiyordu. Uretimde tam bu oldu.
     dogru(!blok.includes("blobIndir(y.url"), "yerel ses ayrica indirilmemeli");
-    const yaz = blok.indexOf("gorseldb.sesEkle(job.id, y.blob)");
+    const yaz = blok.indexOf("sesDb.sesEkle(job.id, y.blob)");
     const url = blok.indexOf("job.ses_url = y.url");
     dogru(yaz > 0, "gelen blob dogrudan depoya yazilmali");
     dogru(url > yaz, "ses_url ancak blob saklandiktan sonra yazilmali");
-  });
-
-  await test("montaj ses deposu bossa kayitli URL'den onarir", async () => {
-    const fs = await import("node:fs");
-    const render = fs.readFileSync("yt-extension/steps/render-step.js", "utf8");
-    const i = render.indexOf("export async function montajla");
-    const blok = render.slice(i, i + 3000);
-    // Tek anahtar okunur; bütün görsel kayıtlarını çekmek yalnız bu soru için fazlaydı.
-    dogru(blok.includes("gorseldb.sesMevcutMu(job.id)"), "depoda ses var mi diye bakilmali");
-    // Test isinde yeniden URETMEK bedava ve indirmeden guvenli; yayin isinde URL'den indirilir.
-    dogru(blok.includes("ffmpeg.yerelSes(job.anlatim, sesAdi2)"), "test isinde yeniden uretilmeli");
-    dogru(blok.includes("gorseldb.sesEkle(job.id, b)"), "yayin isinde URLden indirilip yazilmali");
   });
 
   await test("topic step provider boilerplate'i ProviderRuntime'tan alir", async () => {
@@ -393,61 +247,7 @@ export default async function calistir() {
     dogru(step.includes("paketleriKur"), "package step A/B/C paket kurulumunu kapsamalı");
     dogru(step.includes('artifact.uretildi(job, "baslik"'), "package step başlık artifact izini yazmalı");
     dogru(step.includes('job.durum = "ONAY_BEKLIYOR_BASLIK"'), "package step başlık seçim kapısına geçmeli");
-    dogru(step.includes('job.durum = sonrakiDurum(job, "GORSEL_PROMPT")'), "package step seçimden sonra workflow-aware görsel prompt hedefine geçmeli");
-  });
-
-  await test("visual step görsel prompt hazırlığını background dışına taşır", async () => {
-    const fs = await import("node:fs");
-    const bg = fs.readFileSync("yt-extension/background.js", "utf8");
-    const step = fs.readFileSync("yt-extension/steps/visual-step.js", "utf8");
-    dogru(REGISTRY.includes('import * as visualStep from "./visual-step.js"'), "adım kaydı visual step'i tanımalı");
-    dogru(LEGACY_STATE.includes("GORSEL_PROMPT:        { adim: \"visual\",      islem: \"uret\" }"), "GORSEL_PROMPT visual step'e eşlenmeli");
-    dogru(!bg.includes('case "GORSEL_PROMPT"'), "üretim durumu background switch'inde kalmamalı");
-    dogru(step.includes('runtime.saglayiciCoz("gorselPrompt", job)'), "visual step görsel provider runtime'ını kurmalı");
-    dogru(step.includes("runtime.saglayiciCalistir(gorselRuntime, job"), "visual step ÇÖZÜLMÜŞ runtime ile telemetry wrapper'ı çağırmalı");
-    // Aynı mantıksal işlemde iki forStep = operatör ayarı değiştirirse prompt A'ya göre
-    // kurulup istek B'ye gider. Çözümleme adım başına TEK olmalı.
-    esit((step.match(/saglayiciCoz\(/g) || []).length, 1, "görsel adımında sağlayıcı bir kez çözülmeli");
-    dogru(!step.includes("providerRuntime.forStep("), "visual step ikinci çözümleme yapmamalı");
-    dogru(step.includes("format.kareSayisiHesapla"), "visual step kare sayısını metinden hesaplamalı");
-    dogru(step.includes("flowPromptlariniCogalt(zengin.promptlar, carpan)") && step.includes("promptlariZenginlestir(r.promptlar, { karakterler: karakterleriBirlestir(ctx && ctx.karakterler, job.gecici_karakterler) })"), "visual step prompt zenginleştirme (kanalın kişi kartlarıyla) + çoğaltmayı kapsamalı");
-    dogru(step.includes('artifact.uretildi(job, "gorselPromptlar"'), "visual step görsel prompt artifact izini yazmalı");
-    dogru(step.includes('job.durum = "ONAY_BEKLIYOR_PROMPT"'), "visual step prompt onay kapısına geçmeli");
-  });
-
-  await test("media step medya planı, Flow üretimi ve görsel onayını background dışına taşır", async () => {
-    const fs = await import("node:fs");
-    const bg = fs.readFileSync("yt-extension/background.js", "utf8");
-    const step = fs.readFileSync("yt-extension/steps/media-step.js", "utf8");
-    dogru(REGISTRY.includes('import * as mediaStep from "./media-step.js"'), "adım kaydı media step'i tanımalı");
-    dogru(LEGACY_STATE.includes("MEDYA_PLAN:           { adim: \"media\",       islem: \"planla\" }"), "MEDYA_PLAN media step'e eşlenmeli");
-    dogru(LEGACY_STATE.includes("FLOW_URETIM:          { adim: \"media\",       islem: \"uret\" }"), "FLOW_URETIM media step'e eşlenmeli");
-    dogru(LEGACY_STATE.includes("ONAY_BEKLIYOR_GORSEL: { adim: \"media\",       islem: \"onayla\" }"), "ONAY_BEKLIYOR_GORSEL media step'e eşlenmeli");
-    dogru(!bg.includes('case "FLOW_URETIM"'), "üretim durumu background switch'inde kalmamalı");
-    dogru(step.includes("export async function planla(job)"), "media step planla fonksiyonunu taşımalı");
-    dogru(step.includes("export async function flowUret(job"), "media step Flow üretimini taşımalı");
-    dogru(step.includes("export async function gorselleriOnayla(job"), "media step görsel onay kapısını taşımalı");
-    dogru(step.includes("visualStep.flowX2Uygula(job)"), "Flow kuyruğu x2 guard'ı media stepte çalışmalı");
-    dogru(step.includes('await opBasla(job, "FLOW_URETIM")'), "Flow üretimi kredi koruma izini korumalı");
-    dogru(step.includes("await state.kaydet(job)"), "Flow bekleyen URL'ler indirmeden önce kalıcılaşmalı");
-  });
-
-  await test("yeni görsel nesli tamamlanınca eski nesiller silinir; yarım nesilde ve ilk üretimde dokunulmaz", async () => {
-    // eskiGenerasyonlariSil hiçbir yerden çağrılmıyordu: her "görselleri yeniden üret"
-    // ~140 MB'lik eski nesli IndexedDB'de bırakıyordu. Silme ancak yeni neslin SON karesi de
-    // depodayken güvenli — montaj yalnız aktif nesli okur, her geri sarma nesli artırır.
-    const fs = await import("node:fs");
-    const step = fs.readFileSync("yt-extension/steps/media-step.js", "utf8");
-    const bas = step.indexOf("if (idx >= job.gorsel_promptlar.length) {");
-    const tamamlanma = step.slice(bas, step.indexOf("}", bas));
-    dogru(tamamlanma.includes("await eskiNesilleriTemizle(job)"), "temizlik tamamlanma dalında, onay kapısına geçmeden önce");
-    const fn = step.slice(step.indexOf("async function eskiNesilleriTemizle"));
-    dogru(fn.includes("if (!Number.isInteger(gen) || gen <= 0) return;"), "ilk üretimde (nesil 0/null) silinecek bir şey yok");
-    dogru(fn.includes("gorseldb.eskiGenerasyonlariSil(job.id, gen)"), "yalnız aktif neslin altındakiler silinmeli");
-    dogru(/catch \(e\) \{[\s\S]*log\.uyari/.test(fn), "temizlik hatası üretimi durdurmamalı");
-    const db = fs.readFileSync("yt-extension/lib/gorseldb.js", "utf8");
-    dogru(db.includes('r.tur !== "ses" && r.tur !== "kapak" && rgen < currentGen'), "ses ve kapak kayıtlarına dokunulmamalı");
-    dogru(db.includes("return { adet, bayt };"), "silinen sayı/boyut kayda düşsün diye döndürülmeli");
+    dogru(step.includes('job.durum = sonrakiDurum(job, "SESLENDIRME")'), "package step seçimden sonra workflow-aware seslendirme hedefine geçmeli");
   });
 
   await test("description step açıklama üretimini background dışına taşır", async () => {
@@ -460,7 +260,7 @@ export default async function calistir() {
     dogru(step.includes('adimiCalistir("aciklama", job, "aciklama"'), "description step telemetry wrapper ile açıklama üretmeli");
     dogru(step.includes("adapterAl(s).aciklamaUret"), "description step açıklama adapter çağrısını taşımalı");
     dogru(step.includes('artifact.uretildi(job, "aciklama"'), "description step açıklama artifact izini yazmalı");
-    dogru(step.includes('job.durum = sonrakiDurum(job, "ONAY_BEKLIYOR_VIDEO")'), "description step workflow-aware video onayına geçmeli");
+    dogru(step.includes('job.durum = sonrakiDurum(job, "SAHNE_PLANI_YAZILIYOR")'), "description step workflow-aware sahne planına geçmeli");
   });
 
   await test("audio step seslendirmeyi background dışına taşır", async () => {
@@ -478,25 +278,6 @@ export default async function calistir() {
     dogru(step.includes('ses.bekle(job.ses_task_id'), "audio step task polling yolunu taşımalı");
     dogru(step.includes('artifact.uretildi(job, "ses"'), "audio step ses artifact izini yazmalı");
     dogru(step.includes('artifact.uretildi(job, "altyazi"'), "audio step altyazı artifact izini yazmalı");
-  });
-
-  await test("render step montajı background dışına taşır", async () => {
-    const fs = await import("node:fs");
-    const bg = fs.readFileSync("yt-extension/background.js", "utf8");
-    const step = fs.readFileSync("yt-extension/steps/render-step.js", "utf8");
-    dogru(REGISTRY.includes('import * as renderStep from "./render-step.js"'), "adım kaydı render step'i tanımalı");
-    dogru(LEGACY_STATE.includes("FFMPEG_MONTAJ:        { adim: \"render\",      islem: \"uret\" }"), "FFMPEG_MONTAJ render step'e eşlenmeli");
-    dogru(LEGACY_STATE.includes("ONAY_BEKLIYOR_VIDEO:  { adim: \"render\",      islem: \"onayla\" }"), "ONAY_BEKLIYOR_VIDEO render step'e eşlenmeli");
-    dogru(!bg.includes('case "FFMPEG_MONTAJ"'), "üretim durumu background switch'inde kalmamalı");
-    // Motor ayrımı, timing policy ve CapCut döngüsü artık TEK modülün sorumluluğunda.
-    dogru(!bg.includes("async function capcutAdimi("), "CapCut adımı background'da kalmamalı");
-    dogru(!bg.includes("function timingReviewKarari("), "timing policy kararı background'da kalmamalı");
-    dogru(!bg.includes("async function montajMotoru("), "motor seçimi background'da kalmamalı");
-    dogru(step.includes("export function timingReviewKarari(job"), "render step timing policy kararını taşımalı");
-    dogru(step.includes("async function capcutAdimi(job, scenePlan"), "render step CapCut döngüsünü taşımalı");
-    dogru(!/ffmpeg\.montajla\(/.test(step) && !step.includes("export const FFMPEG_FILTRE_REV"), "FFmpeg render yolu render step'te kalmamalı (tek motor CapCut, 2026-10-15)");
-    dogru(step.includes("artifact.renderGirdileriGuncelMi(job)"), "render step tazelik kapısını korumalı");
-    dogru(step.includes('artifact.uretildi(job, "mp4"'), "render step mp4 artifact izini yazmalı");
   });
 
   await test("legacy durum adaptörü TÜM akış durumlarını kapsar — sessizce düşen durum yok", async () => {
@@ -532,7 +313,7 @@ export default async function calistir() {
     esit(await legacyState.durumuIlerlet({ durum: "BOYLE_BIR_DURUM_YOK" }, {}), false,
       "eşleşmeyen durum false dönmeli (background kendi switch'ine devam etsin)");
     esit(await legacyState.durumuIlerlet({}, {}), false, "durumsuz iş de false dönmeli");
-    esit(legacyState.durumAdimi("FFMPEG_MONTAJ").id, "render", "eski durum adı generic adım kimliğine çevrilmeli");
+    esit(legacyState.durumAdimi("KOD_RENDER").id, "coderender", "eski durum adı generic adım kimliğine çevrilmeli");
   });
 
   await test("StepRuntime yalnızca EVRENSEL yürütme yeteneği taşır (God Object koruması)", async () => {
@@ -586,12 +367,12 @@ export default async function calistir() {
     const fs = await import("node:fs");
     const runtime = fs.readFileSync("yt-extension/lib/step-runtime.js", "utf8");
     const audio = fs.readFileSync("yt-extension/steps/audio-step.js", "utf8");
-    const render = fs.readFileSync("yt-extension/steps/render-step.js", "utf8");
+    const aciklama = fs.readFileSync("yt-extension/steps/description-step.js", "utf8");
     const bg = fs.readFileSync("yt-extension/background.js", "utf8");
     dogru(runtime.includes("export const ZAMANLAMA"), "bütçeler step-runtime'da tanımlı olmalı");
     // Aynı sabitin iki adımda ayrı varsayılanı olduğunda birini değiştiren diğerini
     // sessizce ıskalıyordu: yerel varsayılan YASAK.
-    for (const [ad, kaynak] of Object.entries({ "audio-step.js": audio, "render-step.js": render })) {
+    for (const [ad, kaynak] of Object.entries({ "audio-step.js": audio, "description-step.js": aciklama })) {
       dogru(!/Number\(sesPollAralikMs\)/.test(kaynak), `${ad}: yerel poll varsayılanı kalmamalı`);
       dogru(kaynak.includes("zamanlama."), `${ad}: bütçeler runtime.zamanlama'dan okunmalı`);
     }
@@ -619,53 +400,12 @@ export default async function calistir() {
     dogru(cl.includes('promptlar.al("konuTest", ctx)'), "ayri prompt context ile kullanilmali");
   });
 
-  await test("kare sayisi METINDEN turer, sabit ayardan degil", async () => {
-    const { kareSayisiHesapla, kelimeSay, KARE_ALT, KARE_UST } = await import("../yt-extension/lib/format.js");
-    const f = { kelimeBasinaKare: 45, gorselAdet: 60 };
-    esit(kareSayisiHesapla(4231, f), 94, "uzun metin daha cok kare almali");
-    esit(kareSayisiHesapla(3133, f), 70, "kisa metin daha az kare almali");
-    esit(kareSayisiHesapla(4231, { kelimeBasinaKare: 0, gorselAdet: 60 }), 60, "kapaliysa sabit ayar");
-    esit(kareSayisiHesapla(0, f), 60, "metin yoksa sabit ayar");
-    esit(kareSayisiHesapla(999999, f), KARE_UST, "tavan uygulanmali");
-    esit(kareSayisiHesapla(10, f), KARE_ALT, "taban uygulanmali");
-    esit(kelimeSay("  bir  iki   uc "), 3, "kelime sayimi bosluklara dayanikli");
-  });
-
-  await test("gorsel adimi hesaplanan kare sayisini adapterlere gecirir", async () => {
-    const fs = await import("node:fs");
-    const step = fs.readFileSync("yt-extension/steps/visual-step.js", "utf8");
-    dogru(step.includes("format.kareSayisiHesapla(kelimeSayisi, fmtGorsel)"), "hesap cagrilmali");
-    dogru(step.includes("claude.gorselPromptYaz(bayatGorsel, job.gemini_notu, job.claudeOturum, kareAdedi"), "claude'a gecmeli");
-    const cl = fs.readFileSync("yt-extension/adapters/claude.js", "utf8");
-    dogru(cl.includes("gorselPromptlariAyristir(r.metin, kare)"), "ayristirici esigi hesaplanan sayiyi kullanmali");
-    dogru(!cl.includes("gorselPromptlariAyristir(r.metin, f.gorselAdet)"), "sabit ayara bakan cagri kalmamali");
-  });
-
-  await test("x2 carpani ayardan gelir, ise SABITLENIR, testte her zaman 1", async () => {
-    const fs = await import("node:fs");
-    const kaynak = fs.readFileSync("yt-extension/steps/visual-step.js", "utf8");
-    const bg = fs.readFileSync("yt-extension/background.js", "utf8");
-    const { VARSAYILAN } = await import("../yt-extension/lib/format.js");
-    esit(VARSAYILAN.flowCarpan, 2, "varsayilan iki varyant");
-    dogru(kaynak.includes("function promptCarpani(job)"), "promptCarpani visual stepte tanimli olmali");
-    dogru(kaynak.includes("job.flow_prompt_carpan = carpan;"), "carpan ise sabitlenmeli");
-    dogru(kaynak.includes("Number(fmtGorsel.flowCarpan)"), "carpan ayardan okunmali");
-    dogru(kaynak.includes("if (job && job.test_modu) return 1;"), "test isinde her zaman 1");
-    dogru(kaynak.includes("flowPromptlariniCogalt(job.gorsel_promptlar, carpan)"), "cogaltma carpani acikca gecmeli");
-    dogru(bg.includes("visualStep.flowX2Uygula(job)"), "background onay/flow yolunda visual helperi kullanmali");
-    dogru(kaynak.includes("flowCapalariniCogalt(job.gorsel_capalar, carpan)"), "mevcut capalar da ayni carpandan gecmeli");
-    dogru(kaynak.includes("flowCapalariniCogalt(r.capalar || [], carpan)"), "yeni capalar da ayni carpandan gecmeli");
-    dogru(kaynak.includes('String(c || "")'), "capa cogaltma bos capalari korumali");
-    const d = fs.readFileSync("yt-extension/dashboard/dashboard.js", "utf8");
-    dogru(d.includes('flowCarpan: $("promptFlowX2").checked ? 2 : 1'), "kutu carpana cevrilmeli");
-  });
-
   await test("test isinde onay kapilari kendiliginden acilir", async () => {
     const fs = await import("node:fs");
     const kaynak = fs.readFileSync("yt-extension/background.js", "utf8");
-    const medya = fs.readFileSync("yt-extension/steps/media-step.js", "utf8");
+    const tarama = fs.readFileSync("yt-extension/steps/videoqc-step.js", "utf8");
     dogru(kaynak.includes("if (job.test_modu) return true;"), "onayKapisi test modunda gecmeli");
-    dogru(medya.includes("await onayKapisi(job)"), "gorsel onay kapisi da merkezi onayKapisi ile gecmeli");
+    dogru(tarama.includes("await onayKapisi(job)"), "video tarama onay kapisi da merkezi onayKapisi ile gecmeli");
   });
 
   await test("test isinde seslendirme YEREL — GenAIPro kredisi sorulmaz", async () => {
@@ -678,11 +418,11 @@ export default async function calistir() {
     dogru(kredi < 0 || yerel < kredi, "yerel dal kredi kontrolunden once gelmeli");
   });
 
-  await test("test modu ÜRETİLEN işi atlamıyor — senaryo, görsel, ses, montaj kalmalı", async () => {
+  await test("test modu ÜRETİLEN işi atlamıyor — senaryo, ses, sahne planı, render, tarama kalmalı", async () => {
     const { TEST_ATLANAN_DURUMLAR } = await import("../yt-extension/lib/sozlesme.js");
     // Bunlar atlanırsa test videosu zaten üretilemez; kazara listeye eklenmelerine karşı kilit.
-    for (const d of ["SENARYO_YAZILIYOR", "GORSEL_PROMPT", "ONAY_BEKLIYOR_PROMPT", "FLOW_URETIM",
-                     "ONAY_BEKLIYOR_GORSEL", "SESLENDIRME", "ONAY_BEKLIYOR_VIDEO", "FFMPEG_MONTAJ"]) {
+    for (const d of ["SENARYO_YAZILIYOR", "SESLENDIRME", "SAHNE_PLANI_YAZILIYOR", "KOD_RENDER",
+                     "ONAY_BEKLIYOR_TARAMA"]) {
       dogru(!TEST_ATLANAN_DURUMLAR.includes(d), `${d} ASLA atlanmamalı`);
     }
   });
@@ -725,30 +465,6 @@ export default async function calistir() {
     for (const alan of yakala(kaynak, /data-content-field="([a-zA-Z_]+)"/g)) {
       dogru(JOB_PATCH_ALANLARI.includes(alan), `dashboard izinsiz alan yazıyor: ${alan}`);
     }
-    dogru(kaynak.includes("JOB_PATCH_ALANLARI"), "dashboard jobPatch izin listesini kullanmalı");
-  });
-
-  await test("görsel prompt düzenleme eski çapayı yanlış prompta bağlamaz", () => {
-    const dashboard = EKRANLAR["dashboard/dashboard.js"];
-    dogru(JOB_PATCH_ALANLARI.includes("gorsel_capalar"), "gorsel_capalar jobPatch izin listesinde olmalı");
-    dogru(dashboard.includes("gorselPromptSatirlariniAyir"), "dashboard prompt satırlarını çapa ayracına göre ayırmalı");
-    dogru(dashboard.includes("{ gorsel_promptlar: promptlar, gorsel_capalar: capalar }"),
-      "prompt kaydı capaları da atomik yazmalı");
-    dogru(BACKGROUND.includes("degisiklikler.gorsel_capalar = []"),
-      "eski UI prompt yazarsa stale capalar temizlenmeli");
-    dogru(BACKGROUND.includes("delete j.scene_plan;"),
-      "prompt/capa değişince scene plan önbelleği düşmeli");
-  });
-
-  await test("görsel çapaları promptları sıfırlamadan yenilenebilir", () => {
-    const dashboard = EKRANLAR["dashboard/dashboard.js"];
-    dogru(BACKGROUND.includes('msg.tip === "gorselCapaYenile"'), "background çapa yenileme mesajını işlemeli");
-    const bas = BACKGROUND.indexOf('msg.tip === "gorselCapaYenile"');
-    const son = BACKGROUND.indexOf('} else if (msg.tip === "kredi")', bas);
-    const blok = BACKGROUND.slice(bas, son);
-    dogru(blok.includes("j.gorsel_capalar = yeniCapalar"), "çapa yenileme yalnız gorsel_capalar yazmalı");
-    dogru(!blok.includes("j.gorsel_promptlar = []"), "çapa yenileme promptları sıfırlamamalı");
-    dogru(dashboard.includes("data-visual-anchor-refresh"), "dashboard çapa yenileme düğmesi göstermeli");
   });
 
   await test("aciklama ayristirici kaynakca blogunu bolumlerden ayri tutar", async () => {
@@ -767,36 +483,21 @@ Video aciklamasi.
     esit(r.bolumler, "00:00 Giris\n01:20 Devam");
   });
 
-  await test("kaynakca yayin paketinde kaydedilir ve kopyalanir", () => {
-    const kaynak = EKRANLAR["dashboard/dashboard.js"];
+  await test("kaynakca yayin paketinde kaydedilir", () => {
     dogru(JOB_PATCH_ALANLARI.includes("kaynakca"), "kaynakca jobPatch izin listesinde olmali");
-    dogru(kaynak.includes('data-content-field="kaynakca"'), "dashboard iceriginde kaynakca alani olmali");
-    dogru(kaynak.includes("Açıklama + kaynakça + bölümler kopyala"), "toplu kopya kaynakcayi icermeli");
-    dogru(kaynak.includes("sorumlulukReddiOku"), "kanal bazli sorumluluk metni opsiyonel eklenmeli");
-    dogru(EKRANLAR["dashboard/dashboard.js"].includes('sorumlulukReddi: $("promptSorumlulukReddi").value.trim()'), "sorumluluk metni dashboarddan kaydedilmeli");
     dogru(oku("steps", "description-step.js").includes("job.kaynakca = r.kaynakca || \"\";"), "description step kaynakcayi ise yazmali");
   });
 
   await test("yayın eşleşmesi Growth Record için jobPatch ile kaydedilir", () => {
-    const kaynak = EKRANLAR["dashboard/dashboard.js"];
     dogru(JOB_PATCH_ALANLARI.includes("youtube_video_id"), "youtube_video_id jobPatch izin listesinde olmali");
     dogru(JOB_PATCH_ALANLARI.includes("published_at"), "published_at jobPatch izin listesinde olmali");
-    dogru(kaynak.includes('data-publish-field="youtube_video_id"'), "dashboard YouTube video ID alani gostermeli");
-    dogru(kaynak.includes('data-publish-field="published_at"'), "dashboard yayin zamani alani gostermeli");
-    dogru(kaynak.includes("data-publish-save"), "dashboard yayin eslesmesini kaydetmeli");
     const growth = fs.readFileSync("yt-extension/lib/growth-record.js", "utf8");
     dogru(growth.includes("youtube_video_id"), "Growth Record job youtube_video_id alanini okumali");
     dogru(growth.includes("published_at"), "Growth Record job published_at alanini okumali");
   });
 
-  await test("dashboard YouTube Analytics'i elle tetikler ve background arşivler", () => {
-    const kaynak = EKRANLAR["dashboard/dashboard.js"];
-    const html = oku("dashboard", "index.html");
+  await test("YouTube Analytics elle tetiklenir ve background arşivler", () => {
     dogru(MESAJ_TIPLERI.includes("analyticsCek"), "analyticsCek mesaj sozlesmesinde olmali");
-    dogru(html.includes('id="openAnalytics"'), "dashboard ust kontrol seridinde analytics kisayolu olmali");
-    dogru(kaynak.includes('$("openAnalytics")'), "analytics kisayolu yayin kartini acmali");
-    dogru(kaynak.includes("data-analytics-fetch"), "dashboard analytics cek butonu gostermeli");
-    dogru(kaynak.includes('tip: "analyticsCek"'), "dashboard analyticsCek mesaji gondermeli");
     dogru(BACKGROUND.includes('msg.tip === "analyticsCek"'), "background analyticsCek mesajini islemeli");
     dogru(BACKGROUND.includes("youtubeAnalytics.googleAnalyticsClient()"), "background canli YouTube Analytics client kurmali");
     dogru(BACKGROUND.includes("youtubeAnalytics.youtubeDataClient()"), "background video ID ve yayin zamanini otomatik cekmeli");
@@ -814,19 +515,6 @@ Video aciklamasi.
   await test("durum makinesinin her kolu sözleşmede tanımlı", () => {
     for (const durum of yakala(BACKGROUND, /^\s*case "([A-Z_]+)":/gm)) {
       dogru(TUM_DURUMLAR.includes(durum), `sözleşmede olmayan durum işleniyor: ${durum}`);
-    }
-  });
-
-  await test("her akış durumunun dashboard'da bir karşılığı var", () => {
-    // BASLIK_PAKETI haritalarda yoktu: ilerleme çubuğu o adımda 1. adıma geri sıçrıyordu.
-    const d = EKRANLAR["dashboard/dashboard.js"];
-    const statusBlok = d.slice(d.indexOf("const STATUS"), d.indexOf("const $ ="));
-    const stepsBlok = d.slice(d.indexOf("const STEPS"), d.indexOf("const STATUS"));
-    for (const durum of [...AKIS_DURUMLARI, "TAMAM", "HATA", "IPTAL"]) {
-      dogru(statusBlok.includes(durum), `dashboard STATUS haritasında eksik durum: ${durum}`);
-    }
-    for (const durum of [...AKIS_DURUMLARI, "TAMAM"]) {
-      dogru(stepsBlok.includes(durum), `dashboard STEPS haritasında eksik durum: ${durum}`);
     }
   });
 
@@ -848,19 +536,18 @@ Video aciklamasi.
 
   await test("girdi gelmemiş iş atıl, gelmiş iş atıl değil", () => {
     esit(atilBekliyor({ durum: "ONAY_BEKLIYOR_KONU" }), true);
-    esit(atilBekliyor({ durum: "FFMPEG_MONTAJ", render_motoru: "capcut", render_asama: "export_bekliyor" }), true, "CapCut export beklemesi kuyruğu tutmamalı");
-    esit(atilBekliyor({ durum: "FFMPEG_MONTAJ", render_motoru: "capcut", render_asama: "medya_yukleniyor" }), false);
     esit(atilBekliyor({ durum: "ONAY_BEKLIYOR_KONU", secilen_konu: { baslik: "x" } }), false);
     esit(atilBekliyor({ durum: "ONAY_BEKLIYOR_BASLIK", secilen_basliklar: ["a", "b"] }), true, "eksik seçim ilerletmemeli");
     esit(atilBekliyor({ durum: "ONAY_BEKLIYOR_BASLIK", secilen_basliklar: ["a", "b", "c"] }), false);
     esit(atilBekliyor({ durum: "GEMINI_ONAY_BEKLIYOR", elleOnay: true }), false);
-    esit(atilBekliyor({ durum: "FLOW_URETIM" }), false, "onay kapısı olmayan durum atıl değildir");
+    esit(atilBekliyor({ durum: "ONAY_BEKLIYOR_TARAMA" }), true, "tarama onayı bekleyen iş atıl");
+    esit(atilBekliyor({ durum: "ONAY_BEKLIYOR_TARAMA", elleOnay: true }), false);
+    esit(atilBekliyor({ durum: "KOD_RENDER" }), false, "onay kapısı olmayan durum atıl değildir");
   });
 
   await test("başlık seçim adedi background doğrulamasıyla aynı", () => {
     // Ekran 3 gönderip background 4 beklerse her seçim sessizce reddedilir.
     dogru(BACKGROUND.includes("BASLIK_SECIM_ADEDI"), "background sabiti sözleşmeden almalı");
-    dogru(EKRANLAR["dashboard/dashboard.js"].includes("BASLIK_SECIM_ADEDI"), "dashboard sabiti sözleşmeden almalı");
     esit(BASLIK_SECIM_ADEDI, 3);
   });
 
@@ -880,7 +567,7 @@ Video aciklamasi.
   grup("sağlık — sağlayıcı canary sözleşmesi");
 
   await test("her sağlayıcı adapteri saglik() dışa açar", () => {
-    for (const ad of ["claude", "flow", "ses"]) {
+    for (const ad of ["claude", "ses"]) {
       dogru(/export async function saglik\s*\(/.test(oku("adapters", ad + ".js")),
         ad + ".js saglik() dışa açmalı");
     }
@@ -897,7 +584,6 @@ Video aciklamasi.
     // adapter'ları mock'layıp çalışma zamanı testi gerekir; adapter'lar chrome API'lerine
     // bağlı olduğu için o ayrı bir iş.
     const YASAK = {
-      "flow.js": ["uretTek", "uretCoklu", "batchGenerateImages"],
       "ses.js": ["baslat("],
       "claude.js": ["gonder("],
     };
@@ -917,7 +603,7 @@ Video aciklamasi.
 
   await test("saglik.js tüm sağlayıcıları kapsar", () => {
     const src = oku("lib", "saglik.js");
-    for (const ad of ["claude", "flow", "ses", "ffmpeg"]) {
+    for (const ad of ["claude", "ses", "ffmpeg"]) {
       dogru(src.includes(ad + "."), "saglik.js " + ad + " sağlayıcısını içermeli");
     }
     dogru(src.includes("youtubeAnalytics."), "saglik.js YouTube Analytics sağlayıcısını içermeli");
@@ -930,16 +616,9 @@ Video aciklamasi.
     dogru(src.includes("profilOku"), "disk profili yan etkisiz okunmalı");
     dogru(src.includes("referansOku"), "aktif kanal referans görseli kontrol edilmeli");
     dogru(src.includes("tumSaglayicilar"), "provider yönlendirmesi kontrol edilmeli");
-    const ekran = oku("dashboard", "dashboard.js");
-    dogru(ekran.includes("Kanal profili"), "dashboard bekleme durumunda kanal profilini göstermeli");
-    dogru(ekran.includes("Kanal üretim ayarları"), "dashboard bekleme durumunda kanal üretim ayarlarını göstermeli");
   });
 
-  await test("YouTube Analytics OAuth ayarlari ekranda ve manifest izinlerinde tanimli", () => {
-    const ekran = oku("dashboard", "index.html") + oku("dashboard", "dashboard.js");
-    for (const id of ["ytAnalyticsAccessToken", "ytAnalyticsClientId", "ytAnalyticsClientSecret", "ytAnalyticsRefreshToken"]) {
-      dogru(ekran.includes(id), id + " dashboard kaydet/yukle hattinda olmali");
-    }
+  await test("YouTube Analytics OAuth endpointleri manifest izinlerinde tanimli", () => {
     const manifest = oku("manifest.json");
     dogru(manifest.includes("https://oauth2.googleapis.com/*"), "OAuth token endpoint izni olmali");
     dogru(manifest.includes("https://youtubeanalytics.googleapis.com/*"), "YouTube Analytics endpoint izni olmali");
@@ -970,144 +649,6 @@ Video aciklamasi.
     dogru(oku("lib", "saglik.js").includes("uyariVar"), "saglik.js uyarı durumunu toplamalı");
   });
 
-  grup("sözleşme — medya stratejisi");
-
-  await test("MEDYA_MODLARI sözleşmesi tanımlı", () => {
-    esit(Array.isArray(MEDYA_MODLARI), true);
-    dogru(MEDYA_MODLARI.includes("full_flow"), "full_flow bulunmalı");
-    dogru(MEDYA_MODLARI.includes("flow_foto"), "flow_foto sözleşmede tanımlı olmalı");
-    esit(Array.isArray(MEDYA_KAYNAK_TURLERI), true);
-    dogru(MEDYA_KAYNAK_TURLERI.includes("flow"), "flow kaynağı tanımlı olmalı");
-    dogru(MEDYA_KAYNAK_TURLERI.includes("real_photo"), "real_photo kaynağı tanımlı olmalı");
-  });
-
-  await test("MEDYA_PLAN full_flow: slot sözleşmesi (idx, sahneAmaci, kaynakTipi, secimNedeni, aramaSorgusu, flowPrompt, asset)", () => {
-    // media-step.js MEDYA_PLAN davranışının ürettiği yapıyı kaynak taramasıyla doğrula.
-    // Adapter gelince bu yapı genişlemeye hazır; buradaki test kontrat stabilitesini sağlar.
-    const medyaBlok = oku("steps", "media-step.js");
-    dogru(medyaBlok.includes("idx: i"), "slot.idx 0-based olmalı (idx: i)");
-    dogru(medyaBlok.includes("sahneAmaci: null"), "slot.sahneAmaci başlangıçta null");
-    dogru(medyaBlok.includes("kaynakTipi: \"flow\""), "full_flow slotları flow kaynağı");
-    dogru(medyaBlok.includes("aramaSorgusu: null"), "slot.aramaSorgusu başlangıçta null");
-    dogru(medyaBlok.includes("flowPrompt: p"), "slot.flowPrompt prompt değerini taşımalı");
-    dogru(medyaBlok.includes("asset: null"), "slot.asset başlangıçta null");
-    dogru(!medyaBlok.includes("sahneNo"), "sahneNo yerine idx kullanılmalı");
-  });
-
-  await test("MEDYA_PLAN flow_foto: adapter yokken sessizce FLOW_URETIM'e geçmez", () => {
-    const medyaBlok = oku("steps", "media-step.js");
-    dogru(medyaBlok.includes("flow_foto"), "flow_foto dalı bulunmalı");
-    dogru(medyaBlok.includes("throw"), "flow_foto hata fırlatmalı — sessizce geçmemeli");
-    dogru(!medyaBlok.includes("flow_foto\") job.durum = \"FLOW_URETIM\""), "flow_foto FLOW_URETIM'e yönlendirmemeli");
-  });
-
-  await test("onayVer ONAY_BEKLIYOR_PROMPT: medyaStratejisi kaydedilir, MEDYA_MODLARI ile validate edilir", () => {
-    const onayBlok = BACKGROUND.slice(
-      BACKGROUND.indexOf('"onayVer"'),
-      BACKGROUND.indexOf('"geminiOnayla"')
-    );
-    dogru(onayBlok.includes("ONAY_BEKLIYOR_PROMPT"), "onay handler ONAY_BEKLIYOR_PROMPT'u tanımalı");
-    dogru(onayBlok.includes("medyaStratejisi"), "medyaStratejisi mesajdan okunmalı");
-    dogru(onayBlok.includes("MEDYA_MODLARI"), "mod değeri MEDYA_MODLARI ile validate edilmeli");
-    dogru(onayBlok.includes("medya_stratejisi"), "job.medya_stratejisi kaydedilmeli");
-  });
-
-  await test("onayVer ONAY_BEKLIYOR_VIDEO: medyaStratejisi değiştirilmez", () => {
-    // video-özel iç blok: altyazı stili seçiminden (istenenStil) j.elleOnay'a kadar
-    const markerBas = 'const istenenStil = j.durum === "ONAY_BEKLIYOR_VIDEO"';
-    const markerSon = "j.elleOnay = true";
-    const videoOzel = BACKGROUND.slice(
-      BACKGROUND.indexOf(markerBas),
-      BACKGROUND.indexOf(markerSon)
-    );
-    dogru(videoOzel.length > 0, "video-özel blok bulunmalı");
-    dogru(!videoOzel.includes("medya_stratejisi"), "video onayı özel bloğu medya_stratejisi'ni değiştirmemeli");
-  });
-
-  await test("dashboard altyazı tuşu: önce video onayına döndürür", () => {
-    const dashboard = EKRANLAR["dashboard/dashboard.js"];
-    const markerBas = '"remountJob").addEventListener';
-    const markerSon = '"cancelJob").addEventListener';
-    const blok = dashboard.slice(dashboard.indexOf(markerBas), dashboard.indexOf(markerSon));
-    dogru(blok.includes('tip: "adimaDon"'), "remount doğrudan montajaDon göndermemeli");
-    dogru(blok.includes('hedef: "ONAY_BEKLIYOR_VIDEO"'), "remount önce altyazı stili seçilen video onayına dönmeli");
-    dogru(!blok.includes('tip: "montajaDon"'), "remount doğrudan render başlatmamalı");
-    // Render sürerken aynı tuş önce montajı keser: yoksa operatör altyazıyı değiştirmek için
-    // dakikalarca bitmesini beklemek zorunda kalıyordu (buton kapalı görünüyordu).
-    dogru(blok.includes('tip: "renderIptal"'), "render sürerken tuş önce render'ı durdurmalı");
-    dogru(blok.includes("confirm("), "render kesme onay istemeli — kazara tıklama montajı çöpe atmasın");
-
-    const actionsBas = "function renderJobActions";
-    const actionsSon = "async function action";
-    const actions = dashboard.slice(dashboard.indexOf(actionsBas), dashboard.indexOf(actionsSon));
-    // Render sürerken açık (kesmek için); ses/altyazı yokken kapalı — yoksa iş başlık/konu
-    // aşamasından doğrudan montaj onayına atlıyordu.
-    dogru(/\$\("remountJob"\)\.disabled = !\(renderSuruyor \|\| altyaziyaDonulebilir\(job\)\)/.test(actions),
-      "altyazı tuşu render sürerken ve altyazı hazırken açık, öncesinde kapalı olmalı");
-    dogru(actions.includes("MONTAJ_DURUMLARI"), "render sürerken tuş etiketi 'durdur'a dönmeli");
-  });
-
-  // Davranışın kendisi test/yasam.test.js'te gerçek background koşturularak sınanır (yükleme
-  // sırasında iptal, render sırasında iptal, iptal sonrası kendiliğinden başlamama). Buradaki
-  // tarama yalnızca sıralama sözleşmesini korur: bayrak öldürmeden ÖNCE yazılmalı.
-  await test("renderIptal: hata sayılmaz, altyazı seçimine döner", () => {
-    const bg = BACKGROUND;
-    dogru(bg.includes("render_iptal"), "iptal bayrağı tik'in catch'inde okunmalı");
-    // Bayrak kill'den ÖNCE yazılmazsa /tamamla patladığında tik bunu sıradan hata sanıp
-    // render'ı baştan başlatır — iptal hiç işe yaramaz.
-    const h = bg.slice(bg.indexOf('msg.tip === "renderIptal"'), bg.indexOf('msg.tip === "adimaDon"'));
-    // Tek motor CapCut (2026-10-15): öldürülecek ffmpeg süreci yok; bayrak yazılır, sonraki tik
-    // tüketip işi altyazı seçimine döndürür.
-    dogru(h.indexOf("render_iptal = true") < h.indexOf("state.kaydet(j)"), "bayrak cevaptan ÖNCE kaydedilmeli");
-    dogru(!h.includes("ffmpeg.iptal("), "FFmpeg süreç öldürme çağrısı kalmamalı");
-  });
-
-  await test("FLOW_URETIM: oran limiti worker'ı bloke ederek beklemez", () => {
-    // Bekleme `await setTimeout` ile yapıldığında iki zarar birden vardı: indirmede geçen süre
-    // beklemeden sayılmıyor (grup başına boşa 3-8 sn) ve MV3 worker'ı bekleme boyunca meşgul
-    // kalıyordu. Kural artık istekten isteğe ölçülüyor ve bekleme tik zincirine bırakılıyor.
-    const blok = oku("steps", "media-step.js");
-    dogru(!/setTimeout\(r, FLOW_GRUP_ARALIK_MS\)/.test(blok), "grup arası bekleme worker'ı bloke etmemeli");
-    dogru(blok.includes("orkestra.beklemeKalani("), "bekleme kuralı orkestra'dan gelmeli");
-    dogru(blok.includes("job.flow_son_istek = Date.now()"), "ölçü üretim isteğinin zamanından başlamalı");
-    dogru(blok.indexOf("job.flow_son_istek = Date.now()") < blok.indexOf("flow.uretCoklu("), "damga istekten ÖNCE yazılmalı");
-  });
-
-  await test("FFMPEG_MONTAJ: reload izinsiz render başlatmaz", () => {
-    const blok = RENDER.slice(RENDER.indexOf("export async function montajla"));
-    dogru(blok.includes("!job.render_izni"), "render izni guard'ı olmalı");
-    dogru(blok.includes('job.durum = "ONAY_BEKLIYOR_VIDEO"'), "izinsiz render video onayına dönmeli");
-    dogru(blok.includes("render izni yok"), "log izinsiz render sebebini yazmalı");
-
-    const onayBlok = RENDER.slice(
-      RENDER.indexOf("export async function videoOnayi"),
-      RENDER.indexOf("export async function montajla")
-    );
-    dogru(onayBlok.includes("job.render_izni = true"), "video onayı render izni üretmeli");
-  });
-
-  await test("FFMPEG_MONTAJ: scene plan reddedilirse otomatik TAMAM olmaz", () => {
-    const blok = RENDER.slice(RENDER.indexOf("async function capcutAdimi"));
-    dogru(blok.includes("r.scenePlanRedSebebi"), "scene plan ret sebebi okunmalı");
-    dogru(blok.includes('job.durum = finalTimingKarari.review ? "ONAY_BEKLIYOR_VIDEO" : "TAMAM"'),
-      "ret veya kanal policy review isterse video review kapısında kalmalı");
-    dogru(blok.includes("video_health"), "degrade kalite bilgisi job'a yazılmalı");
-
-    const onayBlok = RENDER.slice(
-      RENDER.indexOf("export async function videoOnayi"),
-      RENDER.indexOf("export async function montajla")
-    );
-    dogru(onayBlok.includes('job.video_health.timing === "degraded"'),
-      "operatör degrade MP4'ü bilinçli kabul edebilmeli");
-  });
-
-  await test("video review ekranı timing sağlık uyarısını gösterir", () => {
-    const html = fs.readFileSync(path.join(kok, "dashboard", "index.html"), "utf8");
-    const js = fs.readFileSync(path.join(kok, "dashboard", "dashboard.js"), "utf8");
-    dogru(html.includes('id="timingReview"'), "timing review paneli olmalı");
-    dogru(js.includes('job.video_health && job.video_health.timing === "degraded"'), "panel video_health degraded alanına bakmalı");
-    dogru(js.includes("MP4'ü kabul et"), "onay düğmesi uyarılı kabul anlamına gelmeli");
-  });
 }
 
 

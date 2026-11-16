@@ -394,142 +394,14 @@ export default async function calistir() {
     }
   });
 
-  // Aktif kanal stil referansının adı iki yerde geçiyor: flow.js sabiti ve ekran yardım metni.
-  // Dosyanın kendisi extension'a gömülmez; aktif kanal klasöründen helper üzerinden okunur.
-  await test("aktif kanal stil referansının adı kod ve ekranlarda tutarlı", async () => {
+  // YouTube çerez duvarı: Avrupa'da kanal sayfası consent.youtube.com'a yönleniyor; izin yoksa
+  // tarama "Cannot access contents of url" ile düşer (ölçüldü 2026-10-14).
+  await test("YouTube çerez duvarı için host izni manifest'te, youtube.js duvarı tanır", async () => {
     const kok = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "yt-extension");
-    const flow = fs.readFileSync(path.join(kok, "adapters", "flow.js"), "utf8");
-    const m = flow.match(/const REFERANS_DOSYA_ADI = "([^"]+)"/);
-    dogru(m, "flow.js REFERANS_DOSYA_ADI sabitini tanımlamalı");
-    const ad = m[1];
-    dogru(!/A1A/i.test(flow), "flow.js'te eski kanalın dosya adı kalmamalı");
-    // Dosya adı çağrıya göre değişebilir (kapak kendi referansını seçer) ama varsayılan kanal stil
-    // referansıdır ve kanal her zaman job'dan okunur.
-    dogru(flow.includes("kanalIstemci.referansOku(dosya, ctx && ctx.channelId)")
-      && flow.includes("async function kanalReferansOku(ctx = null, dosya = REFERANS_DOSYA_ADI)"), "flow.js referansı job kanalından okumalı");
-    dogru(!flow.includes("chrome.runtime.getURL(\"referans/"), "flow.js extension içine gömülü referans okumamalı");
-    for (const ekran of [["dashboard", "index.html"]]) {
-      const kaynak = fs.readFileSync(path.join(kok, ...ekran), "utf8");
-      dogru(kaynak.includes(ad),
-        ekran.join("/") + " operatöre aktif kanal referansını anlatıyor ama adı güncel değil (" + ad + " bekleniyordu)");
-      dogru(!/A1A/i.test(kaynak), ekran.join("/") + " içinde eski kanalın dosya adı kalmış");
-    }
-  });
-
-  // FLOW ADRESİ TAŞINDI (labs.google/fx/tools/flow → flow.google.com) ve sistem tamamen
-  // durdu. Sebep tek satırdı: manifest'te yeni alan adının host izni yoktu, izinsiz sekmeye
-  // chrome.scripting.executeScript enjekte EDEMEZ — hem canary hem üretim ilk adımda ölür.
-  // Kod içindeki adres ile manifest'in ayrı ayrı elle güncellenmesi gereken bu bağ,
-  // gözden kaçmaya en açık bağ: burada denetleniyor.
-  await test("Flow adresi kod ile manifest'te tutarlı (host izni yoksa enjeksiyon imkânsız)", async () => {
-    const kok = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "yt-extension");
-    const flow = fs.readFileSync(path.join(kok, "adapters", "flow.js"), "utf8");
     const manifest = JSON.parse(fs.readFileSync(path.join(kok, "manifest.json"), "utf8"));
     const izinler = manifest.host_permissions || [];
-
-    // Adres kurallari lib/flow-url.js'te (iki ekran, adapter ve testler ayni kaynagi kullanir).
-    const url = fs.readFileSync(path.join(kok, "lib", "flow-url.js"), "utf8");
-    const dm = url.match(/export const FLOW_SEKME_DESENLERI = (\[[^\]]*\]);/);
-    dogru(dm, "flow-url.js FLOW_SEKME_DESENLERI sabitini tanımlamalı");
-    for (const desen of JSON.parse(dm[1])) {
-      dogru(izinler.includes(desen),
-        "manifest host_permissions " + desen + " içermiyor — o sekmeye script enjekte edilemez");
-    }
-    // YouTube çerez duvarı: Avrupa'da kanal sayfası consent.youtube.com'a yönleniyor; izin yoksa
-    // tarama "Cannot access contents of url" ile düşer (ölçüldü 2026-10-14).
     dogru(izinler.includes("https://consent.youtube.com/*"), "manifest consent.youtube.com iznini içermeli");
-    dogru(fs.readFileSync(path.join(kok, "adapters", "youtube.js"), "utf8").includes("consent\.youtube\.com"), "youtube.js çerez duvarını tanımalı");
-
-    // Kabul edilen alan adlarının HEPSİ hem izinli hem sekme deseninde olmalı: biri eksikse
-    // operatör geçerli sayılan bir adres yapıştırır ama o sekmeye enjeksiyon reddedilir.
-    const hm = url.match(/\[([^\]]*)\]\.includes\(url\.hostname\)/);
-    dogru(hm, "flow-url.js kabul ettiği alan adlarını bir listede tutmalı");
-    const hostlar = (hm[1].match(/"[^"]+"/g) || []).map((x) => x.slice(1, -1));
-    dogru(hostlar.length >= 2, "en az iki alan adı kabul edilmeli (tek adrese sabitlemek kırılmayı geri getirir)");
-    for (const h of hostlar) {
-      dogru(izinler.includes("https://" + h + "/*"), "manifest https://" + h + " için host izni vermiyor");
-      dogru(JSON.parse(dm[1]).includes("https://" + h + "/*"), "sekme araması " + h + " alan adını kapsamıyor");
-    }
-
-    // Jeton ucu ARKA PLANDAN çağrılıyor. Host izni yoksa o fetch sessizce düşer ve hata
-    // "oturum ucu bulunamadı" diye görünür — yani izin eksiği kendini ADRES sorunu gibi
-    // gösterir, tam da bizi yanlış yere baktıran kılık. Bu bağ da denetleniyor.
-    const om = flow.match(/export const OTURUM_UCLARI = \[([\s\S]*?)\];/);
-    dogru(om, "flow.js OTURUM_UCLARI sabitini tanımlamalı");
-    const ucler = (om[1].match(/"[^"]+"/g) || []).map((x) => x.slice(1, -1));
-    dogru(ucler.length >= 1, "en az bir oturum ucu tanımlı olmalı");
-    for (const uc of ucler) {
-      const o = new URL(uc).origin;
-      dogru(izinler.includes(o + "/*"), "manifest " + o + " için host izni vermiyor (jeton alınamaz)");
-    }
-
-    // Alan adı YALNIZCA bu sabitlerde geçsin: ikinci bir yere yazılan adres, taşınmada
-    // güncellenmeyi unutulan ve sistemi durduran satır oluyor.
-    const kalan = flow.replace(om[0], "").split("\n")
-      .filter((x) => !/^\s*(\/\/|\*)/.test(x) && /https:\/\/(flow|labs)\.google/.test(x));
-    dogru(kalan.length === 0, "flow.js içinde sabitler dışında gömülü Flow adresi kalmış: " + kalan.join(" | "));
-
-    // Ekranlar operatöre hangi adresi yapıştıracağını söylüyor; eski adres kalırsa operatör
-    // çalışmayan bir adres girer ve hata çok sonra, akışın ortasında görünür.
-    for (const ekran of [["dashboard", "index.html"]]) {
-      const kaynak = fs.readFileSync(path.join(kok, ...ekran), "utf8");
-      dogru(hostlar.some((h) => kaynak.includes(h)),
-        ekran.join("/") + " hiçbir aday Flow adresi göstermiyor (operatör ne yapıştıracağını bilemez)");
-      // Ekranda gösterilen her Flow adresi aday listesinden olmalı: operatöre aday olmayan
-      // bir adres göstermek, çalışmayan adresi yapıştırtıp hatayı akışın ortasına taşıyor.
-      for (const gosterilen of kaynak.match(/https:\/\/(?:flow|labs)\.google[^\s"'<]*/g) || []) {
-        const h = new URL(gosterilen).host;
-        dogru(hostlar.includes(h), ekran.join("/") + " aday olmayan Flow adresi gösteriyor: " + gosterilen);
-      }
-    }
-  });
-
-  // JETON SAYFADAN AYRILDI — kırılmanın kök sebebine verilen cevap bu. Sayfa bağlamında
-  // göreli fetch ile oturum aramak, jetonu "sekme hangi alan adına düşerse"ye bağlıyordu;
-  // Flow ikiye ayrılınca (biri NextAuth'lu, öteki BOQ/Angular) sistem tamamen durdu ve hata
-  // "oturum düşmüş" diye YANLIŞ yeri gösterdi. Jeton arama işi sayfaya geri sızarsa aynı
-  // kırılma da geri gelir; bu test o sızıntıyı yakalar.
-  await test("enjekte edilen kod jeton ARAMAZ, hazır bearer alır", async () => {
-    const kok = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "yt-extension");
-    const flow = fs.readFileSync(path.join(kok, "adapters", "flow.js"), "utf8");
-
-    for (const ad of ["sayfadaGorselUret", "sayfadaReferansYukle"]) {
-      const m = flow.match(new RegExp("function " + ad + "\\(([^)]*)\\)"));
-      dogru(m, ad + " tanımlı olmalı");
-      dogru(/\bbearer\b/.test(m[1]), ad + " bearer'ı ARGÜMAN olarak almalı (gövdesinde aramamalı): " + m[1]);
-    }
-
-    // Enjekte edilen hiçbir gövdede oturum ucuna gidilmemeli.
-    for (const ad of ["sayfadaGorselUret", "sayfadaReferansYukle", "sayfadaSayfaSondasi"]) {
-      const govde = flow.match(new RegExp("function " + ad + "\\([^)]*\\) \\{[\\s\\S]*?\\n\\}"));
-      dogru(govde, ad + " gövdesi bulunmalı");
-      dogru(!/auth\/session/.test(govde[0]), ad + " içinde oturum ucu araması kalmış — jeton sayfaya geri sızdı");
-    }
-
-    // İÇERİK TİPİ ŞARTI: hem yeni ön yüzün kabuğu hem eski sitenin yumuşak 404'ü 200 + HTML
-    // döndürüyor. Yalnızca HTTP durumuna bakan sürüm bunları "uç çalışıyor" sanıp gerçek
-    // sebebi gizliyordu; şart kalkarsa aynı sessiz kırılma geri gelir.
-    const arka = flow.match(/async function oturumBearerAl\(\) \{[\s\S]*?\n\}/);
-    dogru(arka, "oturumBearerAl arka planda tanımlı olmalı");
-    dogru(/content-type/i.test(arka[0]) && /json/i.test(arka[0]),
-      "oturumBearerAl yanıtın JSON olmasını şart koşmalı (200 + HTML uç sanılmamalı)");
-  });
-
-  // Proje kimliği adresten çıkarılıyor ve adres biçimi değişen bir şey. Test üretim
-  // kaynağını okuyup çalıştırır; adres kuralı değişince ayar ekranı sessizce bozulmasın.
-  await test("proje kimliği eski ve yeni adres biçimlerinden çıkar", async () => {
-    const kok = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "yt-extension");
-    const metin = fs.readFileSync(path.join(kok, "dashboard", "dashboard.js"), "utf8");
-    const govde = metin.match(/function projeUuidCikar\(url\) \{[\s\S]*?\n\}/);
-    dogru(govde, "dashboard projeUuidCikar tanımlamalı");
-    const cikar = new Function("return (" + govde[0] + ")")();
-    const ID = "4ede3853-f5c9-4abf-b29a-23ece8fe67d6";
-    esit(cikar("https://flow.google.com/project/" + ID), ID, "Flow'un YENİ adresi tanınmalı");
-    esit(cikar("https://labs.google/fx/tools/flow/project/" + ID), ID, "eski adres de tanınmalı");
-    esit(cikar("https://claude.ai/project/" + ID), ID, "Claude adresi aynı çıkarıcıyı kullanıyor");
-    esit(cikar(ID), ID, "çıplak kimlik yapıştırıldığında da çalışmalı");
-    esit(cikar("https://flow.google.com/"), "", "kimliksiz adres boş dönmeli");
-    esit(cikar(""), "", "boş girdi boş dönmeli");
+    dogru(fs.readFileSync(path.join(kok, "adapters", "youtube.js"), "utf8").includes("consent\\.youtube\\.com"), "youtube.js çerez duvarını tanımalı");
   });
 
   await test("operatörün kendi şablonu da doldurulur", async () => {

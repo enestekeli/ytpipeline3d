@@ -22,8 +22,6 @@ export default async function calistir() {
   await test("motor dosyasında kanal kalıbı yazmaz", () => {
     const kod = fs.readFileSync("yt-extension/lib/baslik-kontrol.js", "utf8").replace(/^\s*\/\/.*$/gm, "");
     dogru(!/doctor|cardiolog|ologist|cure/i.test(kod), "kanal terimleri profilde durmalı");
-    const gk = fs.readFileSync("yt-extension/lib/gorsel-kontrol.js", "utf8").replace(/^\s*\/\/.*$/gm, "");
-    dogru(!/doctor|stethoscope|orange|realistic|hyper/i.test(gk), "görsel motorunda kanal terimi olmamalı");
   });
 
   grup("başlık kontrolü — Dr. Ernest Clyde profili (§7.3)");

@@ -8,7 +8,7 @@ import { test, grup, esit, dogru } from "./yardimci.js";
 import {
   SINIF, hataSinifla, sesMi, sesTaskiOlduMu, hataMetni,
   tekrarKarari, kotaKarari, opTamamlandiMi
-, beklemeKalani } from "../yt-extension/lib/orkestra.js";
+} from "../yt-extension/lib/orkestra.js";
 
 const MAX_DENEME = 3, MAX_BUYUK = 6;
 
@@ -16,13 +16,12 @@ export default async function calistir() {
   grup("orkestra — hata sınıflandırması");
 
   await test("belirsiz sonuç kredi sınıfına düşer (otomatik tekrar YOK)", () => {
-    esit(hataSinifla("flow: FLOW_BELIRSIZ: üretim isteği sırasında sekme kayboldu"), SINIF.BELIRSIZ);
     esit(hataSinifla("SES_BELIRSIZ: cevap alınamadı"), SINIF.BELIRSIZ);
   });
 
-  await test("Flow güvenlik engeli otomatik tekrarı durdurur", () => {
-    esit(hataSinifla("flow: FLOW_ENGEL: reCAPTCHA kapalı"), SINIF.ENGEL);
-    esit(hataMetni("flow: FLOW_ENGEL: reCAPTCHA kapalı"), "reCAPTCHA kapalı");
+  await test("kod üretici engeli otomatik tekrarı durdurur", () => {
+    esit(hataSinifla("URETICI_ENGEL: sahne planı derlenmedi"), SINIF.ENGEL);
+    esit(hataMetni("URETICI_ENGEL: sahne planı derlenmedi"), "sahne planı derlenmedi");
   });
 
   await test("kullanılamaz ses görevi durdurma sınıfına düşer", () => {
@@ -31,7 +30,7 @@ export default async function calistir() {
     // Canlı vaka: modelin düz metin cevabı "Bu oturumda…" diye başladı ve iş oturum beklemeye düştü.
     esit(hataSinifla("evidenceAcquisition: model JSON yerine düz metin döndürdü — «Bu oturumda web araması yapamıyorum»"), SINIF.GENEL);
     esit(hataSinifla("evidenceAcquisition: JSON ayrıştırılamadı — «Unexpected token 'B', \"Bu oturumd\"... quota»"), SINIF.GENEL);
-    esit(hataSinifla("oturum: Flow girişi düşmüş"), SINIF.OTURUM, "gerçek oturum hatası aynı kalır");
+    esit(hataSinifla("oturum: Claude girişi düşmüş"), SINIF.OTURUM, "gerçek oturum hatası aynı kalır");
     esit(hataSinifla("SES_ALTYAZI_YOK: altyazı alınamadı"), SINIF.SES_DURDUR);
   });
 
@@ -55,14 +54,14 @@ export default async function calistir() {
   await test("SIRA: belirsizlik oturum/kota kelimelerinden ÖNCE gelir", () => {
     // Bir belirsizlik mesajında "rate limit" ya da "oturum" geçebilir. Yanlış sıralama,
     // kredi harcamış olabilecek bir isteği otomatik tekrara sokardı.
-    esit(hataSinifla("FLOW_BELIRSIZ: rate limit sırasında bağlantı koptu"), SINIF.BELIRSIZ);
+    esit(hataSinifla("SES_BELIRSIZ: rate limit sırasında bağlantı koptu"), SINIF.BELIRSIZ);
     esit(hataSinifla("SES_BELIRSIZ: oturum düşmüş olabilir"), SINIF.BELIRSIZ);
     esit(hataSinifla("SES_TASK_GECERSIZ: quota"), SINIF.SES_DURDUR);
   });
 
   await test("belirsizlikte hangi sağlayıcının kredisi riskte ayırt edilir", () => {
     dogru(sesMi("SES_BELIRSIZ: x"), "ses bayrağı");
-    dogru(!sesMi("FLOW_BELIRSIZ: x"), "flow belirsizliği ses sayılmamalı");
+    dogru(!sesMi("HTTP 500"), "sıradan hata ses belirsizliği sayılmamalı");
   });
 
   await test("ses durdurmada task izinin silinip silinmeyeceği ayırt edilir", () => {
@@ -75,7 +74,7 @@ export default async function calistir() {
 
   await test("hata metni operatöre işaretsiz gösterilir", () => {
     esit(hataMetni("Error: SES_TASK_GECERSIZ: ses görevi bulunamadı"), "ses görevi bulunamadı");
-    esit(hataMetni("flow: FLOW_BELIRSIZ: sekme kayboldu"), "sekme kayboldu");
+    esit(hataMetni("SES_BELIRSIZ: sekme kayboldu"), "sekme kayboldu");
     esit(hataMetni("SES_ZAMAN_ASIMI: tamamlanmadı"), "tamamlanmadı");
     esit(hataMetni("SES_ALTYAZI_YOK: altyazı alınamadı"), "altyazı alınamadı");
     esit(hataMetni("HTTP 500"), "HTTP 500", "işaretsiz mesaj olduğu gibi kalmalı");
@@ -137,75 +136,8 @@ export default async function calistir() {
     esit(opTamamlandiMi({ op: { adim: "SESLENDIRME" } }), false, "kanıt yoksa DURMALI");
   });
 
-  await test("FLOW_URETIM: üretilen URL'ler yazılmışsa sonuç kaydedilmiş demektir", () => {
-    esit(opTamamlandiMi({ op: { adim: "FLOW_URETIM" }, flow_bekleyen: { idx: 0, urller: ["u1"] } }), true);
-    esit(opTamamlandiMi({ op: { adim: "FLOW_URETIM" }, flow_bekleyen: { idx: 0, urller: [] } }), false, "boş URL listesi kanıt değildir");
-    esit(opTamamlandiMi({ op: { adim: "FLOW_URETIM" }, flow_bekleyen: null }), false);
-    esit(opTamamlandiMi({ op: { adim: "FLOW_URETIM" } }), false, "kanıt yoksa DURMALI");
-  });
-
-  await test("GORSEL_DEGISTIRME: bekleyen.url yazılmışsa sonuç kaydedilmiş demektir", () => {
-    // Faz 1 tamamlandı (URL alındı, persist edildi) ama Faz 2 (indirme) henüz bitmedi.
-    // Worker ölünce iz duruyor; kanıt: bekleyen.url VAR ve bekleyen.idx === gorsel_degistir_idx.
-    esit(opTamamlandiMi({ op: { adim: "GORSEL_DEGISTIRME" }, gorsel_degistir_idx: 3, gorsel_degistir_bekleyen: { idx: 3, url: "https://cdn.flow/abc" } }), true, "bekleyen.url var + idx eşleşir → tamamlandı");
-    esit(opTamamlandiMi({ op: { adim: "GORSEL_DEGISTIRME" }, gorsel_degistir_idx: 3, gorsel_degistir_bekleyen: { idx: 3, url: "" } }),  false, "boş URL kanıt değildir");
-    esit(opTamamlandiMi({ op: { adim: "GORSEL_DEGISTIRME" } }), false, "bekleyen yoksa DURMALI");
-    esit(opTamamlandiMi({ op: { adim: "GORSEL_DEGISTIRME" }, gorsel_degistir_bekleyen: null }), false, "null bekleyen kanıt değildir");
-  });
-
-  await test("GORSEL_DEGISTIRME: grup kaydı {idxler, urller} — ilk kare sıradaki kareyse kanıt", () => {
-    esit(opTamamlandiMi({ op: { adim: "GORSEL_DEGISTIRME" }, gorsel_degistir_idx: 4, gorsel_degistir_bekleyen: { idxler: [4, 7, 9], urller: ["a", "b", "c"] } }), true);
-    esit(opTamamlandiMi({ op: { adim: "GORSEL_DEGISTIRME" }, gorsel_degistir_idx: 4, gorsel_degistir_bekleyen: { idxler: [4, 7], urller: [] } }), false, "boş liste kanıt değil");
-    esit(opTamamlandiMi({ op: { adim: "GORSEL_DEGISTIRME" }, gorsel_degistir_idx: 10, gorsel_degistir_bekleyen: { idxler: [4, 7], urller: ["a", "b"] } }), false, "başka grubun kaydı");
-  });
-
-  await test("GORSEL_DEGISTIRME: eski video_urller[idx] kanıt sayılmaz", () => {
-    // Görsel değiştirme başlamadan önce o indekste eski URL zaten vardı.
-    // Faz 1 hiç çalışmadan worker ölürse, eski URL yanlış pozitif olmamalı.
-    esit(opTamamlandiMi({ op: { adim: "GORSEL_DEGISTIRME" }, video_urller: ["old_url_0", "old_url_1"] }), false, "eski video_urller kanıt değil, sadece bekleyen geçerli");
-  });
-
-  await test("GORSEL_DEGISTIRME: bekleyen idx ≠ istenen idx → kanıtsız (farklı replacement)", () => {
-    // idx=8 replace isteniyor; ama pending idx=3 (önceki terk edilmiş replacement).
-    // Yanlış blob idx=8'e yazılmamalı; kanıtsız → worker dur sinyali.
-    esit(opTamamlandiMi({
-      op: { adim: "GORSEL_DEGISTIRME" },
-      gorsel_degistir_idx: 8,
-      gorsel_degistir_bekleyen: { idx: 3, url: "https://cdn.flow/old" }
-    }), false, "bekleyen.idx !== gorsel_degistir_idx → kanıtsız");
-    esit(opTamamlandiMi({
-      op: { adim: "GORSEL_DEGISTIRME" },
-      gorsel_degistir_idx: 3,
-      gorsel_degistir_bekleyen: { idx: 3, url: "https://cdn.flow/abc" }
-    }), true, "idx eşleşirse kanıtlı");
-  });
-
   await test("tanınmayan adım kanıtsız sayılır (fail-closed)", () => {
     // Yeni bir kredi harcayan adım eklenip buraya kaydı unutulursa, güvenli taraf DURMAKTIR.
     esit(opTamamlandiMi({ op: { adim: "YENI_ADIM" }, ses_task_id: "t1" }), false);
-  });
-
-  grup("orkestra — sağlayıcı oran limiti (istekten isteğe)");
-
-  await test("ilk istekte bekleme yok", () => {
-    esit(beklemeKalani(0, 10000, 1_000_000), 0, "hiç istek atılmamışken beklenmez");
-    esit(beklemeKalani(null, 10000, 1_000_000), 0);
-  });
-
-  await test("aradaki iş süresi beklemeden SAYILIR", () => {
-    // Asıl kazanç bu: indirme 7 sn sürdüyse geriye 3 sn kalır, tekrar 10 sn beklenmez.
-    esit(beklemeKalani(1_000_000, 10000, 1_007_000), 3000, "geçen süre düşülmeli");
-    esit(beklemeKalani(1_000_000, 10000, 1_010_000), 0, "pencere dolduysa bekleme kalmaz");
-    esit(beklemeKalani(1_000_000, 10000, 1_060_000), 0, "üretim uzun sürdüyse hiç beklenmez");
-  });
-
-  await test("pencere dolmadıysa kalan süre kadar beklenir", () => {
-    esit(beklemeKalani(1_000_000, 10000, 1_000_000), 10000, "hemen ardından tam pencere");
-    esit(beklemeKalani(1_000_000, 10000, 1_002_500), 7500);
-  });
-
-  await test("saat geri giderse bekletmez (kilitlenme yok)", () => {
-    // Sistem saati geri alınırsa negatif geçen süre sonsuz beklemeye dönüşmemeli.
-    esit(beklemeKalani(2_000_000, 10000, 1_000_000), 0);
   });
 }

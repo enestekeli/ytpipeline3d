@@ -29,7 +29,7 @@ export async function kosulBekle(ad, kosul, azamiMs = 4000) {
 }
 
 // --- Sahte IndexedDB ---------------------------------------------------------
-// gorseldb.js'in kullandığı yüzey kadarı: open/createObjectStore/createIndex, transaction,
+// ses-db.js'in (ve eski gorseldb.js'in) kullandığı yüzey kadarı: get, open/createObjectStore/createIndex, transaction,
 // put, index("jobId").getAll(IDBKeyRange.only(...)), openCursor + cursor.delete/continue.
 function sahteIndexedDBKur() {
   const kayitlar = new Map(); // id → kayıt
@@ -68,6 +68,13 @@ function sahteIndexedDBKur() {
     };
     return {
       put(kayit) { kayitlar.set(kayit.id, kayit); },
+      // ses-db.js: tek kaydı anahtarla okur.
+      get(id) {
+        const req = { result: undefined, onsuccess: null, onerror: null };
+        tx.bekleyen++;
+        sonra(() => { req.result = kayitlar.get(id); if (req.onsuccess) req.onsuccess(); tx.bitir(); });
+        return req;
+      },
       index() { return indeks; }
     };
   }

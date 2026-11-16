@@ -2,7 +2,6 @@
 import * as workflow from "../yt-extension/lib/workflow.js";
 import * as workflowEngine from "../yt-extension/lib/workflow-engine.js";
 import * as packageStep from "../yt-extension/steps/package-step.js";
-import * as mediaStep from "../yt-extension/steps/media-step.js";
 import * as qualityStep from "../yt-extension/steps/quality-step.js";
 import * as researchStep from "../yt-extension/steps/research-step.js";
 import * as narrativeStep from "../yt-extension/steps/narrative-step.js";
@@ -63,11 +62,11 @@ async function sentetikWorkflowDongusu(job, runtime, limit = 20) {
     ziyaret.push(job.durum);
     if (["TAMAM", "HATA", "IPTAL"].includes(job.durum)) return ziyaret;
 
-    if (job.durum === "ONAY_BEKLIYOR_VIDEO") {
-      // Bu harness workflow engine döngüsünü test eder; ağır FFmpeg/CapCut render ayrı E2E'de.
-      // Render entry state'e gelindiyse sentetik olarak doğrulanmış çıktı kabul edilir.
+    if (job.durum === "SAHNE_PLANI_YAZILIYOR") {
+      // Bu harness workflow engine döngüsünü test eder; sahne planı + kod render + video tarama
+      // (üretici paketi, helper) ayrı testlerde. Render hattının girişine gelindiyse sentetik
+      // olarak doğrulanmış çıktı kabul edilir.
       job.final_video = "sentetik.mp4";
-      job.render_asama = "tamam";
       job.durum = "TAMAM";
       continue;
     }
@@ -106,17 +105,14 @@ export default async function calistir() {
   await test("test-minimal akışı başarıyla doğrulanır", () => {
     const minimal = {
       id: "minimal",
-      adimlar: ["topic", "script", "render"],
+      adimlar: ["topic", "script", "sceneplan", "coderender", "videoqc"],
     };
     const hatalar = workflow.dogrula(minimal);
     esit(hatalar.length, 0, "Minimal akış hata vermemeli");
     esit(workflow.gecerliMi(minimal), true, "Minimal akış geçerli sayılmalı");
     
     const cozulmus = workflow.adimlar(minimal);
-    esit(cozulmus.length, 3, "Üç adım çözülmeli");
-    esit(cozulmus[0].id, "topic");
-    esit(cozulmus[1].id, "script");
-    esit(cozulmus[2].id, "render");
+    esit(cozulmus.map((a) => a.id).join(","), "topic,script,sceneplan,coderender,videoqc", "beş adım sırasıyla çözülmeli");
   });
 
   await test("test-full akışı başarıyla doğrulanır (VARSAYILAN_URETIM)", () => {
@@ -124,11 +120,11 @@ export default async function calistir() {
     esit(hatalar.length, 0, "Varsayılan üretim akışı hata vermemeli");
     
     const cozulmus = workflow.adimlar(workflow.VARSAYILAN_URETIM);
-    esit(cozulmus.length, 9, "Varsayılan akışta 9 adım olmalı");
+    esit(cozulmus.length, 10, "Varsayılan akışta 10 adım olmalı");
     
-    // Doğru adımları içeriyor mu?
+    // Doğru adımları içeriyor mu? (kodla animasyon hattı: sceneplan → coderender → videoqc)
     const isimler = cozulmus.map(a => a.id);
-    const beklenen = ["topic", "script", "quality", "package", "visual", "media", "audio", "description", "render"];
+    const beklenen = ["topic", "research", "script", "quality", "package", "audio", "description", "sceneplan", "coderender", "videoqc"];
     esit(isimler.join(","), beklenen.join(","), "Adım sırası korunmalı");
   });
 
@@ -155,7 +151,7 @@ export default async function calistir() {
   await test("workflow sırası varsayılan üretim sırasını tersine çeviremez", () => {
     const hatali = {
       id: "ters-sira",
-      adimlar: ["topic", "quality", "script", "render"],
+      adimlar: ["topic", "quality", "script", "coderender"],
     };
     const hatalar = workflow.dogrula(hatali);
     dogru(hatalar.some((h) => h.includes("workflow adım sırası ters")), "Ters sıra hata vermeli");
@@ -166,7 +162,7 @@ export default async function calistir() {
     for (const adimlar of [
       ["topic", "research", "script"],
       ["topic", "research", "narrative", "script"],
-      ["topic", "script", "render"],
+      ["topic", "script", "sceneplan", "coderender", "videoqc"],
     ]) {
       const hatalar = workflow.dogrula({ id: "opsiyonel", adimlar });
       esit(hatalar.length, 0, adimlar.join(" → "));
@@ -175,25 +171,13 @@ export default async function calistir() {
     dogru(ters.some((h) => h.includes("workflow adım sırası ters")), "topic → script → research geçersiz olmalı");
   });
 
-  // 2026-09-15: araştırma + anlatı adımları kanal kararıyla kapatıldı (kanıt edinimi ve araştırma
-  // JSON'u tekrar döngüsüne girip Claude kotasını tüketiyordu; canlı arama da ayarlar.json'da kapalı).
-  // Kaynak toplama PubMed tabanlı yeniden yazılınca açılacak — o zaman bu test de geri döner.
-  await test("Dr Ernest kanal workflow'u geçerli; araştırma ve anlatı şimdilik kapalı", async () => {
-    const fs = await import("node:fs");
-    const ham = fs.readFileSync("test/fixtures/ornek-kanal/workflow.json", "utf8");
-    const tanim = JSON.parse(ham);
-    esit(workflow.dogrula(tanim).length, 0, "Dr Ernest workflow geçerli olmalı");
-    dogru(!tanim.adimlar.includes("research") && !tanim.adimlar.includes("narrative"), "research/narrative kapalı (kanal kararı)");
-    dogru(tanim.adimlar.includes("script") && tanim.adimlar.includes("quality"), "senaryo ve kalite adımları açık kalmalı");
-  });
-
   grup("workflow engine — V1");
 
   await test("iş pinli channelSnapshot.workflow ile çözülür", () => {
     const job = {
       durum: "SENARYO_YAZILIYOR",
       channelSnapshot: {
-        workflow: { id: "pinned-minimal", adimlar: ["topic", "script", "render"] },
+        workflow: { id: "pinned-minimal", adimlar: ["topic", "script", "sceneplan", "coderender", "videoqc"] },
       },
     };
     const canliKanal = { workflow: workflow.VARSAYILAN_URETIM };
@@ -250,7 +234,7 @@ export default async function calistir() {
     // ARASTIRMA_YAPILIYOR dönmeli.
     const drErnestWorkflow = {
       id: "dr-ernest-content-intelligence",
-      adimlar: ["topic", "research", "narrative", "script", "quality", "package", "visual", "media", "audio", "description", "render"]
+      adimlar: ["topic", "research", "narrative", "script", "quality", "package", "audio", "description", "sceneplan", "coderender", "videoqc"]
     };
     const job = {
       id: "regression-konu-onay",
@@ -265,8 +249,8 @@ export default async function calistir() {
     );
   });
 
-  await test("ONAY_BEKLIYOR_KONU sonrası varsayılan workflow SENARYO_YAZILIYOR'a gider (default kırılmaz)", () => {
-    // Varsayılan üretim workflow'u (topic→script) değişmemeli.
+  await test("ONAY_BEKLIYOR_KONU sonrası varsayılan workflow önce ARASTIRMA_YAPILIYOR'a gider", () => {
+    // Varsayılan üretim workflow'u topic → research → script: konu onayından sonra research atlanmamalı.
     const job = {
       id: "regression-default",
       durum: "ONAY_BEKLIYOR_KONU",
@@ -275,15 +259,15 @@ export default async function calistir() {
     };
     esit(
       workflowEngine.sonrakiDurum(job, "SENARYO_YAZILIYOR"),
-      "SENARYO_YAZILIYOR",
-      "varsayılan workflow'da topic onayı doğrudan script'e geçmeli"
+      "ARASTIRMA_YAPILIYOR",
+      "varsayılan workflow'da topic onayı research'e geçmeli"
     );
   });
 
   await test("Dr Ernest workflow'unda ONAY_BEKLIYOR_KONU sonrası sıra: ARASTIRMA → ANLATI → SENARYO", () => {
     const drErnestWorkflow = {
       id: "dr-ernest-content-intelligence",
-      adimlar: ["topic", "research", "narrative", "script", "quality", "package", "visual", "media", "audio", "description", "render"]
+      adimlar: ["topic", "research", "narrative", "script", "quality", "package", "audio", "description", "sceneplan", "coderender", "videoqc"]
     };
     // ARASTIRMA_YAPILIYOR sonrası → ANLATI_HAZIRLANIYOR
     const jobResearch = {
@@ -358,7 +342,7 @@ export default async function calistir() {
     const job = {
       durum: "GEMINI_KONTROL",
       channelSnapshot: {
-        workflow: { id: "minimal", adimlar: ["topic", "script", "render"] },
+        workflow: { id: "minimal", adimlar: ["topic", "script", "sceneplan", "coderender", "videoqc"] },
       },
     };
     esit(workflowEngine.durumAdimi(job), null, "quality adımı minimal workflow dışında kalmalı");
@@ -369,11 +353,11 @@ export default async function calistir() {
     const job = {
       durum: "SENARYO_YAZILIYOR",
       channelSnapshot: {
-        workflow: { id: "minimal", adimlar: ["topic", "script", "render"] },
+        workflow: { id: "minimal", adimlar: ["topic", "script", "sceneplan", "coderender", "videoqc"] },
       },
     };
-    esit(workflowEngine.sonrakiDurum(job, "GEMINI_KONTROL"), "ONAY_BEKLIYOR_VIDEO",
-      "script sonrası quality/package/visual/media/audio/description yoksa render onayına gidilmeli");
+    esit(workflowEngine.sonrakiDurum(job, "GEMINI_KONTROL"), "SAHNE_PLANI_YAZILIYOR",
+      "script sonrası quality/package/audio/description yoksa sahne planına gidilmeli");
   });
 
   await test("workflow içindeki hedef aynen korunur", () => {
@@ -391,24 +375,12 @@ export default async function calistir() {
     const job = {
       durum: "GEMINI_ONAY_BEKLIYOR",
       channelSnapshot: {
-        workflow: { id: "quality-audio", adimlar: ["topic", "script", "quality", "audio", "render"] },
+        workflow: { id: "quality-audio", adimlar: ["topic", "script", "quality", "audio", "sceneplan", "coderender", "videoqc"] },
       },
     };
     esit(legacyState.durumSahibi("GEMINI_ONAY_BEKLIYOR"), "quality", "kalite onayı quality adımına ait olmalı");
     esit(workflowEngine.sonrakiDurum(job, "BASLIK_VE_PAKET"), "SESLENDIRME",
-      "quality onayından sonra package/visual/media yoksa topic'e değil audio'ya geçmeli");
-  });
-
-  await test("prompt onayı visual sahibinden devam eder", () => {
-    const job = {
-      durum: "ONAY_BEKLIYOR_PROMPT",
-      channelSnapshot: {
-        workflow: { id: "visual-audio", adimlar: ["topic", "script", "visual", "audio", "render"] },
-      },
-    };
-    esit(legacyState.durumSahibi("ONAY_BEKLIYOR_PROMPT"), "visual", "prompt onayı visual adımına ait olmalı");
-    esit(workflowEngine.sonrakiDurum(job, "MEDYA_PLAN"), "SESLENDIRME",
-      "visual onayından sonra media yoksa audio'ya geçmeli");
+      "quality onayından sonra package yoksa topic'e değil audio'ya geçmeli");
   });
 
   await test("workflow sonuna gelindiyse eski hedefe düşmek yerine TAMAM olur", () => {
@@ -433,7 +405,7 @@ export default async function calistir() {
       "quality onayı workflow'un son adımıysa package hedefi yerine terminale geçmeli");
   });
 
-  await test("ScriptStep minimal workflow'da render onayına executable akar", async () => {
+  await test("ScriptStep minimal workflow'da sahne planına executable akar", async () => {
     chromeStubKur();
     const metin = Array.from({ length: 900 }, (_, i) => `kelime${i}`).join(" ");
     const job = {
@@ -441,7 +413,7 @@ export default async function calistir() {
       durum: "SENARYO_YAZILIYOR",
       konu: "minimal test",
       channelSnapshot: {
-        workflow: { id: "minimal", adimlar: ["topic", "script", "render"] },
+        workflow: { id: "minimal", adimlar: ["topic", "script", "sceneplan", "coderender", "videoqc"] },
         format: { kelimeMin: 100, dil: "Türkçe" },
       },
     };
@@ -449,7 +421,7 @@ export default async function calistir() {
       adimiCalistir: async () => ({ sonuc: { metin, oturum: null }, saglayici: "gemini" }),
       sonrakiDurum: workflowEngine.sonrakiDurum,
     });
-    esit(job.durum, "ONAY_BEKLIYOR_VIDEO", "script sonrası workflow quality/package/visual/media/audio/description adımlarını atlayıp render onayına gitmeli");
+    esit(job.durum, "SAHNE_PLANI_YAZILIYOR", "script sonrası workflow quality/package/audio/description adımlarını atlayıp sahne planına gitmeli");
     dogru(job.senaryo === metin, "script step gerçek senaryo çıktısını yazmalı");
   });
 
@@ -472,7 +444,7 @@ export default async function calistir() {
     esit(job.durum, "TAMAM", "script workflow'un son adımıysa eski quality hedefine düşmeden terminal olmalı");
   });
 
-  await test("sentetik minimal workflow engine loop ile topic → script → render → TAMAM akar", async () => {
+  await test("sentetik minimal workflow engine loop ile topic → script → sahne planı → TAMAM akar", async () => {
     chromeStubKur();
     const metin = Array.from({ length: 900 }, (_, i) => `kelime${i}`).join(" ");
     const job = {
@@ -480,7 +452,7 @@ export default async function calistir() {
       durum: "SIRADA",
       test_modu: true,
       channelSnapshot: {
-        workflow: { id: "minimal", adimlar: ["topic", "script", "render"] },
+        workflow: { id: "minimal", adimlar: ["topic", "script", "sceneplan", "coderender", "videoqc"] },
         format: { kelimeMin: 100, dil: "Türkçe" },
       },
     };
@@ -489,7 +461,7 @@ export default async function calistir() {
     esit(job.senaryo, metin, "script çıktısı lifecycle boyunca job'da kalmalı");
     dogru(ziyaret.includes("KONU_BULMA"), "topic handler registry üzerinden çalışmalı");
     dogru(ziyaret.includes("SENARYO_YAZILIYOR"), "script handler registry üzerinden çalışmalı");
-    dogru(ziyaret.includes("ONAY_BEKLIYOR_VIDEO"), "render entry state'e giriş yapılmalı");
+    dogru(ziyaret.includes("SAHNE_PLANI_YAZILIYOR"), "render hattının giriş durumuna girilmeli");
   });
 
 
@@ -554,7 +526,7 @@ export default async function calistir() {
     };
     const ziyaret = await sentetikWorkflowDongusu(job, sentetikRuntime(metin));
     esit(job.durum, "TAMAM", "script-only workflow terminale ulaşmalı");
-    dogru(!ziyaret.includes("ONAY_BEKLIYOR_VIDEO"), "workflow'da render yoksa video onay kapısına gidilmemeli");
+    dogru(!ziyaret.includes("SAHNE_PLANI_YAZILIYOR") && !ziyaret.includes("KOD_RENDER"), "workflow'da render yoksa render hattına gidilmemeli");
   });
 
   await test("PackageStep sınır geçişi workflow engine üzerinden atlar", async () => {
@@ -568,27 +540,12 @@ export default async function calistir() {
         { baslikDe: "C", baslikEn: "C", kapaklar: [] },
       ],
       channelSnapshot: {
-        workflow: { id: "package-audio", adimlar: ["topic", "script", "package", "audio", "render"] },
+        workflow: { id: "package-render", adimlar: ["topic", "script", "package", "sceneplan", "coderender", "videoqc"] },
       },
       artifacts: { senaryo: { rev: 1 }, gemini: { rev: 0 } },
     };
     await packageStep.onayla(job, { sonrakiDurum: workflowEngine.sonrakiDurum });
-    esit(job.durum, "SESLENDIRME", "package sonrası visual/media yoksa audio entry state'ine geçmeli");
-  });
-
-  await test("MediaStep onay sınırı workflow engine üzerinden atlar", async () => {
-    const job = {
-      id: "w-media",
-      durum: "ONAY_BEKLIYOR_GORSEL",
-      channelSnapshot: {
-        workflow: { id: "media-render", adimlar: ["media", "render"] },
-      },
-    };
-    await mediaStep.gorselleriOnayla(job, {
-      onayKapisi: async () => true,
-      sonrakiDurum: workflowEngine.sonrakiDurum,
-    });
-    esit(job.durum, "ONAY_BEKLIYOR_VIDEO", "media sonrası audio/description yoksa render onayına geçmeli");
+    esit(job.durum, "SAHNE_PLANI_YAZILIYOR", "package sonrası audio/description yoksa sahne planı giriş durumuna geçmeli");
   });
 
   await test("ResearchStep malformed provider çıktısında boş artifact yazmaz", async () => {
@@ -627,78 +584,4 @@ export default async function calistir() {
     });
     esit(job.durum, "GEMINI_ONAY_BEKLIYOR", "quality step calisip onay kapisina gecmeli");
   });
-
-  // --- Artifact Reconcile Regresyon Testleri ---
-
-  grup("reconcileGorseller - metadata drift kurtarma");
-
-  {
-    const { hash, renderGirdileriGuncelMi, gorselUretildi } = await import("../yt-extension/lib/artifact.js");
-
-    await test("Metadata drift: tum blob'lar mevcut -> reconcile sonrasi freshness guard gecer", async () => {
-      const promptlar = ["prompt A", "prompt B", "prompt C"];
-      const job = {
-        id: "reconcile-test-1",
-        gorsel_promptlar: promptlar,
-        gorsel_haric: [],
-        image_generation: null,
-        artifacts: {
-          images: {
-            "0": { stale: true,  source: { promptHash: "eskiHash" }, uretildiAt: 1000 },
-            "1": { stale: false, source: { promptHash: hash(promptlar[1]) }, uretildiAt: 1001 },
-            "2": { stale: true,  source: { promptHash: "baskaBozukHash" }, uretildiAt: 1002 },
-          },
-        },
-      };
-      for (let i = 0; i < promptlar.length; i++) gorselUretildi(job, i, hash(promptlar[i]));
-      const { guncel, neden } = renderGirdileriGuncelMi(job);
-      dogru(guncel, `reconcile sonrasi freshness guard gecmeli (neden: ${neden})`);
-      esit(job.artifacts.images["0"].stale, false, "index 0 stale olmamali");
-      esit(job.artifacts.images["2"].stale, false, "index 2 stale olmamali");
-    });
-
-    await test("Metadata drift: gorsel_haric olanlar atlanir -> guard gecer", async () => {
-      const promptlar = ["p0", "p1", "p2", "p3"];
-      const job = {
-        id: "reconcile-test-2",
-        gorsel_promptlar: promptlar,
-        gorsel_haric: [1],
-        image_generation: null,
-        artifacts: {
-          images: {
-            "0": { stale: true, source: { promptHash: "eski" }, uretildiAt: 100 },
-            "1": { stale: true, source: { promptHash: "eski" }, uretildiAt: 100 },
-            "2": { stale: true, source: { promptHash: "eski" }, uretildiAt: 100 },
-            "3": { stale: true, source: { promptHash: "eski" }, uretildiAt: 100 },
-          },
-        },
-      };
-      const haric = new Set([1]);
-      for (let i = 0; i < promptlar.length; i++) {
-        if (!haric.has(i)) gorselUretildi(job, i, hash(promptlar[i]));
-      }
-      const { guncel } = renderGirdileriGuncelMi(job);
-      dogru(guncel, "haric indeks atlandiginda guard gecmeli");
-      esit(job.artifacts.images["1"].stale, true, "haric index (1) stale kalmali");
-      esit(job.artifacts.images["0"].stale, false, "index 0 onarilmis olmali");
-    });
-
-    await test("Metadata drift: eksik blob varsa guard gecmemeli", async () => {
-      const promptlar = ["pA", "pB"];
-      const job = {
-        id: "reconcile-test-3",
-        gorsel_promptlar: promptlar,
-        gorsel_haric: [],
-        image_generation: null,
-        artifacts: {
-          images: {
-            "0": { stale: true, source: { promptHash: "eski" }, uretildiAt: 100 },
-          },
-        },
-      };
-      gorselUretildi(job, 0, hash(promptlar[0]));
-      const { guncel, neden } = renderGirdileriGuncelMi(job);
-      dogru(!guncel, `blob eksik oldugunda guard gecmemeli (neden: ${neden})`);
-    });
-  }
 }

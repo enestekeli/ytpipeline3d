@@ -1,14 +1,14 @@
 {
-  "id": "dr-ernest-content-intelligence",
+  "id": "ornek-kanal-kod",
   "adimlar": [
     "topic",
     "script",
     "quality",
     "package",
-    "visual",
-    "media",
     "audio",
     "description",
-    "render"
+    "sceneplan",
+    "coderender",
+    "videoqc"
   ]
 }

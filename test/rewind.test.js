@@ -311,7 +311,12 @@ export default async function calistir() {
     dogru(!altyaziyaDonulebilir({ durum: "ONAY_BEKLIYOR_BASLIK" }), "altyazısız iş montaja atlamamalı");
     dogru(!altyaziyaDonulebilir({ durum: "SENARYO_YAZILIYOR", altyazi_srt: "1\n..." }), "eski turdan kalan altyazı yetmez");
     dogru(altyaziyaDonulebilir({ durum: "TAMAM", altyazi_srt: "1\n..." }));
-    dogru(altyaziyaDonulebilir({ durum: "HATA", hata_durum: "FFMPEG_MONTAJ", altyazi_srt: "1\n..." }));
+    for (const durum of ["ACIKLAMA_YAZILIYOR", "SAHNE_PLANI_YAZILIYOR", "KOD_RENDER", "ONAY_BEKLIYOR_TARAMA"]) {
+      dogru(altyaziyaDonulebilir({ durum, altyazi_srt: "1\n..." }), durum + " ses sonrası sayılmalı");
+    }
+    dogru(altyaziyaDonulebilir({ durum: "HATA", hata_durum: "KOD_RENDER", altyazi_srt: "1\n..." }));
+    dogru(altyaziyaDonulebilir({ durum: "HATA", hata_durum: "SESLENDIRME", altyazi_srt: "1\n..." }));
     dogru(!altyaziyaDonulebilir({ durum: "HATA", hata_durum: "KONU_BULMA", altyazi_srt: "1\n..." }));
+    dogru(!altyaziyaDonulebilir({ durum: "SESLENDIRME", altyazi_srt: "1\n..." }), "ses sürerken açık değil");
   });
 }
