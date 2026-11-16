@@ -17,7 +17,7 @@ import {BaslikKarti, IsaretliEv, KesitSahne, MalzemeBloklari, NoktaHarita, Sokak
 import {AbKiyas, Akis, Belge, GrafikLevha, IcMekan, OranCubugu, Sayac, ZamanRayi} from './sahneler-c';
 import {TemelKesit} from './sahneler-d';
 import {SifonDetay, TesisatKesit} from './sahneler-e';
-import {BanyoElektrik, KacakDetay} from './sahneler-g';
+import {BanyoElektrik, DugmeDetay, KacakDetay} from './sahneler-g';
 import {DeneyDuzengi, PatlatilmisDuvar, RontgenDetay, TehlikeRotasi} from './sahneler-f';
 import {AsBuilt, AntetSeridi, Kase, KapakPaftasi, PaftaKarti, type PaftaBilgi, PaftaListesi, RevizyonNotu} from './pafta';
 import {AltyaziPayi, BolumEtiketi, type Anahtar, GorselDil, type GorselDilAyar, Kimlik, type KimlikTip, METIN, PAFTA, RenderKalitesi, type RenderKalite, SERIF, SahneSure, ara, yumusat} from './temel';
@@ -60,6 +60,7 @@ export const SAHNE_TIPLERI: Record<string, HerhangiSahne> = {
 	// banyo elektriği: çekme ip / duvar düğmesi, küvet bölgeleri, kaçak akım detayı (sahneler-g.tsx)
 	banyoElektrik: BanyoElektrik,
 	kacakDetay: KacakDetay,
+	dugmeDetay: DugmeDetay,
 	revizyonNotu: RevizyonNotu,
 	rontgenDetay: RontgenDetay,
 	patlatilmisDuvar: PatlatilmisDuvar,

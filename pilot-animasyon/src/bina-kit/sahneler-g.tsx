@@ -17,6 +17,7 @@ import React, {useMemo} from 'react';
 import {AbsoluteFill} from 'remotion';
 import * as THREE from 'three';
 import {CizimIlerleme} from '../noki/parcalar';
+import {Delta} from './pafta';
 import type {SahneBilesen} from './sahneler-a';
 import {type DisEtiketGirdi, ETIKET_BOY, KenarEtiketleri} from './sahneler-d';
 import {Lavabo, kutuA} from './sahneler-e';
@@ -39,7 +40,7 @@ const LAMBA: V3 = [0, RH - 0.045, -1.3];
 const IP_X = XI0 + 0.32; // çekme ip kapının iç tarafında, tavandan
 const IP_Z = -0.65;
 const IP_UC = 1.05; // ip ucunun (ağırlık) yerden yüksekliği
-const DUGME: V3 = [XI0 + 0.008, 1.2, -1.35]; // ABD duvar düğmesi (sol duvar iç yüzü, kapının arkasında)
+const DUGME: V3 = [XI0 + 0.008, 1.2, -1.5]; // ABD duvar düğmesi (sol duvar iç yüzü, kapının arkasında)
 const PRIZ: V3 = [-0.5, 1.05, ZI + 0.008]; // GFCI (arka duvar, lavabonun sağı)
 const TIRAS: V3 = [-0.5, 1.45, ZI + 0.008];
 const LAVABO_X = -0.95;
@@ -54,29 +55,35 @@ const DOSEME = '#d9d7d2';
 const PLASTIK = '#f4f2ec';
 
 export type BanyoUlke = 'us' | 'uk';
-export type BanyoOda = {ulke: BanyoUlke; tiras?: boolean; baslik?: string; t?: number};
-export type BanyoCapa = 'dugme' | 'ip' | 'ip-ucu' | 'tavan-dugme' | 'lamba' | 'priz' | 'kuvet' | 'kapi' | 'lavabo' | 'bolge0' | 'bolge1' | 'bolge2' | 'oda';
-export const BANYO_CAPALARI: BanyoCapa[] = ['dugme', 'ip', 'ip-ucu', 'tavan-dugme', 'lamba', 'priz', 'kuvet', 'kapi', 'lavabo', 'bolge0', 'bolge1', 'bolge2', 'oda'];
+export type BanyoOda = {ulke: BanyoUlke; tiras?: boolean; baslik?: string; t?: number; bugu?: boolean};
+export type BanyoCapa = 'dugme' | 'ip' | 'ip-ucu' | 'tavan-dugme' | 'lamba' | 'priz' | 'kuvet' | 'kapi' | 'lavabo' | 'bolge0' | 'bolge1' | 'bolge2' | 'oda' | 'erisim' | 'kuvet-alani' | 'kuvet-ici' | 'ayna';
+export const BANYO_CAPALARI: BanyoCapa[] = ['dugme', 'ip', 'ip-ucu', 'tavan-dugme', 'lamba', 'priz', 'kuvet', 'kapi', 'lavabo', 'bolge0', 'bolge1', 'bolge2', 'oda', 'erisim', 'kuvet-alani', 'kuvet-ici', 'ayna'];
 export type BanyoElektrikP = {
 	odalar: BanyoOda[];
 	/** Işığı yakma: İngiltere'de ip çekilir, ABD'de düğme döner (t = lambanın yandığı an). Yoksa lamba hep açık. */
 	isik?: {t: number; oda?: number}[];
-	/** Küvet bölgeleri (0/1/2). */
-	bolgeler?: {t: number; oda?: number; bitis?: number};
+	/** Küvet bölgeleri (0/1/2): sırayla (adim sn arayla) taramalı hacim olarak dolar. */
+	bolgeler?: {t: number; oda?: number; bitis?: number; adim?: number};
+	/** Islak kolun küvetten uzanabildiği alan: küvetin önünde kesikli yay. */
+	erisim?: {t: number; oda?: number; bitis?: number};
+	/** ABD kuralı: yalnız küvetin üstünü kaplayan kırmızı sınır (tub space). */
+	kuvetAlani?: {t: number; oda?: number; bitis?: number; kisa?: boolean};
+	/** Kat planı: tavan kalkar, kamera tepeden bakar (t → bitis). */
+	plan?: {t: number; oda?: number; bitis?: number};
 	/** Duvar/tavan içindeki kablo (kesikli): düğmeden lambaya. */
 	kablo?: {t: number; oda?: number};
-	etiketler?: {t: number; oda?: number; n: BanyoCapa; metin: string; bitis?: number}[];
+	etiketler?: {t: number; oda?: number; n: BanyoCapa; metin: string; bitis?: number; delta?: number}[];
 	yakin?: {t: number; oda?: number; n?: BanyoCapa | 'genel'; olcek?: number}[];
 };
 
 // ================================================================ 3B parçalar
-const OdaKabuk: React.FC = () => (
+const OdaKabuk: React.FC<{tavan?: number}> = ({tavan = 1}) => (
 	<group userData={{denetim: {montaj: true, sinif: 'yapi'}}}>
 		{/* döşeme + tavan */}
 		{kutuA([-RW / 2, RW / 2, -0.16, -0.004, ZA, 0], DOSEME)}
 		{/* kapının önündeki sahanlık döşemesi (kanat havada durmasın) */}
 		{kutuA([-RW / 2 - 1.05, -RW / 2 - 0.004, -0.16, -0.004, -1.35, 0], DOSEME)}
-		{kutuA([-RW / 2, RW / 2, RH + 0.004, RH + 0.13, ZA, 0], '#e6c38e', {cizgi: 0.5})}
+		{tavan > 0.02 ? kutuA([-RW / 2, RW / 2, RH + 0.004, RH + 0.13, ZA, 0], '#e6c38e', {cizgi: 0.5, opak: tavan < 0.98 ? tavan : undefined}) : null}
 		{/* arka duvar */}
 		{kutuA([XI0 + 0.004, XI1 - 0.004, 0, RH, ZA, ZI], ARKA_DUVAR, {cizgi: 0.4})}
 		{/* sağ duvar */}
@@ -162,10 +169,10 @@ const DuvarDugmesi: React.FC<{acik: number}> = ({acik}) => {
 	const [x, y, z] = DUGME;
 	return (
 		<group userData={{denetim: {montaj: true, sinif: 'elektrik'}}}>
-			{kutuA([x - 0.005, x + 0.008, y - 0.062, y + 0.062, z - 0.04, z + 0.04], PLASTIK, {cizgi: 0.4})}
-			<group position={[x + 0.011, y, z]} rotation={[0, 0, 0]}>
-				<mesh position={[0.008, 0.008 * (acik * 2 - 1), 0]} rotation={[0, 0, (acik * 2 - 1) * -0.35]}>
-					<boxGeometry args={[0.016, 0.028, 0.012]} />
+			{kutuA([x - 0.005, x + 0.01, y - 0.075, y + 0.075, z - 0.05, z + 0.05], PLASTIK, {cizgi: 0.6})}
+			<group position={[x + 0.013, y, z]} rotation={[0, 0, 0]}>
+				<mesh position={[0.009, 0.01 * (acik * 2 - 1), 0]} rotation={[0, 0, (acik * 2 - 1) * -0.35]}>
+					<boxGeometry args={[0.018, 0.036, 0.016]} />
 					<meshStandardMaterial color="#f9f8f4" roughness={0.5} />
 				</mesh>
 			</group>
@@ -206,25 +213,97 @@ const TirasPrizi: React.FC = () => {
 	);
 };
 
-/** Küvet bölgeleri: 0 içi, 1 üstü, 2 dışındaki 0,6 m şerit (ön + sol). Yarı saydam, çarpışma dışı. */
-const Bolgeler: React.FC<{u: number}> = ({u}) => {
-	const renk = [useKavramRengi('su', '#3f7fd0'), '#6fa3df', '#b3cdee'];
-	const {x0, x1, z0, z1, h} = KUVET;
-	const b = (a: [number, number, number, number, number, number], r: string, op: number, k: string) => (
-		<mesh key={k} position={[(a[0] + a[1]) / 2, (a[2] + a[3]) / 2, (a[4] + a[5]) / 2]} userData={{denetim: {disi: true}}}>
-			<boxGeometry args={[a[1] - a[0], a[3] - a[2], a[5] - a[4]]} />
-			<meshBasicMaterial color={r} transparent opacity={op * u} depthWrite={false} />
-		</mesh>
-	);
+/** Taramalı yarı saydam hacim (bölge / küvet alanı): çapraz çizgili doku + kenar çizgileri. Çarpışma dışı. */
+const taramaOnbellek = new Map<string, THREE.CanvasTexture>();
+const taramaDokusu = (renk: string, hafif = false) => {
+	const anahtar = renk + (hafif ? ':h' : '');
+	const v = taramaOnbellek.get(anahtar);
+	if (v) return v;
+	const c = document.createElement('canvas');
+	c.width = 128;
+	c.height = 128;
+	const g = c.getContext('2d')!;
+	g.fillStyle = renk;
+	g.globalAlpha = hafif ? 0.1 : 0.22;
+	g.fillRect(0, 0, 128, 128);
+	g.globalAlpha = hafif ? 0.6 : 0.85;
+	g.strokeStyle = renk;
+	g.lineWidth = hafif ? 4 : 7;
+	for (let k = -128; k <= 256; k += 32) {
+		g.beginPath();
+		g.moveTo(k, 128);
+		g.lineTo(k + 128, 0);
+		g.stroke();
+	}
+	const t = new THREE.CanvasTexture(c);
+	t.wrapS = THREE.RepeatWrapping;
+	t.wrapT = THREE.RepeatWrapping;
+	t.repeat.set(5, 5);
+	taramaOnbellek.set(anahtar, t);
+	return t;
+};
+const TaramaHacim: React.FC<{a: [number, number, number, number, number, number]; renk: string; u: number; hafif?: boolean}> = ({a, renk, u, hafif = false}) => {
+	const boy: [number, number, number] = [a[1] - a[0], a[3] - a[2], a[5] - a[4]];
+	const geo = useMemo(() => new THREE.BoxGeometry(...boy), [boy[0], boy[1], boy[2]]);
+	const kenar = useMemo(() => new THREE.EdgesGeometry(geo), [geo]);
 	if (u <= 0.001) return null;
 	return (
-		<group>
-			{b([x0 + 0.08, x1 - 0.08, 0.11, h - 0.01, z0 + 0.08, z1 - 0.08], renk[0], 0.42, 'b0')}
-			{b([x0, x1, h + 0.006, BOLGE_H, z0, z1], renk[1], 0.22, 'b1')}
-			{b([x0 - 0.6, x1, 0.006, BOLGE_H, z1 + 0.004, z1 + 0.6], renk[2], 0.2, 'b2o')}
-			{b([x0 - 0.6, x0 - 0.004, 0.006, BOLGE_H, z0, z1], renk[2], 0.2, 'b2s')}
+		<group position={[(a[0] + a[1]) / 2, (a[2] + a[3]) / 2, (a[4] + a[5]) / 2]} userData={{denetim: {disi: true}}}>
+			<mesh geometry={geo} userData={{denetim: {disi: true}}}>
+				<meshBasicMaterial map={taramaDokusu(renk, hafif)} transparent opacity={(hafif ? 0.75 : 0.9) * u} depthWrite={false} side={THREE.DoubleSide} />
+			</mesh>
+			<lineSegments geometry={kenar} userData={{denetim: {disi: true}}}>
+				<lineBasicMaterial color={renk} transparent opacity={u} />
+			</lineSegments>
 		</group>
 	);
+};
+
+/** Küvet bölgeleri: 0 içi, 1 üstü (2,25 m'ye kadar), 2 dışındaki 0,6 m şerit (ön + sol). Sırayla dolar. */
+const Bolgeler: React.FC<{u: [number, number, number]}> = ({u}) => {
+	const renk = [useKavramRengi('su', '#2f6fc4'), '#3f9bb0', '#8a6fc4'];
+	const {x0, x1, z0, z1, h} = KUVET;
+	return (
+		<group>
+			<TaramaHacim a={[x0 + 0.08, x1 - 0.08, 0.11, h - 0.01, z0 + 0.08, z1 - 0.08]} renk={renk[0]} u={u[0]} />
+			<TaramaHacim a={[x0, x1, h + 0.006, BOLGE_H, z0, z1]} renk={renk[1]} u={u[1]} />
+			<TaramaHacim a={[x0 - 0.6, x1, 0.006, BOLGE_H, z1 + 0.004, z1 + 0.6]} renk={renk[2]} u={u[2]} hafif />
+			<TaramaHacim a={[x0 - 0.6, x0 - 0.004, 0.006, BOLGE_H, z0, z1]} renk={renk[2]} u={u[2]} hafif />
+		</group>
+	);
+};
+
+/** ABD: yalnız küvetin üstünü kaplayan kırmızı sınır (tub space). */
+const KuvetAlani: React.FC<{u: number; kisa?: boolean}> = ({u, kisa = false}) => {
+	const renk = useKavramRengi('hata', PAFTA.redline);
+	const {x0, x1, z0, z1, h} = KUVET;
+	return kisa
+		? <TaramaHacim a={[x0 + 0.08, x1 - 0.08, 0.11, h - 0.01, z0 + 0.08, z1 - 0.08]} renk={renk} u={u} />
+		: <TaramaHacim a={[x0 - 0.01, x1, 0.006, 2.3, z0, z1 + 0.01]} renk={renk} u={u} hafif />;
+};
+
+/** Aynadaki buğu: aynanın önünde yarı saydam beyaz levha. */
+const Bugu: React.FC<{u: number}> = ({u}) =>
+	u > 0.01 ? (
+		<mesh position={[LAVABO_X, 1.525, ZI + 0.048]} userData={{denetim: {disi: true}}}>
+			<planeGeometry args={[0.56, 0.65]} />
+			<meshBasicMaterial color="#eef2f4" transparent opacity={0.48 * u} depthWrite={false} />
+		</mesh>
+	) : null;
+
+/** Erişim yayı (yerel): küvetten uzanan ıslak kolun süpürebildiği alan; küvetin önündeki dikey
+ *  düzlemde, merkezi küvetin sol kenarında. İpin ucu içinde, tavandaki mekanizma dışında kalır. */
+const ERISIM_R = 1.42;
+const ERISIM_M: V3 = [KUVET.x0 + 0.3, KUVET.h, KUVET.z1 + 0.25];
+const erisimYayi = (): V3[] => {
+	const pts: V3[] = [];
+	const a0 = (8 * Math.PI) / 180;
+	const a1 = (172 * Math.PI) / 180;
+	for (let k = 0; k <= 40; k++) {
+		const a = a0 + ((a1 - a0) * k) / 40;
+		pts.push([ERISIM_M[0] + Math.cos(a) * ERISIM_R, ERISIM_M[1] + Math.sin(a) * ERISIM_R, ERISIM_M[2]]);
+	}
+	return pts;
 };
 
 const capaKur = (o: BanyoOda): Record<BanyoCapa, V3> => ({
@@ -241,6 +320,10 @@ const capaKur = (o: BanyoOda): Record<BanyoCapa, V3> => ({
 	bolge1: [(KUVET.x0 + KUVET.x1) / 2 + 0.3, 1.7, KUVET.z1 - 0.05],
 	bolge2: [KUVET.x0 - 0.3, 1.2, KUVET.z1 + 0.55],
 	oda: [0, 1.9, -1.3],
+	erisim: [ERISIM_M[0], ERISIM_M[1] + ERISIM_R, ERISIM_M[2]],
+	'kuvet-alani': [(KUVET.x0 + KUVET.x1) / 2, 1.6, KUVET.z1 + 0.02],
+	'kuvet-ici': [(KUVET.x0 + KUVET.x1) / 2, KUVET.h - 0.05, (KUVET.z0 + KUVET.z1) / 2],
+	ayna: [LAVABO_X + 0.2, 1.6, ZI + 0.05],
 });
 
 /** Gizli kablo yolu (yerel): düğmeden duvar içinden tavana, tavandan lambaya. */
@@ -271,7 +354,15 @@ export const BanyoElektrik: SahneBilesen<BanyoElektrikP> = ({sn, sure, p, kamera
 		for (const x of (p.isik ?? []).filter((q) => (q.oda ?? 0) === i)) c = Math.max(c, ara(sn, [x.t - 0.55, x.t - 0.15], [0, 1]) * ara(sn, [x.t + 0.1, x.t + 0.5], [1, 0]));
 		return yumusat(c);
 	});
-	const bolgeU = (i: number) => (p.bolgeler && (p.bolgeler.oda ?? 0) === i ? yumusat(ara(sn, [p.bolgeler.t, p.bolgeler.t + 0.8], [0, 1])) * (p.bolgeler.bitis === undefined ? 1 : ara(sn, [p.bolgeler.bitis, p.bolgeler.bitis + 0.6], [1, 0])) : 0);
+	type Olay = {t: number; oda?: number; bitis?: number};
+	const olayU = (o: Olay | undefined, i: number, gecikme = 0, sureU = 0.8) =>
+		o && (o.oda ?? 0) === i ? yumusat(ara(sn, [o.t + gecikme, o.t + gecikme + sureU], [0, 1])) * (o.bitis === undefined ? 1 : ara(sn, [o.bitis, o.bitis + 0.6], [1, 0])) : 0;
+	const bolgeU = (i: number): [number, number, number] => {
+		const adim = Math.max(0, p.bolgeler?.adim ?? 1.4);
+		return [olayU(p.bolgeler, i, 0), olayU(p.bolgeler, i, adim), olayU(p.bolgeler, i, 2 * adim)];
+	};
+	const planU = (i: number) => olayU(p.plan, i, 0, 1.4);
+	const tavanU = (i: number) => olayU(p.plan, i, 0, 0.45);
 	// kadraj
 	const etiketVar = (p.etiketler ?? []).length > 0;
 	const enUzunPx = Math.max(0, ...(p.etiketler ?? []).map((e) => e.metin.length * ETIKET_BOY * 0.53 + 24));
@@ -300,9 +391,30 @@ export const BanyoElektrik: SahneBilesen<BanyoElektrikP> = ({sn, sure, p, kamera
 				return [an(0, ilk), an(Math.max(0.3, gecT - 0.1), ilk), an(gecT + 1.6, kd), an(Math.max(sonT, gecT + 2.2), kd)];
 			})()
 		: [an(0, kd), an(sonT, kd)];
+	// Kat planı: tavan kalkar, kamera odanın tepesine çıkar (hafif önden: yön kaybolmasın). Plan
+	// süresince gelen yakın plan anahtarları da tepeden bakışa çevrilir (yok sayılsalar kare donuyordu).
+	const planOda = Math.min(n - 1, Math.max(0, p.plan?.oda ?? 0));
+	const tepe = (t: number, c: V3, olcek = 1) => ({t, p: [c[0], 1.2 + 9.0 * olcek, c[2] + 0.7 * olcek] as V3, h: [c[0], 0, c[2]] as V3});
+	const planGenel = (t: number) => tepe(t, [cxs[planOda] - 0.35, 0, -1.3]);
+	const planIle = (liste: ReturnType<typeof an>[], yakinlar: {t: number; c: V3 | null; olcek: number}[] = []) => {
+		if (!p.plan) return liste;
+		const bas = p.plan.t;
+		const son = p.plan.bitis ?? sonT;
+		const once = liste.filter((a) => a.t <= bas);
+		const sonra = p.plan.bitis !== undefined ? liste.filter((a) => a.t >= son + 1.4) : [];
+		const kalan = once.length ? once : [an(0, kd)];
+		const sonOnce = kalan[kalan.length - 1];
+		const ic = yakinlar.filter((y) => y.t > bas + 1.4 && y.t < son).map((y) => (y.c ? tepe(y.t, y.c, Math.max(0.6, Math.min(1, y.olcek * 1.6))) : planGenel(y.t)));
+		const geri = p.plan.bitis !== undefined && p.plan.bitis < sonT - 1.5 ? [{...an(p.plan.bitis + 1.4, kd)}] : [];
+		return [...kalan, {...sonOnce, t: bas}, planGenel(bas + 1.4), ...ic, ...geri, ...sonra];
+	};
 	const kam = (() => {
 		if (kamera) return kamera;
-		if (!p.yakin?.length) return kameraOrnekle(anlar);
+		if (!p.yakin?.length) return kameraOrnekle(kameraBeklet(planIle(anlar)));
+		const yakinPlan = (p.yakin ?? []).map((y) => {
+			const i = Math.min(n - 1, Math.max(0, y.oda ?? 0));
+			return {t: y.t, c: !y.n || y.n === 'genel' ? null : (capalar[i][y.n] ?? capalar[i].oda), olcek: y.olcek ?? 0.35};
+		});
 		const yk = [...p.yakin].sort((a, b) => a.t - b.t);
 		const anahtar = yk.map((y) => {
 			if (!y.n || y.n === 'genel') return an(y.t, kd);
@@ -313,7 +425,7 @@ export const BanyoElektrik: SahneBilesen<BanyoElektrikP> = ({sn, sure, p, kamera
 			return {t: y.t, p: [c[0] + dd * 0.18, Math.min(RH - 0.3, c[1] + dd * 0.06), c[2] + dd] as V3, h: c};
 		});
 		if (anahtar[0].t > 0.3) anahtar.unshift(...anlar.filter((a) => a.t < anahtar[0].t - 0.3));
-		const yol = kameraBeklet(anahtar);
+		const yol = kameraBeklet(planIle(anahtar, yakinPlan));
 		const son = yol[yol.length - 1];
 		return kameraOrnekle([...yol, {...son, t: Math.max(sonT, son.t + 1)}]);
 	})();
@@ -325,7 +437,7 @@ export const BanyoElektrik: SahneBilesen<BanyoElektrikP> = ({sn, sure, p, kamera
 		if (etiketOp(e, i) <= 0.5) return;
 		etkinCapalar[`etiket-${no}`] = capalar[i][e.n] ?? capalar[i].oda;
 	});
-	const karanlik = Math.max(0, ...odalar.map((_, i) => (gorunur[i] ? 1 - isikU[i] : 0)));
+	const karanlik = Math.min(1, ...odalar.map((_, i) => (gorunur[i] ? 1 - isikU[i] : 1)));
 	return (
 		<Sahne3D
 			sn={sn}
@@ -337,7 +449,14 @@ export const BanyoElektrik: SahneBilesen<BanyoElektrikP> = ({sn, sure, p, kamera
 			ust={(_an, izd, capaGorunurluk) => {
 				const kose: {x: number; y: number}[] = [];
 				for (const cx of cxs) for (const x of [cx - RW / 2 - 1.05, cx + RW / 2]) for (const y of [yAlt, RH + 0.13]) kose.push(izd([x, y, 0]));
-				const kutu = {x0: Math.min(...kose.map((q) => q.x)), x1: Math.max(...kose.map((q) => q.x)), y0: Math.min(...kose.map((q) => q.y)), y1: Math.max(...kose.map((q) => q.y))};
+				const ham = {x0: Math.min(...kose.map((q) => q.x)), x1: Math.max(...kose.map((q) => q.x)), y0: Math.min(...kose.map((q) => q.y)), y1: Math.max(...kose.map((q) => q.y))};
+				// Sütun payı: en uzun etiket + kılavuz. Yakın planda oda kadrajı taşar; kutu kırpılmazsa
+				// etiketler odanın içine (eşyaların üstüne) yerleşiyordu.
+				const pay = enUzunPx + 90;
+				const sagSinir = 1920 - pay;
+				const solSinir = n === 2 ? pay : 60;
+				const kutu = {x0: Math.max(ham.x0, solSinir), x1: Math.min(ham.x1, sagSinir), y0: Math.max(ham.y0, 130), y1: Math.min(ham.y1, 950)};
+				if (kutu.x1 - kutu.x0 < 200) kutu.x0 = Math.max(0, kutu.x1 - 200);
 				const girdi: DisEtiketGirdi[] = [];
 				const solSira: number[] = [];
 				const sagSira: number[] = [];
@@ -352,7 +471,7 @@ export const BanyoElektrik: SahneBilesen<BanyoElektrikP> = ({sn, sure, p, kamera
 				const yuk = (no: number) => {
 					const e = (p.etiketler ?? [])[no];
 					const i = Math.min(n - 1, Math.max(0, e.oda ?? 0));
-					return (capalar[i][e.n] ?? capalar[i].oda)[1];
+					return -izd(capalar[i][e.n] ?? capalar[i].oda).y;
 				};
 				for (const dizi of [solSira, sagSira]) dizi.sort((a, b) => yuk(b) - yuk(a)).forEach((no, s) => {
 					const g = girdi.find((q) => q.no === no);
@@ -369,19 +488,36 @@ export const BanyoElektrik: SahneBilesen<BanyoElektrikP> = ({sn, sure, p, kamera
 						</div>
 					);
 				});
+				const yaylar = odalar.map((_, i) => {
+					const u = olayU(p.erisim, i, 0, 1.2);
+					if (u <= 0.01 || !gorunur[i]) return null;
+					const pts = erisimYayi().map((v) => izd(dunya(i, v)));
+					const kac = Math.max(2, Math.round(pts.length * Math.min(1, u * 1.25)));
+					const d = pts.slice(0, kac).map((q, k) => `${k ? 'L' : 'M'} ${q.x} ${q.y}`).join(' ');
+					return <path key={`y${i}`} d={d} fill="none" stroke={PAFTA.redline} strokeWidth={5} strokeDasharray="16 11" strokeLinecap="round" opacity={0.9 * Math.min(1, u * 2)} />;
+				});
+				const deltalar = (p.etiketler ?? []).map((e, no) => {
+					if (!e.delta) return null;
+					const i = Math.min(n - 1, Math.max(0, e.oda ?? 0));
+					const q = izd(capalar[i][e.n] ?? capalar[i].oda);
+					const gor = capaGorunurluk[`etiket-${no}`]?.gorunur === false ? 0 : 1;
+					return <Delta key={`d${no}`} x={q.x + 22} y={q.y - 30} n={e.delta} op={etiketOp(e, i) * gor} />;
+				});
 				const kablolar = odalar.map((o, i) => {
 					if (!p.kablo || (p.kablo.oda ?? 0) !== i || !gorunur[i]) return null;
 					const u = yumusat(ara(sn, [p.kablo.t, p.kablo.t + 1.2], [0, 1]));
 					const pts = kabloYolu(o).map((v) => izd(dunya(i, v)));
 					const yol = pts.map((q, k) => `${k ? 'L' : 'M'} ${q.x} ${q.y}`).join(' ');
-					return <path key={`k${i}`} d={yol} fill="none" stroke={PAFTA.redline} strokeWidth={4} strokeDasharray="14 10" opacity={0.85 * u} />;
+					return <path key={`k${i}`} d={yol} fill="none" stroke={PAFTA.redline} strokeWidth={6} strokeDasharray="16 10" opacity={0.95 * u} />;
 				});
 				return (
 					<>
 						{karanlik > 0.01 ? <AbsoluteFill style={{background: '#1d2230', opacity: 0.32 * karanlik}} /> : null}
 						<svg width={1920} height={1080} style={{position: 'absolute', inset: 0}}>
 							{kablolar}
+							{yaylar}
 						</svg>
+						{deltalar}
 						{basliklar}
 						{girdi.length ? <KenarEtiketleri kutu={kutu} etiketler={girdi} ustPay={120} /> : null}
 					</>
@@ -392,14 +528,16 @@ export const BanyoElektrik: SahneBilesen<BanyoElektrikP> = ({sn, sure, p, kamera
 				gorunur[i] ? (
 					<CizimIlerleme.Provider key={i} value={Math.min(czDis, odaU[i])}>
 						<group position={[cxs[i], 0, 0]}>
-							<OdaKabuk />
+							<OdaKabuk tavan={1 - tavanU(i)} />
 							<KapiKanadi />
 							<Kuvet su={0} />
 							<Lavabo x={LAVABO_X} f={0} z={ZI + 0.02} su={1} />
-							<Lamba acik={isikU[i]} />
+							{tavanU(i) < 0.5 ? <Lamba acik={isikU[i]} /> : null}
 							{o.ulke === 'uk' ? <CekmeIp cek={cekU[i]} /> : <DuvarDugmesi acik={isikU[i]} />}
 							{o.ulke === 'us' ? <GfciPriz /> : o.tiras ? <TirasPrizi /> : null}
 							<Bolgeler u={bolgeU(i)} />
+							<KuvetAlani u={olayU(p.kuvetAlani, i, 0, 1.0)} kisa={!!p.kuvetAlani?.kisa} />
+							<Bugu u={o.bugu ? 1 - isikU[i] * 0.35 : 0} />
 							{isikU[i] > 0.01 ? <pointLight position={[LAMBA[0], RH - 0.2, LAMBA[2]]} intensity={1.4 * isikU[i]} distance={4.5} color="#fff1cc" /> : null}
 						</group>
 					</CizimIlerleme.Provider>
@@ -423,7 +561,7 @@ export type KacakDetayP = {
 	kacak?: {t: number; metin?: string};
 	/** Röle açar: akım durur. */
 	acma?: {t: number; metin?: string};
-	etiketler?: {t: number; n: KacakCapa; metin: string; bitis?: number}[];
+	etiketler?: {t: number; n: KacakCapa; metin: string; bitis?: number; delta?: number}[];
 };
 
 export const KacakDetay: SahneBilesen<KacakDetayP> = ({sn, sure, p}) => {
@@ -460,7 +598,7 @@ export const KacakDetay: SahneBilesen<KacakDetayP> = ({sn, sure, p}) => {
 		halka: [X_HALKA, Y_FAZ - 70],
 		role: [X_ROLE, Y_FAZ],
 		yuk: [(X_YUK + X_YUK1) / 2, Y_FAZ - 30],
-		kacak: [1600, 800],
+		kacak: [X_YUK + 120, 715],
 		toprak: TOPRAK,
 	};
 	const etiketler = (p.etiketler ?? []).map((e) => ({...e, op: yumusat(ara(sn, [e.t, e.t + 0.5], [0, 1])) * (e.bitis === undefined ? 1 : ara(sn, [e.bitis, e.bitis + 0.5], [1, 0]))}));
@@ -515,7 +653,7 @@ export const KacakDetay: SahneBilesen<KacakDetayP> = ({sn, sure, p}) => {
 					) : null}
 				</svg>
 				<div style={{position: 'absolute', left: X_KUTU0, width: X_KUTU1 - X_KUTU0, top: Y_FAZ - 170, textAlign: 'center', fontFamily: MONO, fontSize: 34, letterSpacing: 4, color: PAFTA.grafitAcik, opacity: cizU}}>{cihazAd}</div>
-				{p.yuk ? <div style={{position: 'absolute', left: X_YUK - 40, width: X_YUK1 - X_YUK + 80, top: (Y_FAZ + Y_NOTR) / 2 - 26, textAlign: 'center', fontFamily: yazi, fontWeight: 700, fontSize: 38, color: PAFTA.grafit, opacity: cizU}}>{p.yuk}</div> : null}
+				{p.yuk ? <div style={{position: 'absolute', left: X_YUK + 10, width: X_YUK1 - X_YUK - 20, top: (Y_FAZ + Y_NOTR) / 2 - 60, height: 120, display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', fontFamily: yazi, fontWeight: 700, fontSize: Math.min(38, Math.max(24, 300 / Math.max(1, p.yuk.length))), lineHeight: 1.15, color: PAFTA.grafit, opacity: cizU}}>{p.yuk}</div> : null}
 				{p.akim ? (
 					<>
 						<div style={{position: 'absolute', left: 900, width: 360, top: Y_FAZ - 70, textAlign: 'center', fontFamily: MONO, fontSize: 32, color: FAZ_R, opacity: ara(sn, [akimT, akimT + 0.5], [0, 1]) * akimVar}}>{`→ ${p.akim.metin}`}</div>
@@ -526,9 +664,130 @@ export const KacakDetay: SahneBilesen<KacakDetayP> = ({sn, sure, p}) => {
 				{p.acma?.metin ? <div style={{position: 'absolute', left: X_HALKA - 320, width: 640, top: Y_NOTR + 150, textAlign: 'center', fontFamily: yazi, fontWeight: 700, fontSize: 40, color: hataRenk, opacity: acmaU}}>{p.acma.metin}</div> : null}
 				{etiketler.map((e, i) => {
 					const [ax, ay] = etiketYeri[e.n];
-					const sag = ax < 960;
-					const tx = sag ? ax + 130 : ax - 130;
-					const ty = e.n === 'toprak' ? ay + 40 : ay - 85;
+					// röle: kontakların solunda, iki hat arasında (halkayı ve kutu başlığını kesmesin)
+					const sag = e.n === 'role' ? true : ax < 960;
+					const tx = e.n === 'role' ? ax + 40 : sag ? ax + 130 : ax - 130;
+					const ty = e.n === 'role' ? Y_FAZ - 230 : e.n === 'toprak' ? ay + 40 : e.n === 'kacak' ? ay + 10 : ay - 85;
+					return (
+						<React.Fragment key={i}>
+							<svg width={1920} height={1080} style={{position: 'absolute', inset: 0, opacity: e.op}}>
+								<polyline points={`${ax},${ay} ${tx},${ty} ${sag ? tx + 20 : tx - 20},${ty}`} fill="none" stroke={RENK.yazi} strokeWidth={1.8} />
+								<circle cx={ax} cy={ay} r={4.5} fill={RENK.yazi} />
+							</svg>
+							<div style={{position: 'absolute', ...(sag ? {left: tx + 28} : {right: 1920 - tx + 28}), top: ty - 26, fontFamily: yazi, fontWeight: 600, fontSize: ETIKET_BOY, color: RENK.yazi, opacity: e.op, whiteSpace: 'nowrap'}}>
+								<span style={{padding: '3px 11px', background: 'rgba(250,249,246,0.95)'}}>{e.metin}</span>
+							</div>
+							{e.delta ? <Delta x={ax + 24} y={ay - 34} n={e.delta} op={e.op} /> : null}
+						</React.Fragment>
+					);
+				})}
+			</AbsoluteFill>
+		</AbsoluteFill>
+	);
+};
+
+// ================================================================ ÇEKME İPLİ DÜĞME DETAYI (2B pafta, 1:5)
+export type DugmeDetayCapa = 'tavan' | 'kutu' | 'kablo' | 'vida' | 'kontak' | 'kam' | 'ip' | 'agirlik';
+export type DugmeDetayP = {
+	baslik?: string;
+	/** İp çekilir (t): ağırlık iner, kam döner, kontak köprüsü kapanır. */
+	cek?: {t: number};
+	/** Kablo uçlarının yazısı (ör. "Live in" / "To the light"). */
+	kablolar?: {giris?: string; cikis?: string; t?: number};
+	etiketler?: {t: number; n: DugmeDetayCapa; metin: string; bitis?: number}[];
+};
+
+export const DugmeDetay: SahneBilesen<DugmeDetayP> = ({sn, sure, p}) => {
+	const yazi = useYazi();
+	const hataRenk = useKavramRengi('hata', PAFTA.redline);
+	const olc = 1 + 0.02 * ara(sn, [0, Math.max(1, sure)], [0, 1]);
+	const cizU = yumusat(ara(sn, [0.05, 1.0], [0, 1]));
+	const ct = p.cek?.t;
+	const cek = ct === undefined ? 0 : yumusat(ara(sn, [ct - 0.45, ct - 0.05], [0, 1]) * ara(sn, [ct + 0.25, ct + 0.7], [1, 0]));
+	const kapali = ct === undefined ? 0 : yumusat(ara(sn, [ct - 0.1, ct + 0.1], [0, 1]));
+	// geometri (px)
+	const TAVAN0 = 150;
+	const TAVAN1 = 235;
+	const KX0 = 720;
+	const KX1 = 1200;
+	const KY1 = 575;
+	const LX = 830;
+	const RX = 1090;
+	const TY = 300; // terminal (vida) yüksekliği
+	const PADY = 420;
+	const KAM: [number, number] = [960, 505];
+	const kopruY = PADY + 8 + (1 - kapali) * 46;
+	const agirlikY = 860 + cek * 55;
+	const FAZ = '#a0522d';
+	const etiketYeri: Record<DugmeDetayCapa, [number, number]> = {
+		tavan: [300, (TAVAN0 + TAVAN1) / 2],
+		kutu: [KX1, 400],
+		kablo: [LX, 90],
+		vida: [RX, TY],
+		kontak: [1040, PADY],
+		kam: [KAM[0] + 38, KAM[1]],
+		ip: [960, 700],
+		agirlik: [960, agirlikY + 30],
+	};
+	const etiketler = (p.etiketler ?? []).map((e) => ({...e, op: yumusat(ara(sn, [e.t, e.t + 0.5], [0, 1])) * (e.bitis === undefined ? 1 : ara(sn, [e.bitis, e.bitis + 0.5], [1, 0]))}));
+	const vida = (x: number, y: number, k: string) => (
+		<g key={k}>
+			<rect x={x - 26} y={y - 18} width={52} height={36} rx={5} fill="#d9c27a" stroke={PAFTA.grafit} strokeWidth={2.4} />
+			<circle cx={x} cy={y} r={11} fill="#efe3b8" stroke={PAFTA.grafit} strokeWidth={2.2} />
+			<line x1={x - 8} y1={y + 3} x2={x + 8} y2={y - 3} stroke={PAFTA.grafit} strokeWidth={2.6} />
+		</g>
+	);
+	const kt = p.kablolar?.t ?? 0.8;
+	return (
+		<AbsoluteFill style={{background: PAFTA.kagit}}>
+			<AbsoluteFill style={{transform: `scale(${olc})`, transformOrigin: '50% 50%'}}>
+				{p.baslik ? <div style={{position: 'absolute', left: 90, width: 560, top: 300, textAlign: 'left', fontFamily: TEKNIK, fontSize: 32, letterSpacing: 3, color: PAFTA.grafitAcik, opacity: ara(sn, [0.1, 0.5], [0, 1])}}>{p.baslik}</div> : null}
+				<svg width={1920} height={1080} style={{position: 'absolute', inset: 0}}>
+					<defs>
+						<pattern id="dugmeTavan" width="22" height="22" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+							<line x1="0" y1="0" x2="0" y2="22" stroke={PAFTA.grafitAcik} strokeWidth="2" />
+						</pattern>
+					</defs>
+					<g opacity={cizU}>
+						{/* tavan kesiti (taralı) */}
+						<rect x={80} y={TAVAN0} width={1760} height={TAVAN1 - TAVAN0} fill="url(#dugmeTavan)" stroke={PAFTA.grafit} strokeWidth={2.4} />
+						<rect x={KX0 + 60} y={TAVAN0 - 2} width={KX1 - KX0 - 120} height={TAVAN1 - TAVAN0 + 4} fill={PAFTA.kagit} />
+						{/* kablolar: tavandan girer, vidalara bağlanır */}
+						<path d={`M ${LX} 40 L ${LX} ${TY - 18}`} stroke={FAZ} strokeWidth={9} fill="none" />
+						<path d={`M ${RX} 40 L ${RX} ${TY - 18}`} stroke={FAZ} strokeWidth={9} fill="none" strokeDasharray="22 7" />
+						{/* düğme gövdesi (kesit) */}
+						<rect x={KX0} y={TAVAN1} width={KX1 - KX0} height={KY1 - TAVAN1} rx={26} fill="#fbfaf6" stroke={PAFTA.grafit} strokeWidth={3.2} />
+						{vida(LX, TY, 'v1')}
+						{vida(RX, TY, 'v2')}
+						{/* sabit kontak şeritleri */}
+						<path d={`M ${LX} ${TY + 18} L ${LX} ${PADY - 20} L ${880} ${PADY}`} stroke="#b8862e" strokeWidth={8} fill="none" strokeLinejoin="round" />
+						<path d={`M ${RX} ${TY + 18} L ${RX} ${PADY - 20} L ${1040} ${PADY}`} stroke="#b8862e" strokeWidth={8} fill="none" strokeLinejoin="round" />
+						<rect x={866} y={PADY - 4} width={28} height={12} rx={3} fill={kapali > 0.5 ? '#f2c94c' : '#c89a3c'} stroke={PAFTA.grafit} strokeWidth={1.6} />
+						<rect x={1026} y={PADY - 4} width={28} height={12} rx={3} fill={kapali > 0.5 ? '#f2c94c' : '#c89a3c'} stroke={PAFTA.grafit} strokeWidth={1.6} />
+						{/* hareketli köprü + kam */}
+						<line x1={KAM[0]} y1={KAM[1]} x2={KAM[0]} y2={kopruY} stroke={PAFTA.grafit} strokeWidth={5} />
+						<rect x={862} y={kopruY} width={196} height={14} rx={4} fill="#c9a24a" stroke={PAFTA.grafit} strokeWidth={2} />
+						<g transform={`rotate(${kapali * 90} ${KAM[0]} ${KAM[1]})`}>
+							<circle cx={KAM[0]} cy={KAM[1]} r={36} fill="#e9e5db" stroke={PAFTA.grafit} strokeWidth={3} />
+							{[0, 1, 2, 3, 4, 5, 6, 7].map((k) => {
+								const a = (k * Math.PI) / 4;
+								return <line key={k} x1={KAM[0] + Math.cos(a) * 36} y1={KAM[1] + Math.sin(a) * 36} x2={KAM[0] + Math.cos(a) * 46} y2={KAM[1] + Math.sin(a) * 46} stroke={PAFTA.grafit} strokeWidth={4} />;
+							})}
+							<circle cx={KAM[0]} cy={KAM[1]} r={7} fill={PAFTA.grafit} />
+						</g>
+						{/* ip: kamdan aşağı, gövdenin deliğinden çıkar, ucunda ağırlık */}
+						<line x1={KAM[0] + 26} y1={KAM[1] + 26} x2={960} y2={agirlikY - 40} stroke="#cfc8b6" strokeWidth={7} />
+						<path d={`M 940 ${agirlikY - 40} Q 960 ${agirlikY - 56} 980 ${agirlikY - 40} L 992 ${agirlikY + 30} Q 960 ${agirlikY + 72} 928 ${agirlikY + 30} Z`} fill="#ece6d6" stroke={PAFTA.grafit} strokeWidth={2.6} />
+						{kapali > 0.5 ? <circle cx={960} cy={PADY + 2} r={70} fill="none" stroke={hataRenk} strokeWidth={4} opacity={Math.min(1, (kapali - 0.5) * 2)} /> : null}
+					</g>
+				</svg>
+				{p.kablolar?.giris ? <div style={{position: 'absolute', left: LX - 330, width: 300, top: 52, textAlign: 'right', fontFamily: MONO, fontSize: 28, color: FAZ, opacity: ara(sn, [kt, kt + 0.5], [0, 1])}}>{p.kablolar.giris}</div> : null}
+				{p.kablolar?.cikis ? <div style={{position: 'absolute', left: RX + 30, width: 340, top: 52, fontFamily: MONO, fontSize: 28, color: FAZ, opacity: ara(sn, [kt, kt + 0.5], [0, 1])}}>{p.kablolar.cikis}</div> : null}
+				{etiketler.map((e, i) => {
+					const [ax, ay] = etiketYeri[e.n];
+					const sag = ax >= 960 || e.n === 'ip' || e.n === 'agirlik';
+					const tx = sag ? Math.max(ax + 150, KX1 + 90) : Math.min(ax - 150, KX0 - 90);
+					const ty = e.n === 'tavan' ? ay - 70 : ay;
 					return (
 						<React.Fragment key={i}>
 							<svg width={1920} height={1080} style={{position: 'absolute', inset: 0, opacity: e.op}}>

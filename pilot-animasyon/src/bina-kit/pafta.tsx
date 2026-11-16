@@ -383,6 +383,10 @@ export const RevizyonNotu: SahneBilesen<RevizyonNotuP> = ({sn, sure, p}) => {
 	const uc = tc === undefined ? 0 : yumusat(ara(sn, [tc, tc + 0.5], [0, 1]));
 	const ty = p.yeni?.t;
 	const uy = ty === undefined ? 0 : ara(sn, [ty, ty + 0.9], [0, 1]);
+	// Yalnız eski verilmişse kalem notu: not t anında kalemle yazılır; bulut ve üçgen yok
+	// (bulut düzeltmenin işaretidir, not sorgulanmadan çizilirse sonucu önceden söyler).
+	const kalem = !p.cizgi && !p.yeni;
+	const uk = kalem ? ara(sn, [tb, tb + 1.3], [0, 1]) : 1;
 	// kâğıt sahne boyunca çok yavaş yaklaşır: durgun kare kalmaz
 	const olc = 1 + 0.045 * ara(sn, [0, Math.max(1, sure)], [0, 1]);
 	return (
@@ -391,14 +395,14 @@ export const RevizyonNotu: SahneBilesen<RevizyonNotuP> = ({sn, sure, p}) => {
 				{p.baslik ? (
 					<div style={{position: 'absolute', left: 0, width: 1920, top: 190, textAlign: 'center', fontFamily: TEKNIK, fontSize: 30, letterSpacing: 3, color: PAFTA.grafitAcik, opacity: ara(sn, [0.1, 0.5], [0, 1])}}>{p.baslik}</div>
 				) : null}
-				<div style={{position: 'absolute', left: 0, width: 1920, top: ey - boy, textAlign: 'center', fontFamily: METIN, fontWeight: 600, fontSize: boy, lineHeight: `${boy * 1.2}px`, color: PAFTA.grafit, opacity: ara(sn, [0.1, 0.5], [0, 1]) * (1 - 0.35 * uc)}}>
-					{p.eski.metin}
+				<div style={{position: 'absolute', left: 0, width: 1920, top: ey - boy, textAlign: 'center', fontFamily: METIN, fontWeight: 600, fontSize: boy, lineHeight: `${boy * 1.2}px`, color: PAFTA.grafit, opacity: (kalem ? 1 : ara(sn, [0.1, 0.5], [0, 1])) * (1 - 0.35 * uc)}}>
+					<span style={{display: 'inline-block', clipPath: kalem ? `inset(0 ${(1 - uk) * 100}% 0 0)` : undefined}}>{p.eski.metin}</span>
 				</div>
 				<svg width={1920} height={1080} style={{position: 'absolute', inset: 0}}>
-					<path d={bulutYolu(x0, y0, x1, y1)} fill="none" stroke={PAFTA.redline} strokeWidth={3} strokeLinejoin="round" pathLength={1} strokeDasharray={1} strokeDashoffset={1 - ub} />
+					{kalem ? null : <path d={bulutYolu(x0, y0, x1, y1)} fill="none" stroke={PAFTA.redline} strokeWidth={3} strokeLinejoin="round" pathLength={1} strokeDasharray={1} strokeDashoffset={1 - ub} />}
 					{uc > 0 ? <line x1={cx - gen / 2 - 10} y1={ey - boy * 0.28} x2={cx - gen / 2 - 10 + (gen + 20) * uc} y2={ey - boy * 0.28} stroke={PAFTA.redline} strokeWidth={6} strokeLinecap="round" /> : null}
 				</svg>
-				<Delta x={x0 - 6} y={y0 - 30} n={1} op={ara(ub, [0.7, 1], [0, 1])} />
+				{kalem ? null : <Delta x={x0 - 6} y={y0 - 30} n={1} op={ara(ub, [0.7, 1], [0, 1])} />}
 				{p.yeni ? (
 					<div style={{position: 'absolute', left: 0, width: 1920, top: y1 + 90, textAlign: 'center'}}>
 						<span style={{display: 'inline-block', fontFamily: METIN, fontWeight: 700, fontSize: boy, lineHeight: `${boy * 1.25}px`, color: PAFTA.redline, clipPath: `inset(0 ${(1 - uy) * 100}% 0 0)`, whiteSpace: 'nowrap'}}>{p.yeni.metin}</span>

@@ -121,7 +121,7 @@ const SAKIN_TIPLER = ['kapak', 'pafta', 'asBuilt', 'belge', 'grafikLevha', 'oran
 /** Kartın ekranda kalabileceği en uzun süre (sn): fazlası durgun ekran. */
 const KART_EN_COK = {pafta: 6.5, kapak: 7.5, asBuilt: 12};
 /** Tip başına en çok pay (varsayılan %30). */
-const CESIT_SINIR = {temelKesit: 0.5, tesisatKesit: 0.5, banyoElektrik: 0.5};
+const CESIT_SINIR = {temelKesit: 0.5, tesisatKesit: 0.5, banyoElektrik: 0.65};
 const SOGUK_ACILIS_YASAK = new Set(['kapak', 'pafta', 'asBuilt', 'sayac', 'veriIzgara', 'grafikLevha', 'oranCubugu', 'zamanRayi', 'malzemeBloklari', 'belge']);
 
 function nesne(deger, alanlar, yol, b, hatalar) {
@@ -348,6 +348,7 @@ export function derle(taslak, zamanlama, secenekler = {}) {
 			for (const [k, x] of (p.isik ?? []).entries()) odaVar(k, `isik[${k}].oda`, x?.oda);
 			odaVar(0, 'bolgeler.oda', p.bolgeler?.oda);
 			odaVar(0, 'kablo.oda', p.kablo?.oda);
+			for (const ad of ['erisim', 'kuvetAlani', 'plan']) odaVar(0, `${ad}.oda`, p[ad]?.oda);
 			for (const [k, e] of (p.etiketler ?? []).entries()) {
 				if (!e) continue;
 				odaVar(k, `etiketler[${k}].oda`, e.oda);
@@ -357,6 +358,8 @@ export function derle(taslak, zamanlama, secenekler = {}) {
 				if (e.n === 'priz' && o.ulke === 'uk' && !o.tiras) hatalar.push(`${yol}.p.etiketler[${k}].n: "priz" in a UK room needs tiras: true (a UK bathroom has no ordinary socket)`);
 				if (/^bolge/.test(e.n) && (!p.bolgeler || (p.bolgeler.oda ?? 0) !== (e.oda ?? 0))) hatalar.push(`${yol}.p.etiketler[${k}].n: "${e.n}" needs bolgeler on that room`);
 				if (/^bolge/.test(e.n) && p.bolgeler && e.t < p.bolgeler.t) hatalar.push(`${yol}.p.etiketler[${k}].t: the zone label comes before the zones appear (${yuvarla(p.bolgeler.t, 1)} s)`);
+				if (e.n === 'erisim' && (!p.erisim || (p.erisim.oda ?? 0) !== (e.oda ?? 0))) hatalar.push(`${yol}.p.etiketler[${k}].n: "erisim" needs erisim on that room`);
+				if (e.n === 'kuvet-alani' && (!p.kuvetAlani || (p.kuvetAlani.oda ?? 0) !== (e.oda ?? 0))) hatalar.push(`${yol}.p.etiketler[${k}].n: "kuvet-alani" needs kuvetAlani on that room`);
 			}
 			for (const [k, y] of (p.yakin ?? []).entries()) odaVar(k, `yakin[${k}].oda`, y?.oda);
 			const ilk = Math.min(...p.odalar.map((o) => o?.t ?? 0));

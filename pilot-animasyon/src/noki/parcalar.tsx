@@ -494,7 +494,7 @@ const govdeGeo = new RoundedBoxGeometry(1.75, 0.7, 4.0, 4, 0.22);
 const kabinGeo = new RoundedBoxGeometry(1.55, 0.62, 2.1, 4, 0.2);
 const camGeo = new RoundedBoxGeometry(1.58, 0.36, 2.0, 2, 0.12);
 export const Araba: React.FC<{k: V3; don?: number}> = ({k, don = 0}) => (
-	<group position={k} rotation={[0, don, 0]} scale={0.82}>
+	<group position={k} rotation={[0, don, 0]} scale={0.82} userData={{denetim: {montaj: true, sinif: 'arac'}}}>
 		<Kenarli geo={govdeGeo} konum={[0, 0.62, 0]} renk={P.govde} cizgi={0.25} esik={40} />
 		<Kenarli geo={kabinGeo} konum={[0, 1.2, -0.25]} renk={P.govde} cizgi={0.25} esik={40} />
 		<Kenarli geo={camGeo} konum={[0, 1.22, -0.25]} renk={P.cam} cizgi={0.3} esik={40} golgeAt={false} />
@@ -535,7 +535,8 @@ export const Dikme: React.FC<{k: V3}> = ({k}) => (
 /** Elektrik direği; tel uçları için tepe noktası döner. */
 export const DIREK_H = 10.5;
 export const Direk: React.FC<{k: V3}> = ({k}) => (
-	<group position={k}>
+	// Direk, kolları ve trafo tek montaj: kollar ve trafo direğe kasıtlı olarak oturur.
+	<group position={k} userData={{denetim: {montaj: true, sinif: 'yapi'}}}>
 		<mesh castShadow position={[0, DIREK_H / 2, 0]}>
 			<cylinderGeometry args={[0.13, 0.18, DIREK_H, 14]} />
 			<meshStandardMaterial color="#dedcd8" roughness={0.9} />
