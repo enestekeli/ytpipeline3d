@@ -4,10 +4,12 @@
  * ve sahnenin kendi DENETIM2D / DENETIM3D kayıtlarını raporlar.
  */
 import {bundle} from '@remotion/bundler';
-import {renderStill, selectComposition} from '@remotion/renderer';
+import {openBrowser, renderStill, selectComposition} from '@remotion/renderer';
+import {createHash} from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {tipSurumleri} from './kaynak-surum.mjs';
 
 const KOK = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const arg = (ad) => { const i = process.argv.indexOf(`--${ad}`); return i >= 0 ? process.argv[i + 1] : undefined; };
@@ -51,20 +53,49 @@ try {
 	const serveUrl = await bundle({entryPoint: path.join(KOK, 'src/index.tsx')});
 	const inputProps = {plan: {...plan, _render: {profil: 'taslak', ao: 'medium'}}, denetim: true};
 	const composition = await selectComposition({serveUrl, id: 'KanalVideo', inputProps});
-	for (const k of kareler) {
+	// Kare önbelleği: sahne + komşusu + tip kaynak özeti + mutlak kare + bölüm bağlamı + o andaki
+	// altyazı aynıysa kare ve denetim kayıtları yeniden üretilmez. Kareler 4'erli, tek tarayıcıda alınır.
+	const surum = tipSurumleri(KOK, ['araclar/plan-preflight.mjs']);
+	const onbDizin = path.join(KOK, '.render-cache', 'preflight');
+	fs.mkdirSync(onbDizin, {recursive: true});
+	const bolumBaglami = (i) => plan.sahneler.slice(0, i + 1).map((s, n) => (s.tip === 'pafta' || s.bolum !== undefined ? {n, tip: s.tip, p: s.tip === 'pafta' ? s.p : undefined, bolum: s.bolum} : null)).filter(Boolean);
+	let tarayici = null;
+	const tarayiciAl = async () => (tarayici ??= await openBrowser('chrome', {logLevel: 'error'}));
+	let isabet = 0;
+	const kareIsle = async (k) => {
 		const dosya = path.join(cikti, `s${String(k.i + 1).padStart(3, '0')}-o${k.ornek + 1}.png`);
+		const frame = Math.max(0, Math.min(composition.durationInFrames - 1, Math.round(k.t * fps)));
+		const anahtar = createHash('sha256').update(JSON.stringify({v: 1, scale, frame, kimlik: plan.kimlik, baslik: plan.baslik, altyazi: plan.altyazi ? true : false,
+			sahne: plan.sahneler[k.i], onceki: plan.sahneler[k.i - 1] || null, sonrakiGecis: plan.sahneler[k.i + 1]?.gecis,
+			tip: [surum.tip(plan.sahneler[k.i - 1]?.tip), surum.tip(plan.sahneler[k.i].tip)], bolum: bolumBaglami(k.i)})).digest('hex');
+		const png = path.join(onbDizin, anahtar + '.png');
+		const kayit = path.join(onbDizin, anahtar + '.json');
+		if (fs.existsSync(png) && fs.existsSync(kayit)) {
+			isabet++;
+			fs.copyFileSync(png, dosya);
+			return {k, dosya, ...JSON.parse(fs.readFileSync(kayit, 'utf8'))};
+		}
 		const ikiD = [];
 		const ucD = [];
 		const capa3D = [];
 		await renderStill({
-			composition, serveUrl, inputProps, output: dosya,
-			frame: Math.max(0, Math.min(composition.durationInFrames - 1, Math.round(k.t * fps))), scale,
+			composition, serveUrl, inputProps, output: dosya, frame, scale, puppeteerInstance: await tarayiciAl(),
 			onBrowserLog: (log) => {
 				const m = String(log.text ?? '').match(/^(DENETIM2D|DENETIM3D|DENETIMCAPA)\s+(.+)$/);
 				if (!m) return;
 				try { (m[1] === 'DENETIM2D' ? ikiD : m[1] === 'DENETIM3D' ? ucD : capa3D).push(JSON.parse(m[2])); } catch {}
 			},
 		});
+		try { fs.copyFileSync(dosya, png); fs.writeFileSync(kayit, JSON.stringify({ikiD, ucD, capa3D})); } catch {}
+		return {k, dosya, ikiD, ucD, capa3D};
+	};
+	const sonuclar = new Array(kareler.length);
+	let sira = 0;
+	const isci = async () => { while (sira < kareler.length) { const j = sira++; sonuclar[j] = await kareIsle(kareler[j]); } };
+	try { await Promise.all(Array.from({length: Math.min(4, kareler.length)}, isci)); }
+	finally { if (tarayici) await Promise.race([tarayici.close({silent: true}).catch(() => {}), new Promise((r) => setTimeout(r, 5000))]); }
+	console.error(`PREFLIGHT_ONBELLEK hit=${isabet} miss=${kareler.length - isabet}`);
+	for (const {k, dosya, ikiD, ucD, capa3D} of sonuclar) {
 		const tumEtiketKayitlari = ikiD.flat().filter((x) => x);
 		const etiketHam = tumEtiketKayitlari.filter((x) => Number(x.op) > 0.5);
 		const etiketler = [...new Map(etiketHam.map((x) => [`${x.metin}|${[x.x0,x.y0,x.x1,x.y1].map((n)=>Number(n).toFixed(1)).join('|')}`, x])).values()];
@@ -105,3 +136,5 @@ const manifest = {surum: 1, plan: path.resolve(planYol), oranlar, kurallar: [...
 const manifestYol = path.join(cikti, 'manifest.json');
 fs.writeFileSync(manifestYol, JSON.stringify(manifest, null, 1));
 console.log(`SONUC ${JSON.stringify({ok: manifest.hatalar.length === 0, hatalar: manifest.hatalar, uyarilar: manifest.uyarilar, ozet: {manifest: manifestYol, klasor: path.resolve(cikti), kare: bulgular.length, sahne: sahneler.length}})}`);
+// Açık tarayıcı tutamakları süreci ayakta tutmasın.
+process.exit(0);

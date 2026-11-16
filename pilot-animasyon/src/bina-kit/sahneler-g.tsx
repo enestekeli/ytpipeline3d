@@ -322,7 +322,8 @@ const capaKur = (o: BanyoOda): Record<BanyoCapa, V3> => ({
 	oda: [0, 1.9, -1.3],
 	erisim: [ERISIM_M[0], ERISIM_M[1] + ERISIM_R, ERISIM_M[2]],
 	'kuvet-alani': [(KUVET.x0 + KUVET.x1) / 2, 1.6, KUVET.z1 + 0.02],
-	'kuvet-ici': [(KUVET.x0 + KUVET.x1) / 2, KUVET.h - 0.05, (KUVET.z0 + KUVET.z1) / 2],
+	// kenar hizasında, teknenin ortası: daha aşağısı ön kenarın arkasında kalıp örtülüyordu
+	'kuvet-ici': [(KUVET.x0 + KUVET.x1) / 2, KUVET.h + 0.02, (KUVET.z0 + KUVET.z1) / 2 + 0.1],
 	ayna: [LAVABO_X + 0.2, 1.6, ZI + 0.05],
 });
 

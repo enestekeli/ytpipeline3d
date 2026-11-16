@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {tipSurumleri} from './kaynak-surum.mjs';
 
 const KOK = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CLI = path.join(KOK, 'node_modules', '@remotion', 'cli', 'remotion-cli.js');
@@ -77,6 +78,8 @@ function kaynakSurumu() {
 	return h.digest('hex');
 }
 
+const tipSurumu = (tip) => tipSurumleri(KOK, ['araclar/plan-render.mjs']).tip(tip);
+
 function calistir(exe, args, ilerleme = null) {
 	return new Promise((resolve) => {
 		const p = spawn(exe, args, {cwd: KOK, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true});
@@ -124,10 +127,26 @@ function bolumBaglami(i) {
 	return b;
 }
 
+let motorSoz = null;
+const motor = () => {
+	if (!motorSoz) motorSoz = (async () => {
+		const [{bundle}, renderer] = await Promise.all([import('@remotion/bundler'), import('@remotion/renderer')]);
+		const serveUrl = await bundle({entryPoint: path.join(KOK, 'src', 'index.tsx')});
+		const tarayici = await renderer.openBrowser('chrome', {chromiumOptions: {gl: 'angle'}, logLevel: 'error'});
+		const inputProps = {plan};
+		const composition = await renderer.selectComposition({serveUrl, id: KOMPOZISYON, inputProps, puppeteerInstance: tarayici, chromiumOptions: {gl: 'angle'}, logLevel: 'error'});
+		return {serveUrl, composition, inputProps, tarayici, renderMedia: renderer.renderMedia};
+	})();
+	return motorSoz;
+};
+const motorKapat = async () => {
+	if (!motorSoz) return;
+	try { const m = await motorSoz; await m.tarayici.close({silent: true}); } catch {}
+};
+
 async function videoRender() {
 	const araliklar = sahneAraliklari();
 	if (!araliklar.length) return {kod: -1, stderr: 'planda render edilecek sahne yok'};
-	const surum = kaynakSurumu();
 	const paftalar = plan.sahneler.filter((s) => s.tip === 'pafta').map((s) => s.p);
 	const cacheDizin = path.join(KOK, '.render-cache', 'sahneler');
 	fs.mkdirSync(cacheDizin, {recursive: true});
@@ -143,6 +162,7 @@ async function videoRender() {
 	let cacheHit = 0;
 	for (let n = 0; n < araliklar.length; n++) {
 		const a = araliklar[n];
+		const surum = {onceki: tipSurumu(plan.sahneler[a.i - 1]?.tip), bu: tipSurumu(plan.sahneler[a.i].tip), motor: 'api1'};
 		const anahtar = hash({surum, profil, fps, genislik, yukseklik, ao, crf,
 			global: {kimlik: plan.kimlik, baslik: plan.baslik, kalip: plan.kalip, altyazi: plan.altyazi, paftalar},
 			sahneler: [plan.sahneler[a.i - 1] || null, plan.sahneler[a.i], {sonrakiGecis: plan.sahneler[a.i + 1]?.gecis}],
@@ -152,14 +172,21 @@ async function videoRender() {
 		if (!fs.existsSync(cache) || fs.statSync(cache).size < 1024) {
 			const gecici = path.join(cacheDizin, `${anahtar}.${process.pid}.tmp.mp4`);
 			let son = -1;
-			const r = await calistir(process.execPath, [CLI, ...remotionArgs(gecici, [`--frames=${a.bas}-${a.bit}`])], (metin) => {
-				for (const m of metin.matchAll(/Rendered\s+(\d+)\/(\d+)/g)) {
-					const yerel = Number(m[2]) ? Number(m[1]) / Number(m[2]) : 0;
-					const yuzde = Math.floor(((n + yerel) / araliklar.length) * 100);
-					if (yuzde !== son) { son = yuzde; console.log(`ILERLEME ${(yuzde / 100).toFixed(2)}`); }
-				}
-			});
-			if (r.kod !== 0 || !fs.existsSync(gecici)) return {kod: r.kod || 1, stderr: r.stderr || `sahne ${a.i + 1} render edilemedi`};
+			try {
+				const m = await motor();
+				await m.renderMedia({
+					composition: m.composition, serveUrl: m.serveUrl, codec: 'h264', outputLocation: gecici, inputProps: m.inputProps,
+					frameRange: [a.bas, a.bit], scale: olcek, crf, concurrency: es > 0 ? es : null, chromiumOptions: {gl: 'angle'},
+					puppeteerInstance: m.tarayici, logLevel: 'error', overwrite: true,
+					onProgress: ({progress}) => {
+						const yuzde = Math.floor(((n + progress) / araliklar.length) * 100);
+						if (yuzde !== son) { son = yuzde; console.log(`ILERLEME ${(yuzde / 100).toFixed(2)}`); }
+					},
+				});
+			} catch (e) {
+				return {kod: 1, stderr: `sahne ${a.i + 1} render edilemedi: ${String((e && e.stack) || e).slice(0, 4000)}`};
+			}
+			if (!fs.existsSync(gecici)) return {kod: 1, stderr: `sahne ${a.i + 1} render edilemedi`};
 			try { fs.renameSync(gecici, cache); }
 			catch (e) {
 				if (!fs.existsSync(cache)) throw e;
@@ -169,6 +196,7 @@ async function videoRender() {
 		parcalar.push(cache);
 	}
 	console.log(`CACHE_SAHNE hit=${cacheHit} miss=${araliklar.length - cacheHit} toplam=${araliklar.length}`);
+	await motorKapat();
 	const liste = path.join(os.tmpdir(), `yt-render-concat-${process.pid}-${Date.now()}.txt`);
 	const kacir = (y) => y.replace(/'/g, "'\\''");
 	fs.writeFileSync(liste, parcalar.map((y) => `file '${kacir(path.resolve(y).replace(/\\/g, '/'))}'`).join('\n'));
