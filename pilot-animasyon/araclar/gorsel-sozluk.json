@@ -1,0 +1,31 @@
+{
+  "_aciklama": "Anlatım–görsel sözlüğü (2026-11-16). Anlatımda geçen somut nesne → onu çizen sahne tipi. 'gosteren' girdisi \"tip\" ya da \"tip:anahtar\" (p içinde anahtar var ve boş değil) ya da \"tip:anahtar=deger\" (p içinde herhangi bir derinlikte anahtar=deger). 'cizilemez': kitin hiç çizemediği şeyler. Derleyici (plan-derle) uyarı verir; senaryo okuması ve konu seçimi de bunu kullanır. İzleyici incelemesinde 'anlatım X diyor, ekranda yok' şikâyeti gelince kelimeyi buraya ekle; kite yeni nesne eklenince 'gosteren'e yaz. Kelimeler küçük harf, kelime sınırıyla aranır.",
+  "nesneler": [
+    { "ad": "toilet", "kelimeler": ["toilet", "toilets", "wc", "lavatory"], "gosteren": ["banyoElektrik", "tesisatKesit"] },
+    { "ad": "sink", "kelimeler": ["sink", "basin", "washbasin", "wash basin"], "gosteren": ["banyoElektrik", "tesisatKesit", "sifonDetay"] },
+    { "ad": "bathtub", "kelimeler": ["bathtub", "tub", "bath tub"], "gosteren": ["banyoElektrik"] },
+    { "ad": "shower", "kelimeler": ["shower tray", "shower head"], "gosteren": ["tesisatKesit"] },
+    { "ad": "mirror", "kelimeler": ["mirror"], "gosteren": ["banyoElektrik"] },
+    { "ad": "fogged mirror", "kelimeler": ["fogged", "misted", "steamed up", "steamed-up"], "gosteren": ["banyoElektrik:bugu=true"] },
+    { "ad": "trap", "kelimeler": ["u-bend", "u bend", "water seal", "trap"], "gosteren": ["sifonDetay", "tesisatKesit"] },
+    { "ad": "drain stack", "kelimeler": ["soil stack", "drain stack", "vent pipe"], "gosteren": ["tesisatKesit", "akis", "sifonDetay"] },
+    { "ad": "pull cord", "kelimeler": ["pull cord", "pull-cord", "cord"], "gosteren": ["banyoElektrik:ulke=uk", "dugmeDetay"] },
+    { "ad": "wall switch", "kelimeler": ["wall switch", "light switch", "plate switch", "switch by the door"], "gosteren": ["banyoElektrik:ulke=us", "banyoElektrik"] },
+    { "ad": "outlet", "kelimeler": ["outlet", "outlets", "plug socket", "socket"], "gosteren": ["banyoElektrik", "kacakDetay"] },
+    { "ad": "consumer unit", "kelimeler": ["consumer unit", "fuse box", "breaker panel", "panel board"], "gosteren": ["rontgenDetay:hat", "kacakDetay"] },
+    { "ad": "dashed line", "kelimeler": ["dashed line", "dotted line"], "gosteren": ["rontgenDetay:hat", "banyoElektrik:kablo", "banyoElektrik:erisim", "temelKesit"] },
+    { "ad": "terrace", "kelimeler": ["terrace", "terraced", "row houses", "row of houses", "wall to wall"], "gosteren": ["abKiyas:ev=teras"] },
+    { "ad": "floor plan", "kelimeler": ["floor plan", "on the plan", "the plan", "from above", "top view"], "gosteren": ["banyoElektrik:plan", "parselPlan"] },
+    { "ad": "map", "kelimeler": ["map", "across the country", "nationwide"], "gosteren": ["noktaHarita"] },
+    { "ad": "basement", "kelimeler": ["basement", "cellar", "crawl space", "crawlspace", "footing", "frost line"], "gosteren": ["temelKesit"] },
+    { "ad": "sun", "kelimeler": ["sun", "sunlight", "sun angle"], "gosteren": ["gunesAcisi"] },
+    { "ad": "eaves", "kelimeler": ["eaves", "overhang"], "gosteren": ["kesit", "gunesAcisi"] },
+    { "ad": "timeline", "kelimeler": ["timeline"], "gosteren": ["zamanRayi"] },
+    { "ad": "ceiling light", "kelimeler": ["ceiling light", "light fitting", "ceiling fitting"], "gosteren": ["banyoElektrik", "rontgenDetay:hat"] }
+  ],
+  "cizilemez": [
+    { "ad": "hand / body", "kelimeler": ["wet hand", "wet hands", "your hand", "a hand", "fingers", "your arm", "a wet arm", "bather"], "not": "kit insan ve el çizmez (yalnız icMekan'da duran manken). Anlatımı nesneye bağla: ipin ucu, düğme, erişim yayı." },
+    { "ad": "steam", "kelimeler": ["steam", "steamy", "vapour", "vapor"], "not": "buhar çizilmez; yalnız aynada hafif buğu var (banyoElektrik odalar[].bugu). 'Fogged mirror' de, sahneye bugu: true koy." },
+    { "ad": "crowd / traffic", "kelimeler": ["crowd", "traffic"], "not": "kit kalabalık ve trafik çizmez (sokak'ta tek araba)." }
+  ]
+}

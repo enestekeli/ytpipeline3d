@@ -15,6 +15,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {planDenetle, sozlukOku} from './gorsel-denetim.mjs';
 
 const KOK = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SEMA = JSON.parse(fs.readFileSync(path.join(KOK, 'src/bina-kit/katalog.sema.json'), 'utf8'));
@@ -465,6 +466,10 @@ export function derle(taslak, zamanlama, secenekler = {}) {
 		}
 		if (Object.keys(say).length < Math.min(6, Math.ceil(serbest.length / 3))) uyarilar.push(`variety: only ${Object.keys(say).length} different scene types in ${serbest.length} scenes`);
 	}
+
+	// ---- 4a. anlatım–görsel sözlüğü (araclar/gorsel-sozluk.json): anlatılan nesneyi çizen sahne var mı,
+	// söylendiği sahne gereken seçeneği açıyor mu, kitin çizemediği bir şey mi anlatılıyor. Uyarı; derlemeyi durdurmaz.
+	for (const u of planDenetle(sozlukOku(), sahneler, birimler)) uyarilar.push(u);
 
 	// ---- 4b. kanal ayarlı ritim kapısı
 	// Sahne başlangıçları, zamanlı görsel olaylar ve kamera anahtarları birer görsel bilgi vuruşudur.

@@ -385,7 +385,28 @@ function olustur({ repoKok, yuklemeDir, ciktiDir, ffmpeg = "ffmpeg", ffprobe = "
     if (!paket.tanim.katalog) return "";
     const yol = path.resolve(paket.proje, paket.tanim.katalog);
     if (!yol.startsWith(path.resolve(paket.proje))) throw new Error("katalog proje klasörünün dışında");
-    return fs.existsSync(yol) ? fs.readFileSync(yol, "utf8") : "";
+    const metin = fs.existsSync(yol) ? fs.readFileSync(yol, "utf8") : "";
+    return metin + sozlukBolumu(paket);
+  }
+
+  // Paket bir anlatım–görsel sözlüğü tanımlıyorsa (uretici.json → gorselSozluk) sahne planını yazan modele
+  // katalogun sonunda kısa bir tablo olarak verilir: anlatılan nesne → onu çizen sahne. Derleyici aynı
+  // sözlükle uyarı üretir; model baştan bilirse uyarı turuna gerek kalmaz (2026-11-16).
+  function sozlukBolumu(paket) {
+    if (!paket.tanim.gorselSozluk) return "";
+    const yol = path.resolve(paket.proje, paket.tanim.gorselSozluk);
+    if (!yol.startsWith(path.resolve(paket.proje)) || !fs.existsSync(yol)) return "";
+    let s;
+    try { s = JSON.parse(fs.readFileSync(yol, "utf8")); } catch (e) { return ""; }
+    const satirlar = (s.nesneler || []).map((n) => `| ${(n.kelimeler || []).slice(0, 4).join(", ")} | ${(n.gosteren || []).join(" or ")} |`);
+    const yok = (s.cizilemez || []).map((c) => (c.kelimeler || []).slice(0, 4).join(", "));
+    const bas = [
+      "", "", "## Narration words → picture", "",
+      "When a sentence names one of these objects, the scene playing UNDER that sentence must draw it (\"type:key\" = that option set in p, \"type:key=value\" = set to that value). The compiler warns when it does not.",
+      "", "| narration says | scene that draws it |", "|---|---|",
+    ];
+    const son = yok.length ? ["", "The kit cannot draw: " + yok.join("; ") + ". Put the drawn object that the sentence is about on screen instead."] : [];
+    return [...bas, ...satirlar, ...son, ""].join("\n");
   }
 
   function komutCalistir(paket, ad, degiskenler, { sinirMs = 5 * 60 * 1000, satir = null, isId = null } = {}) {

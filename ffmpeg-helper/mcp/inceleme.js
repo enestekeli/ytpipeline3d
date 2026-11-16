@@ -24,6 +24,14 @@ function kanalSatiri(g) {
   return g.kanalOzeti ? `Kanal: ${g.kanalOzeti}.` : g.kanal ? `Kanal: ${g.kanal}.` : "";
 }
 
+// Sözlük taraması (sunucu.js → gorsel-denetim.mjs senaryoDenetle) senaryoda kitin çizemediği bir şey bulduysa
+// ajanlara somut liste olarak verilir; genel "görüntü vaadi" maddesinden daha isabetli.
+function gorselSatiri(g) {
+  const c = (g.gorsel && g.gorsel.cizilemez) || [];
+  if (!c.length) return "";
+  return `\nSözlük taraması — kit bunları ÇİZEMEZ ama senaryoda geçiyor; her biri için cümleyi çizilebilir bir nesneye bağlayan düzeltme öner:\n${c.map((x) => `- "${x.kelime}": ${x.not}`).join("\n")}\n`;
+}
+
 // ---------------------------------------------------------------- senaryo (ses öncesi)
 
 const SENARYO_CIKTI = `Çıktı biçimi:
@@ -54,7 +62,7 @@ Ek olarak bak (eleştirel göz):
 - DOĞRULUK: uzman bir izleyicinin yorumda "aslında…" diye düzelteceği iddialar. Kanıt paketinde karşılığı olmayan sayı, yaygınlık ("most", "millions") ve nedensellik iddiaları. Kendi bilginden bir düzeltme önerirsen "pakette yok, doğrulanmalı" diye işaretle.
 - KRONOLOJİ: tarihler ve sürümler okuyucunun kafasında doğru sırada mı?
 ${SENARYO_ORTAK_KONTROL}
-
+${gorselSatiri(g)}
 ${SENARYO_CIKTI}`;
 }
 
@@ -70,7 +78,7 @@ Ek olarak bak (sıradan izleyici gözü):
 - Hangi terimler seni kaybetti? Hangi yerde "bunu zaten anladım" deyip çıkmak istedin?
 - Gerçekçi tahminin: videonun yüzde kaçını dinlerdin, nerede kapatırdın?
 ${SENARYO_ORTAK_KONTROL}
-
+${gorselSatiri(g)}
 ${SENARYO_CIKTI}`;
 }
 

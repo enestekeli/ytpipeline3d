@@ -227,6 +227,32 @@ function taramaGorunumu(rapor) {
   };
 }
 
+// Kanalın üretici paketi: proje klasörü + uretici.json (katalog, görsel sözlük). Kod üretmeyen kanalda tanim null.
+function ureticiPaketi(kanalDir) {
+  let ayar = {};
+  try { ayar = JSON.parse(fs.readFileSync(path.join(kanalDir, "ayarlar.json"), "utf8")); } catch (e) {}
+  const out = { ayar, proje: null, tanim: null };
+  if (ayar.uretici && ayar.uretici.proje) {
+    try {
+      out.proje = path.join(REPO_KOK, ayar.uretici.proje);
+      out.tanim = JSON.parse(fs.readFileSync(path.join(out.proje, "uretici.json"), "utf8"));
+    } catch (e) { out.tanim = null; }
+  }
+  return out;
+}
+
+// Paketin anlatım–görsel sözlüğü ve denetim modülü (sözlüğün yanındaki gorsel-denetim.mjs). Yoksa null.
+function gorselDenetimi(paket) {
+  if (!paket || !paket.proje || !paket.tanim || !paket.tanim.gorselSozluk) return null;
+  const sozlukYol = path.join(paket.proje, paket.tanim.gorselSozluk);
+  const modul = path.join(path.dirname(sozlukYol), "gorsel-denetim.mjs");
+  if (!fs.existsSync(sozlukYol) || !fs.existsSync(modul)) return null;
+  try {
+    const m = require(modul);
+    return { m, sozluk: m.sozlukOku(sozlukYol) };
+  } catch (e) { return null; }
+}
+
 const ARACLAR = [
   {
     name: "kanallar",
@@ -607,16 +633,10 @@ const ARACLAR = [
       let senaryoDosya = null;
       if (is.senaryo) { senaryoDosya = path.join(incDir, "senaryo.txt"); fs.writeFileSync(senaryoDosya, String(is.senaryo), "utf8"); }
       else senaryoDosya = varsa(path.join(isKlasoru, "02-senaryo.txt"));
-      let ayar = {};
-      try { ayar = JSON.parse(fs.readFileSync(path.join(kanalDir, "ayarlar.json"), "utf8")); } catch (e) {}
-      let katalogDosya = null;
-      if (ayar.uretici && ayar.uretici.proje) {
-        try {
-          const proje = path.join(REPO_KOK, ayar.uretici.proje);
-          const tanim = JSON.parse(fs.readFileSync(path.join(proje, "uretici.json"), "utf8"));
-          if (tanim.katalog) katalogDosya = varsa(path.join(proje, tanim.katalog));
-        } catch (e) {}
-      }
+      const uPaket = ureticiPaketi(kanalDir);
+      const ayar = uPaket.ayar;
+      const katalogDosya = uPaket.tanim && uPaket.tanim.katalog ? varsa(path.join(uPaket.proje, uPaket.tanim.katalog)) : null;
+      const gd = gorselDenetimi(uPaket);
       const paket = (is.baslik_paketleri || [])[0];
       const g = {
         tur: a.tur, kanal: is.kanal, kanalOzeti: ayar.ad || is.kanal,
@@ -626,6 +646,7 @@ const ARACLAR = [
         srtDosya: varsa(path.join(isKlasoru, "05-altyazi.srt")) || varsa(path.join(isKlasoru, "yerel-ses.srt")),
         planDosya: varsa(path.join(isKlasoru, "sahne-taslak.json")),
         ciktiKlasoru: path.join(incDir, "kareler"),
+        gorsel: gd && is.senaryo ? gd.m.senaryoDenetle(gd.sozluk, is.senaryo) : null,
       };
       if (a.tur === "video") {
         const dr = await istek(h, `/uretici/is/${ureticiIsKimligi(a.is_id)}/durum`, { method: "GET" }, 20000);
@@ -637,7 +658,46 @@ const ARACLAR = [
         g.tabakaKlasoru = rapor.kontrolDir || dr.rapor.kontrolDir || (tabakalar[0] ? path.dirname(tabakalar[0].dosya) : null);
         g.tabakaSayisi = tabakalar.length;
       }
-      return incelemeIstemleri(g);
+      const sonuc = incelemeIstemleri(g);
+      if (g.gorsel) sonuc.gorsel_denetim = { cizilemez: g.gorsel.cizilemez.map((c) => `"${c.kelime}" — ${c.not}`), anlatilan_nesneler: g.gorsel.nesneler.map((n) => `${n.ad} → ${n.gosteren.join(" | ")}`) };
+      return sonuc;
+    },
+  },
+  {
+    name: "kit_kapsami",
+    description: "Konu seçiminden ÖNCE (konu_sec kararında): kanalın kodla çizebildiği sahne tipleri, anlatım–görsel sözlüğü (nesne → onu çizen sahne) ve kitin çizemedikleri; is_id verilirse konu önerilerinin başlık/açıklamasında geçen nesneler ve çizilemeyenler. Seçeceğin konunun anahtar görsellerini bu listeye eşle; biri yoksa başka konu seç ya da kiti ÖNCE ve video yolunun dışında genişlet.",
+    inputSchema: { type: "object", properties: { is_id: { type: "string", description: "İsteğe bağlı: konu önerileri bu işten okunur." }, ...KANAL } },
+    async calistir(a) {
+      const h = await secici(a.kanal);
+      let kanal = kanalKlasoru(h, a, true);
+      let konular = [];
+      if (a.is_id) {
+        const is = cevapOk(await komut(h, { tip: "mcpIs", id: a.is_id }), "kit_kapsami").is;
+        kanal = (is && is.kanal) || kanal;
+        konular = (is && is.konu_onerileri) || [];
+      }
+      if (!kanal) throw new Error("kit_kapsami: kanal belirlenemedi; kanal parametresi ver");
+      const paket = ureticiPaketi(path.join(REPO_KOK, "kanallar", kanal));
+      if (!paket.tanim) return { kod_uretici: false, not: "Bu kanal kodla üretmiyor; kit kontrolü gerekmez." };
+      const tipler = [];
+      const katalogYol = paket.tanim.katalog ? path.join(paket.proje, paket.tanim.katalog) : null;
+      if (katalogYol && fs.existsSync(katalogYol)) {
+        for (const m of fs.readFileSync(katalogYol, "utf8").matchAll(/^\| `([a-zA-Z]+)` \| [\d.]+ \| ([^|]+)\|/gm)) tipler.push(`${m[1]}: ${m[2].replace(/\*\*/g, "").trim().slice(0, 120)}`);
+      }
+      const gd = gorselDenetimi(paket);
+      const sozluk = gd ? gd.sozluk : { nesneler: [], cizilemez: [] };
+      return {
+        sahne_tipleri: tipler,
+        sozluk: (sozluk.nesneler || []).map((n) => `${n.ad} → ${(n.gosteren || []).join(" | ")}`),
+        cizilemez: (sozluk.cizilemez || []).map((c) => `${c.ad}: ${c.not}`),
+        konular: konular.map((k, i) => {
+          const baslik = typeof k === "string" ? k : k.baslik;
+          const metin = typeof k === "string" ? k : `${k.baslik || ""} ${k.aciklama || ""}`;
+          const t = gd ? gd.m.senaryoDenetle(gd.sozluk, metin) : { nesneler: [], cizilemez: [] };
+          return { sira: (k && k.sira) || i + 1, baslik, nesneler: t.nesneler.map((n) => n.ad), cizilemez: t.cizilemez.map((c) => c.ad) };
+        }),
+        yonerge: "En güçlü 2-3 aday için konunun ANAHTAR GÖRSELLERİNİ yaz: açılış nesnesi, karşılaştırma, mekanizma, ters köşenin nesnesi, ev kontrolü. Her birini sahne_tipleri ve sozluk ile eşle. Hepsi çizilebiliyorsa o konu adaydır. Biri çizilemiyorsa ya başka konu seç ya da önce kiti genişlet: yeni sahne tipi video yolunda (render döngüsü içinde) yazılmaz, ayrı oturumda bitirilir, sonra yeni_video. Tam otomatik çalışıyorsan kapsanan konuyu seç ve kit isteyen güçlü konuyu raporunda 'önce kit: <eksik görsel>' diye bildir.",
+      };
     },
   },
   {
@@ -689,7 +749,7 @@ const REHBER = `YT Pipeline 3D: Chrome uzantısının KODLA ANİMASYON video ak�
 1. Gerekirse kanallar ile kanalı belirle (tek kanal açıksa gerekmez). Başlamadan saglik_kontrol; ses GenAIPro ile yapılıyorsa kredi: bir senaryoya (~25-30 bin) yetmiyorsa kullanıcıya baştan söyle. Kanalda ilk videodan önce ve paket değiştikten sonra uretici_kontrol (kredisiz; kare: true gerçek render sınar).
 2. yeni_video → is_id al. Sonra döngü: bekle(is_id) → gelen "karar"a göre davran → tekrar bekle. İş listesi için isler sadece_aktif: true. 'karar: null' dönerse yeniden bekle çağır; "duraklatildi" derse ilerlet.
 3. Kararlar:
-   - konu_sec: is_detay(alanlar: ["konu_onerileri"]) ile önerileri oku. Kanalın profiline (kanallar/<kanal>/ ayarlar.json, policies/ ve analiz dosyaları) ve geçmiş videolara en uygun, en güçlü vaadi olanı seç → konu_sec. Hiçbiri uygun değilse bir kez konu_yenile.
+   - konu_sec: is_detay(alanlar: ["konu_onerileri"]) ile önerileri oku. Kanalın profiline (kanallar/<kanal>/ ayarlar.json, policies/ ve analiz dosyaları) ve geçmiş videolara en uygun, en güçlü vaadi olanı seç. Kod üretici kanalında ÖNCE kit_kapsami(is_id): en güçlü 2-3 adayın anahtar görsellerini (açılış nesnesi, karşılaştırma, mekanizma, ters köşe nesnesi, ev kontrolü) sahne tiplerine ve sözlüğe eşle. Kit çizemiyorsa o konuyu bu videoda seçme: yeni sahne tipi video yolunda yazılmaz, bir video 5 saate böyle çıktı. Sonra konu_sec. Hiçbiri uygun değilse bir kez konu_yenile.
    - kalite_karari: kalite_karari "duzelt" KULLANMA (senaryoyu baştan yazdırır). (1) is_detay(alanlar: ["kalite_raporu", "senaryo"]) oku; ifade_uyarisi varsa (kalıp tekrar, kalıp açılış, meta cümle, kanal ifade kuralı) onları da düzelt. (2) SES ALINMADAN İZLEYİCİ OKUMASI: inceleme_hazirla(is_id, tur: "senaryo") → dönen 2 ajanı (eleştirel + sıradan izleyici) Agent ile AYNI ANDA başlat; 3-4 dk sürer. Sesten sonra senaryo düzeltmek yeniden seslendirme demek, bu yüzden atlama. (3) Raporu, ifade uyarılarını ve iki ajanın önerilerini birleştir; kanıt paketinde karşılığı olmayan doğruluk önerisini uygulama. Hepsini TEK duzenle çağrısında hedefli "degistir" adımlarıyla uygula ({alan: "senaryo", eski: tam bir kez geçen parça, yeni: düzeltilmiş hali}). Bitince kalite_karari "devam".
    - baslik_sec: birbirinden farklı açılar taşıyan en güçlü 3 başlığı seç; 'yasak' uyarılı başlıkları seçme. siralar'ın SIRASI A/B/C'dir. Kendi yazdığın A başlığı için a_basligi ver.
    - Ses ve açıklamadan sonra akış kendi ilerler: SAHNE_PLANI_YAZILIYOR (model anlatım birimlerini sahne kataloğuna dağıtır; derleyici doğrular, reddederse 3 kez yeniden yazdırır) → KOD_RENDER (önce taslak preflight: plan karelerinde çakışma/çapa/kesişme denetimi; temizse yerel render + ses birleştirme + otomatik tarama; kredi yok, 20 dk'lık video 30-40 dk sürebilir; isler "render: kod:render %42" gösterir) → karar video_tarama.

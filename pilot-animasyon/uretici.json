@@ -5,6 +5,7 @@
   "surum": 2,
   "cacheDosyalari": ["src/bina-kit", "src/noki", "src/index.tsx", "package-lock.json", "remotion.config.ts", "araclar/plan-render.mjs"],
   "katalog": "src/bina-kit/KATALOG.md",
+  "gorselSozluk": "araclar/gorsel-sozluk.json",
   "sesEfektleri": { "kalem": "public/sfx/kalem.wav", "tik": "public/sfx/tik.wav" },
   "video": { "genislik": 1920, "yukseklik": 1080, "fps": 30, "sesli": false },
   "renderProfilleri": {
