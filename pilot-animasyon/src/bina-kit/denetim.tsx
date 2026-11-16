@@ -30,6 +30,8 @@ export type DenetimVeri = {
 	disi?: boolean;
 	/** Bu kökün içindeki hazır bileşen bağlantıları tek bir doğrulanmış montajdır. */
 	montaj?: boolean;
+	/** İç içe montajları tek montajda birleştirir (ör. duvar duvara bitişik evlerden oluşan teras sırası). */
+	kapsayan?: boolean;
 };
 
 type Parca = {m: THREE.Mesh; obb: OBB; kutu: THREE.Box3; renk: string; veri: DenetimVeri; montaj?: THREE.Object3D};
@@ -47,8 +49,14 @@ const denetimVerisi = (o: THREE.Object3D): DenetimVeri => {
 };
 
 const montajKoku = (o: THREE.Object3D): THREE.Object3D | undefined => {
-	for (let q: THREE.Object3D | null = o; q; q = q.parent) if ((q.userData?.denetim as DenetimVeri | undefined)?.montaj) return q;
-	return undefined;
+	let en: THREE.Object3D | undefined;
+	let kapsayan: THREE.Object3D | undefined;
+	for (let q: THREE.Object3D | null = o; q; q = q.parent) {
+		const v = q.userData?.denetim as DenetimVeri | undefined;
+		if (v?.montaj && !en) en = q;
+		if (v?.montaj && v.kapsayan) kapsayan = q;
+	}
+	return kapsayan ?? en;
 };
 
 const izinliKesisim = (a: Parca, b: Parca) =>

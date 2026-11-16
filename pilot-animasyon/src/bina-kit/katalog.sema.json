@@ -129,6 +129,8 @@
     "rontgenDetay": { "enAzSure": 5, "p": {
       "icerik": { "tur": "secenek", "secenek": ["duvar", "boru", "yalitim", "catlak"] }, "t": { "tur": "zaman" },
       "etiket": { "tur": "metin", "zorunlu": true, "enFazla": 26 }, "vurgu": { "tur": "sayi", "enAz": 0, "enCok": 5 },
+      "ev": { "tur": "secenek", "secenek": ["kutu", "besik"] },
+      "hat": { "tur": "nesne", "alanlar": { "t": { "tur": "zaman", "zorunlu": true }, "etiket": { "tur": "metin", "enFazla": 22 } } },
       "katmanlar": { "tur": "dizi", "enAzOge": 2, "enFazlaOge": 6, "oge": { "tur": "nesne", "alanlar": {
         "ad": { "tur": "metin", "enFazla": 18 }, "renk": { "tur": "renk", "zorunlu": true } } } } } },
     "kesit": { "enAzSure": 4, "p": {
@@ -184,9 +186,9 @@
       "yil": { "tur": "metin", "zorunlu": true, "enFazla": 10 }, "baslik": { "tur": "metin", "zorunlu": true, "enFazla": 40 },
       "alinti": { "tur": "metin", "zorunlu": true, "enFazla": 58 }, "kaynak": { "tur": "metin", "enFazla": 60 }, "t": { "tur": "zaman" }, "satir": { "tur": "sayi", "enAz": 2, "enCok": 12 } } },
     "abKiyas": { "enAzSure": 6, "p": {
-      "sol": { "tur": "nesne", "zorunlu": true, "alanlar": { "ev": { "tur": "secenek", "zorunlu": true, "secenek": ["kutu", "egimli", "kirma", "besik"] },
+      "sol": { "tur": "nesne", "zorunlu": true, "alanlar": { "ev": { "tur": "secenek", "zorunlu": true, "secenek": ["kutu", "egimli", "kirma", "besik", "teras"] },
         "baslik": { "tur": "metin", "zorunlu": true, "enFazla": 20 }, "deger": { "tur": "metin", "enFazla": 14 }, "t": { "tur": "zaman" } } },
-      "sag": { "tur": "nesne", "zorunlu": true, "alanlar": { "ev": { "tur": "secenek", "zorunlu": true, "secenek": ["kutu", "egimli", "kirma", "besik"] },
+      "sag": { "tur": "nesne", "zorunlu": true, "alanlar": { "ev": { "tur": "secenek", "zorunlu": true, "secenek": ["kutu", "egimli", "kirma", "besik", "teras"] },
         "baslik": { "tur": "metin", "zorunlu": true, "enFazla": 20 }, "deger": { "tur": "metin", "enFazla": 14 }, "t": { "tur": "zaman" } } },
       "tDeger": { "tur": "zaman" } } },
     "oranCubugu": { "enAzSure": 6, "p": {

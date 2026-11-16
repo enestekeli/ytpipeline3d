@@ -16,10 +16,20 @@ import type {SahneBilesen} from './sahneler-a';
 import {KenarEtiketleri} from './sahneler-d';
 import {Etiket, Kimlik, KirmiziDaire, MONO, PAFTA, RENK, Sahne3D, Sayi, type V3, ara, useYazi, yumusat} from './temel';
 
-type EvTip = 'kutu' | 'egimli' | 'kirma' | 'besik';
+type EvTip = 'kutu' | 'egimli' | 'kirma' | 'besik' | 'teras';
+/** teras: üç dar beşik çatılı ev duvar duvara (İngiliz "terrace" sırası) — tek müstakil ev bitişik nizamı anlatmıyordu. */
+const TerasSira: React.FC<{k: V3}> = ({k}) => (
+	<group position={k} userData={{denetim: {montaj: true, kapsayan: true}}}>
+		{[-1, 0, 1].map((s) => (
+			<group key={s} position={[s * 2.97, 0, 0]} scale={[0.45, 1, 1]}>
+				<EskiEv k={[0, 0, 0]} w={6.6} d={6.2} tip="beşik" />
+			</group>
+		))}
+	</group>
+);
 const Ev: React.FC<{tip: EvTip; k: V3}> = ({tip, k}) =>
-	tip === 'kutu' ? <KutuEv k={k} w={5.4} d={6.0} h={5.8} /> : tip === 'egimli' ? <GunesEv k={k} w={5.4} d={6.0} hAlt={5.4} hUst={7.1} /> : <EskiEv k={k} w={6.6} d={6.2} tip={tip === 'besik' ? 'beşik' : 'kirma'} />;
-const EV_YUK: Record<EvTip, number> = {kutu: 6.1, egimli: 7.2, kirma: 7.6, besik: 7.6};
+	tip === 'teras' ? <TerasSira k={k} /> : tip === 'kutu' ? <KutuEv k={k} w={5.4} d={6.0} h={5.8} /> : tip === 'egimli' ? <GunesEv k={k} w={5.4} d={6.0} hAlt={5.4} hUst={7.1} /> : <EskiEv k={k} w={6.6} d={6.2} tip={tip === 'besik' ? 'beşik' : 'kirma'} />;
+const EV_YUK: Record<EvTip, number> = {kutu: 6.1, egimli: 7.2, kirma: 7.6, besik: 7.6, teras: 7.6};
 
 /** Vurgu işareti: pafta kimliğinde revizyon bulutu + delta, değilse kırmızı daire. */
 const Isaret: React.FC<{x: number; y: number; r: number; u: number; n: number}> = ({x, y, r, u, n}) =>

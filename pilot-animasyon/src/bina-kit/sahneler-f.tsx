@@ -4,7 +4,7 @@
  */
 import React from 'react';
 import * as THREE from 'three';
-import {Kutu, KutuEv} from '../noki/parcalar';
+import {EskiEv, Kutu, KutuEv} from '../noki/parcalar';
 import type {SahneBilesen} from './sahneler-a';
 import {type DisEtiketGirdi, KenarEtiketleri} from './sahneler-d';
 import {Etiket, PAFTA, RENK, Sayi, Sahne3D, type V3, ara, useKavramRengi, yumusat} from './temel';
@@ -26,32 +26,64 @@ const Boru: React.FC<{noktalar: V3[]; renk: string; cap?: number; opak?: number}
 
 // ---------------------------------------------------------------- röntgen dairesi
 export type RontgenKatman = {ad?: string; renk: string};
-export type RontgenDetayP = {icerik?: 'duvar' | 'boru' | 'yalitim' | 'catlak'; t?: number; etiket: string; katmanlar?: RontgenKatman[]; vurgu?: number};
+export type RontgenDetayP = {
+	icerik?: 'duvar' | 'boru' | 'yalitim' | 'catlak';
+	t?: number;
+	etiket: string;
+	katmanlar?: RontgenKatman[];
+	vurgu?: number;
+	/** ev: 'kutu' (varsayılan, düz çatı) | 'besik' (İngiliz beşik çatılı ev). */
+	ev?: 'kutu' | 'besik';
+	/** hat: inceleme noktasından evin içinden aşağı, zemin kattaki sigorta kutusuna inen kesikli çizgi. */
+	hat?: {t: number; etiket?: string};
+};
 export const RontgenDetay: SahneBilesen<RontgenDetayP> = ({sn, sure, p, kamera}) => {
 	const t = p.t ?? 0.8;
 	const u = yumusat(ara(sn, [t, t + 0.8], [0, 1]));
 	const icerik = p.icerik ?? 'yalitim';
 	const ad = p.etiket;
 	const hataRenk = useKavramRengi('hata', RENK.kirmizi);
+	const besik = p.ev === 'besik';
+	const zOn = besik ? 3.31 : 3.41;
+	const hatU = p.hat ? yumusat(ara(sn, [p.hat.t, p.hat.t + 2.2], [0, 1])) : 0;
 	return (
-		<Sahne3D sn={sn} kamera={kamera ?? varsayilanKamera(sure)} capalar={u > 0.5 ? {inceleme: [-2.65, 3.25, 3.41]} : {}} ust={(_, izd, gorunurluk) => {
+		<Sahne3D sn={sn} kamera={kamera ?? varsayilanKamera(sure)} capalar={u > 0.5 ? {inceleme: [-2.65, 3.25, zOn]} : {}} ust={(_, izd, gorunurluk) => {
 			const gor = gorunurluk.inceleme?.gorunur === false ? 0 : 1;
-			const capa = izd([-2.65, 3.25, 3.41]);
+			const capa = izd([-2.65, 3.25, zOn]);
+			// kesikli hat: tavan armatüründen duvar içinden aşağı, zemin katta kapı yanındaki sigorta kutusuna
+			const hatNok = [izd([-2.65, 3.25, zOn]), izd([-2.65, 1.25, zOn]), izd([-5.2, 1.25, zOn])];
+			const hatUz = hatNok.slice(1).reduce((a, q, i) => a + Math.hypot(q.x - hatNok[i].x, q.y - hatNok[i].y), 0);
+			const kutuNok = hatNok[2];
 			const cx = capa.x < 960 ? Math.min(1600, capa.x + 520) : Math.max(320, capa.x - 520);
 			const cy = Math.max(300, Math.min(690, capa.y));
 			return <>
 				<svg width={1920} height={1080} style={{position: 'absolute', inset: 0}}>
+					{p.hat && hatU > 0.01 ? (
+						<>
+							<defs>
+								<mask id="rontgen-hat-maske">
+									<polyline points={hatNok.map((q) => `${q.x},${q.y}`).join(' ')} fill="none" stroke="#fff" strokeWidth={14} strokeDasharray={`${hatUz * hatU} ${hatUz}`} />
+								</mask>
+							</defs>
+							<polyline points={hatNok.map((q) => `${q.x},${q.y}`).join(' ')} fill="none" stroke={hataRenk} strokeWidth={6} strokeDasharray="18 12" strokeLinecap="round" mask="url(#rontgen-hat-maske)" />
+							<rect x={kutuNok.x - 34} y={kutuNok.y - 26} width={68} height={52} rx={4} fill="#f4f0e6" stroke={hataRenk} strokeWidth={5} opacity={ara(hatU, [0.85, 1], [0, 1])} />
+						</>
+					) : null}
 					<line x1={capa.x} y1={capa.y} x2={cx + (capa.x < cx ? -250 : 250)} y2={cy} stroke={PAFTA.grafit} strokeWidth={2} opacity={u*gor} />
 					<circle cx={capa.x} cy={capa.y} r={8} fill={hataRenk} opacity={u*gor} />
 					<circle cx={cx} cy={cy} r={250 * u} fill="rgba(244,240,229,0.97)" stroke={hataRenk} strokeWidth={7} opacity={gor} />
 					<circle cx={cx} cy={cy} r={225 * u} fill="none" stroke={PAFTA.grafitAcik} strokeWidth={2} strokeDasharray="8 10" opacity={gor} />
 					{u > 0.1 && gor ? <g transform={`translate(${cx - 1390} ${cy - 490})`}><RontgenCizimi tur={icerik} u={u} katmanlar={p.katmanlar} vurgu={p.vurgu} /></g> : null}
 				</svg>
+				{p.hat?.etiket ? (() => {
+					const k = hatNok[2];
+					return <div style={{position: 'absolute', left: k.x - 200, width: 400, top: k.y + 38, textAlign: 'center', opacity: ara(hatU, [0.85, 1], [0, 1]), fontFamily: 'IBM Plex Sans Condensed, sans-serif', fontWeight: 600, fontSize: 30, color: PAFTA.grafit}}><span style={{background: 'rgba(250,249,246,.94)', padding: '3px 10px'}}>{p.hat.etiket}</span></div>;
+				})() : null}
 				<div style={{position:'absolute',left:cx-280,top:cy+258,width:560,textAlign:'center',opacity:u*gor,fontFamily:'IBM Plex Sans Condensed, sans-serif',fontWeight:600,fontSize:38,color:PAFTA.grafit}}><span style={{background:'rgba(250,249,246,.94)',padding:'4px 12px'}}>{ad}</span></div>
 			</>
 		}}>
-			<group position={[-4.3, 0, 0]}><KutuEv k={[0, 0, 0]} /></group>
-			<Kutu b={[1.35, 1.8, 0.035]} k={[-2.65, 3.25, 3.37]} renk={hataRenk} opak={0.25 + 0.35 * u} cizgi={0.8} />
+			<group position={[-4.3, 0, 0]}>{besik ? <EskiEv k={[0, 0, 0]} w={6.6} d={6.2} tip="beşik" /> : <KutuEv k={[0, 0, 0]} />}</group>
+			<Kutu b={[1.35, 1.8, 0.035]} k={[-2.65, 3.25, zOn - 0.04]} renk={hataRenk} opak={0.25 + 0.35 * u} cizgi={0.8} />
 		</Sahne3D>
 	);
 };

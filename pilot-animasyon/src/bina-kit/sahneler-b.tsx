@@ -314,16 +314,25 @@ const Noktalar: React.FC<{sn: number; nokta: Nokta[]; bolgeler: Bolge[]; boy: nu
 		const o = new THREE.Object3D();
 		const c = new THREE.Color();
 		nokta.forEach((n, i) => {
-			const bi = bolgeBul(n, bolgeler);
-			const b = bolgeler[bi];
 			// taban: ilk 0,8 sn'de bütün harita belirir
 			const taban = yumusat(ara(sn, [n.r * 0.5, n.r * 0.5 + 0.3], [0, 1]));
-			const u = b ? yumusat(ara(sn, [b.t + n.r * 0.8, b.t + n.r * 0.8 + 0.4], [0, 1])) : 0;
-			o.position.set(n.x, boy * 0.43 + Math.sin(u * Math.PI) * 0.25, n.z);
-			o.scale.setScalar(Math.max(0.001, taban * (1 + Math.sin(u * Math.PI) * 0.25)));
+			// Noktayı kapsayan bütün sınırlı bölgeler zaman sırasıyla üst üste boyar: "bütün ülke" kutusundan
+			// sonra gelen batı/orta/doğu bölgeleri artık görünür (eskiden ilk eşleşen kazanıp gerisi hiç boyanmıyordu).
+			c.set(ZEMIN_NOKTA);
+			let zip = 0;
+			bolgeler.forEach((g, k) => {
+				if (!(g.lon || g.lat)) return;
+				if (g.lon && !(n.lon >= g.lon[0] && n.lon < g.lon[1])) return;
+				if (g.lat && !(n.lat >= g.lat[0] && n.lat < g.lat[1])) return;
+				const u = yumusat(ara(sn, [g.t + n.r * 0.8, g.t + n.r * 0.8 + 0.4], [0, 1]));
+				if (u <= 0) return;
+				c.lerp(new THREE.Color(bolgeRengi(bolgeler, k)), u);
+				zip = Math.max(zip, Math.sin(u * Math.PI));
+			});
+			o.position.set(n.x, boy * 0.43 + zip * 0.25, n.z);
+			o.scale.setScalar(Math.max(0.001, taban * (1 + zip * 0.25)));
 			o.updateMatrix();
 			m.setMatrixAt(i, o.matrix);
-			c.set(ZEMIN_NOKTA).lerp(new THREE.Color(bolgeRengi(bolgeler, bi)), b ? u : 0);
 			m.setColorAt(i, c);
 		});
 		m.instanceMatrix.needsUpdate = true;
@@ -382,7 +391,8 @@ export const NoktaHarita: SahneBilesen<NoktaHaritaP> = ({sn, p, kamera}) => {
 	});
 	// bir bölgenin etiketi, aynı yere bağlanan sonraki bölge belirince söner
 	const sonrakiT = (i: number) => {
-		const k = p.bolgeler.findIndex((b, j) => j > i && !sinirsiz(b) && hedef[j] === hedef[i]);
+		// yalnız etiketli bölge önceki etiketi söndürür; etiketsiz bölge (yalnız boyama) etiketi silmez
+		const k = p.bolgeler.findIndex((b, j) => j > i && !sinirsiz(b) && !!b.etiket && hedef[j] === hedef[i]);
 		return k >= 0 ? p.bolgeler[k].t : Infinity;
 	};
 	const bolgeDurumu = (i: number) => {

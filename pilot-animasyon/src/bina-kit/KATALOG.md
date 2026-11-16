@@ -119,7 +119,7 @@ House shapes used below: `kutu` (new flat-roof box, attached garage), `egimli` (
 | `sokak` | 4 | a street of houses with road, pole, tree, car | `evler`* (3–9 house shapes, left to right), `aralik` (gap between houses in m, 1.2–10; small = tight new street), `agac`, `araba`, `direk` (true/false) |
 | `vurguSira` | 4 | a row of houses where chosen ones light up | `evler`* (3–7 of `{tip, vurgu, t}`; `vurgu`: `turuncu` \| `kirmizi` \| `x` (crossed out) \| `soru` (question mark)), `etiket` (≤28), `iptal` (time: the `etiket` — the common answer — is struck through in red, at the words that reject it) |
 | `isaretliEv` | 4 | one house, numbered revision clouds on spots, labels beside the house | `ev` (shape), `isaretler`* (1–4 of `{t, n, r, etiket, carpi}`; `n` = house anchor, `r` = cloud radius px 24–70, `etiket` ≤26, `carpi` true = struck out) |
-| `abKiyas` | 6 | two houses on two plinths, A against B, with a value under each | `sol`*, `sag`* (`{ev, baslik ≤20, deger ≤14, t}`), `tDeger` (when the values appear) |
+| `abKiyas` | 6 | two houses on two plinths, A against B, with a value under each | `sol`*, `sag`* (`{ev, baslik ≤20, deger ≤14, t}`), `tDeger` (when the values appear); `ev` also takes `teras`: three narrow gable houses joined wall to wall (a British terrace) |
 | `parselPlan` | 5 | the lot from straight above, the house footprint filled in | `pay` (extra band outside the wall in m, 0–1.5), `etiket` (≤14), `olcu` (≤10, a dimension text), `t0` (when the footprint fills) |
 | `sinirDuzlemi` | 5 | two houses, the lot line and the sloped setback plane | `h0`, `egim` (height in m at the line, slope), `etiket` (≤26), `solSacak`, `t0` |
 
@@ -145,7 +145,7 @@ These use the shared camera, projected anchors and edge-label columns. Use them 
 
 | type | min s | shows | `p` |
 |---|---|---|---|
-| `rontgenDetay` | 5 | a whole house with a projected inspection point and a dynamic circular X-ray inset | `icerik`: `duvar` \| `boru` \| `yalitim` \| `catlak`, `etiket`* ≤26, `t`, optional `katmanlar` (2–6 `{ad, renk}`), `vurgu` index |
+| `rontgenDetay` | 5 | a whole house with a projected inspection point and a dynamic circular X-ray inset | `icerik`: `duvar` \| `boru` \| `yalitim` \| `catlak`, `etiket`* ≤26, `t`, optional `katmanlar` (2–6 `{ad, renk}`), `vurgu` index, `ev`: `kutu` (flat roof, default) \| `besik` (British gable house), `hat` `{t, etiket ≤22}`: dashed line from the inspection point down through the house to a ground-floor box (consumer unit) |
 
 ### Evidence and numbers
 

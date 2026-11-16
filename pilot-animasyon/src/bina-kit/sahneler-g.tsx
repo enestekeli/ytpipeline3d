@@ -20,7 +20,7 @@ import {CizimIlerleme} from '../noki/parcalar';
 import {Delta} from './pafta';
 import type {SahneBilesen} from './sahneler-a';
 import {type DisEtiketGirdi, ETIKET_BOY, KenarEtiketleri} from './sahneler-d';
-import {Lavabo, kutuA} from './sahneler-e';
+import {Klozet, Lavabo, kutuA} from './sahneler-e';
 import {kameraBeklet, kameraOrnekle} from './sahne-cekirdegi';
 import {MONO, PAFTA, RENK, Sahne3D, TEKNIK, type V3, ara, useKavramRengi, useYazi, yumusat} from './temel';
 
@@ -314,7 +314,8 @@ const capaKur = (o: BanyoOda): Record<BanyoCapa, V3> => ({
 	lamba: [LAMBA[0], RH - 0.07, LAMBA[2] + 0.18],
 	priz: o.ulke === 'us' ? [PRIZ[0], PRIZ[1], PRIZ[2] + 0.012] : [TIRAS[0], TIRAS[1], TIRAS[2] + 0.012],
 	kuvet: [(KUVET.x0 + KUVET.x1) / 2, KUVET.h - 0.12, KUVET.z1 + 0.006],
-	kapi: [-RW / 2 - 0.02, 1.3, -0.62],
+	// kapı boşluğunun tabanı: duvarın dış yüzü tepeden (kat planı) bakınca duvar kalınlığının ardında kalıyordu
+	kapi: [-RW / 2 + T / 2, 0.05, (KAPI_Z0 + KAPI_Z1) / 2],
 	lavabo: [LAVABO_X, 0.84, ZI + 0.47],
 	bolge0: [(KUVET.x0 + KUVET.x1) / 2, KUVET.h - 0.02, (KUVET.z0 + KUVET.z1) / 2],
 	bolge1: [(KUVET.x0 + KUVET.x1) / 2 + 0.3, 1.7, KUVET.z1 - 0.05],
@@ -449,7 +450,8 @@ export const BanyoElektrik: SahneBilesen<BanyoElektrikP> = ({sn, sure, p, kamera
 			capalar={etkinCapalar}
 			ust={(_an, izd, capaGorunurluk) => {
 				const kose: {x: number; y: number}[] = [];
-				for (const cx of cxs) for (const x of [cx - RW / 2 - 1.05, cx + RW / 2]) for (const y of [yAlt, RH + 0.13]) kose.push(izd([x, y, 0]));
+				// derinlik köşeleri de: kat planında (tepeden) oda yüksekliği değil derinliği kadraj olur
+				for (const cx of cxs) for (const x of [cx - RW / 2 - 1.05, cx + RW / 2]) for (const y of [yAlt, RH + 0.13]) for (const z of [0, ZA]) kose.push(izd([x, y, z]));
 				const ham = {x0: Math.min(...kose.map((q) => q.x)), x1: Math.max(...kose.map((q) => q.x)), y0: Math.min(...kose.map((q) => q.y)), y1: Math.max(...kose.map((q) => q.y))};
 				// Sütun payı: en uzun etiket + kılavuz. Yakın planda oda kadrajı taşar; kutu kırpılmazsa
 				// etiketler odanın içine (eşyaların üstüne) yerleşiyordu.
@@ -533,6 +535,8 @@ export const BanyoElektrik: SahneBilesen<BanyoElektrikP> = ({sn, sure, p, kamera
 							<KapiKanadi />
 							<Kuvet su={0} />
 							<Lavabo x={LAVABO_X} f={0} z={ZI + 0.02} su={1} />
+							{/* klozet: sol duvara sırtını vermiş, lavabo ile kapı arasında (anlatım "the toilet" diyordu, odada yoktu) */}
+							<Klozet x={XI0} f={0} z={-1.45} yan />
 							{tavanU(i) < 0.5 ? <Lamba acik={isikU[i]} /> : null}
 							{o.ulke === 'uk' ? <CekmeIp cek={cekU[i]} /> : <DuvarDugmesi acik={isikU[i]} />}
 							{o.ulke === 'us' ? <GfciPriz /> : o.tiras ? <TirasPrizi /> : null}
