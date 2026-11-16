@@ -4,7 +4,7 @@
 // derletir, sesi yükler, render'ı başlatır ve durumu yoklar. Remotion mı Blender mı olduğu
 // yardımcının ve paketin işi.
 import { cfg, api, blobYukle } from "./helper-istemci.js";
-import * as gorseldb from "../lib/gorseldb.js";
+import * as sesDb from "../lib/ses-db.js";
 import * as kanalIstemci from "../lib/kanal-istemci.js";
 
 const ETIKET = "üretici";
@@ -39,8 +39,7 @@ function sesUzantisi(mime) {
 
 // İşin seslendirmesini (IndexedDB) yardımcıya taşır. Dönen sure = ffprobe ile ölçülen gerçek süre.
 export async function sesYukle(job) {
-  const kayitlar = await gorseldb.jobGorselleri(job.id, job.image_generation ?? null);
-  const ses = (kayitlar || []).find((k) => k && k.tur === "ses" && k.blob && k.blob.size);
+  const ses = await sesDb.sesOku(job.id);
   if (!ses) throw new Error("üretici: ses dosyası depoda yok — seslendirme adımı yeniden çalışmalı (adima_don SESLENDIRME)");
   const r = await blobYukle(await cfg(), isYolu(job, "ses") + "?uzanti=" + sesUzantisi(ses.mime || ses.blob.type), ses.blob, 5 * 60 * 1000, ETIKET);
   return { sure: Number(r.sure) || 0, boyut: r.boyut };

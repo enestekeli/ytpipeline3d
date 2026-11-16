@@ -3,7 +3,7 @@ import * as log from "../lib/log.js";
 import * as claude from "../adapters/claude.js";
 import * as ses from "../adapters/ses.js";
 import * as ffmpeg from "../adapters/ffmpeg.js";
-import * as gorseldb from "../lib/gorseldb.js";
+import * as sesDb from "../lib/ses-db.js";
 import * as parsers from "../lib/parsers.js";
 import * as artifact from "../lib/artifact.js";
 import * as jobContext from "../lib/job-context.js";
@@ -40,7 +40,7 @@ if (job.test_modu) {
   // MP3 DOĞRUDAN DEPOYA. Montaj sesi job.ses_url'den değil IndexedDB'den okuyor
   // (gorseldb.montajMedyaSeti); yalnızca URL yazmak "capcut: ses dosyası yok" demek.
   // Blob gövdede geldi, ayrıca indirilmiyor — .mp3 isteğini indirme yöneticileri kapıyor.
-  await gorseldb.sesEkle(job.id, y.blob);
+  await sesDb.sesEkle(job.id, y.blob);
   job.ses_url = y.url;
   const mikro = parsers.yapisikKelimeleriAyir(telaffuz.metniGeriAl(parsers.vttToSrt(y.srt), job.telaffuz_uygulanan), job.anlatim).srt;
   const kelimeZ = parsers.kelimeZamanlariSrtden(mikro);
@@ -81,7 +81,7 @@ if (!job.ses_task_id && !(Array.isArray(job.ses_parcalar) && job.ses_parcalar.le
     await log.uyari("SESLENDIRME", "harici ses denetlenemedi, GenAIPro yoluna geçiliyor: " + (e && e.message ? e.message : e), { jobId: job.id });
   }
   if (harici) {
-    await gorseldb.sesEkle(job.id, harici.blob);
+    await sesDb.sesEkle(job.id, harici.blob);
     delete job.ses_url;
     delete job.telaffuz_uygulanan;
     const mikro = parsers.yapisikKelimeleriAyir(harici.srt, job.anlatim).srt;
@@ -281,7 +281,7 @@ await log.basari("SESLENDIRME", "ses hazır" + (s.altyaziUrl ? " + altyazı" : "
 // MP3 zorunludur. İndirme/saklama başarısızsa SESLENDIRME durumunda kal ve aynı task'ı
 // yeniden kontrol et; ikinci kez kredi harcanmaz, sessiz montaja kesinlikle geçilmez.
 const sesBlob = s.sesBlob || await blobIndir(s.url, "ses");
-await gorseldb.sesEkle(job.id, sesBlob);
+await sesDb.sesEkle(job.id, sesBlob);
 job.ses_url = s.url;
 job.altyazi_url = s.altyaziUrl || null;
 if (s.kelimeZamanlari) {

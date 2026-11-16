@@ -24,13 +24,13 @@ const duzNesne = (d) => d != null && typeof d === "object" && !Array.isArray(d);
 // evidencePolicy ve evidenceSources burada: kanalUygula() bu listeden merge yapar.
 // Listede olmayan bir alan profil içinde olsa bile ayarlar'a geçmez — ctx.evidencePolicy
 // boş kalır ve research step autoAcquire/requireLiveWebResearch'i göremez.
-// claude/flow/genaipro/ffmpeg (2026-10-22): "Bağlantılar ve format" bölümü de kanalın; formatta ve
+// claude/genaipro/ffmpeg: "Bağlantılar ve format" bölümü de kanalın; formatta ve
 // yeni profilde kaybolmasın, "Yükle" hepsini diskten doldursun. API anahtarları HARİÇ
 // (secrets/anahtarlar.json, bkz. lib/anahtarlar.js) — profil önbelleğinde hiç bulunmazlar,
 // birleştirme yerel değeri silmediği için uzantıdaki anahtar korunur. ffmpeg.port: her kanalın
 // yardımcısı kendi portunda (bible-study 8766, bajo-el-versiculo 8768), port da kanalın.
 export const KANAL_ALANLARI = ["format", "promptlar", "videoQuality", "youtube", "policies", "evidencePolicy", "evidenceSources",
-  "claude", "flow", "genaipro", "ffmpeg", "karakterler", "telaffuz",
+  "claude", "genaipro", "ffmpeg", "karakterler", "telaffuz",
   // Kod üretici paketi ({proje, secenekler}): görüntüsü kodla üretilen kanallar (bkz. ffmpeg-helper/uretici.js).
   "uretici",
   // Yerel TTS ({etkin, ses, dil, klasor, …}): seslendirme GenAIPro yerine bu makinedeki kurulumla (bkz. ffmpeg-helper/yerel-tts.js).
@@ -38,11 +38,9 @@ export const KANAL_ALANLARI = ["format", "promptlar", "videoQuality", "youtube",
 
 // Diske yazılan kanal bölümleri ("Diske kaydet" ve Bağlantılar "Kaydet"). Okuma önbellekleri
 // (policies, evidence*, karakterler, telaffuz) diskte ayrı dosyalardan gelir, buradan yazılmaz.
-export const KANAL_YAZILAN = ["format", "promptlar", "videoQuality", "youtube", "claude", "flow", "genaipro", "ffmpeg"];
+export const KANAL_YAZILAN = ["format", "promptlar", "videoQuality", "youtube", "claude", "genaipro", "ffmpeg"];
 const GIZLI = { genaipro: ["apiKey"], youtubeAnalytics: ["clientId", "clientSecret", "refreshToken", "accessToken"] };
-// Diske gitmeyen çalışma önbellekleri: flow.referansCache = bu makinede Flow'a yüklenen stil
-// referansının izi (adapters/flow.js ham depodan okur); kanal ayarı değil.
-const ONBELLEK = { flow: ["referansCache"] };
+const ONBELLEK = {};
 
 // ayarlar → diske yazılacak kanal bölümleri (anahtarlar ayıklanmış).
 export function kanalBolumleri(ayarlar, alanlar = KANAL_YAZILAN) {

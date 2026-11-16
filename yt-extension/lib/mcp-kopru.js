@@ -16,10 +16,9 @@ import * as kodPlan from "./kod-plan.js";
 // Claude'un gönderebileceği mesajlar. Bilerek DIŞARIDA kalanlar: iş/geçmiş silme, ayar ve
 // kanal profili yazma, konu geçmişini sıfırlama, test/probe mesajları — bunlar operatörün.
 export const MCP_IZINLI_MESAJLAR = Object.freeze([
-  "mcpGorselKaydet", "konuEkle", "tik", "konuSec", "konuYenile", "baslikSec", "onayVer", "geminiOnayla", "geminiDuzelt",
-  "mcpDuzenle", "gorselDegistir", "gorselDegistirToplu", "gorselKullanimi", "gorselPromptEkle", "gorselCapaYenile",
-  "yenidenDene", "adimaDon", "renderIptal", "artifactYenile", "artifactKurtar", "saglikKontrol", "kredi",
-  "flowKurtarmaAdayi", "kapakUret", "mcpKapakKaydet", "shortsYaz", "mcpProfilYenile", "mcpAnaliz", "mcpKisiKarti",
+  "konuEkle", "tik", "konuSec", "konuYenile", "baslikSec", "onayVer", "geminiOnayla", "geminiDuzelt",
+  "mcpDuzenle", "yenidenDene", "adimaDon", "renderIptal", "artifactYenile", "saglikKontrol", "kredi",
+  "mcpProfilYenile", "mcpAnaliz",
 ]);
 
 // İş şu an Claude'dan (ya da operatörden) ne bekliyor. null = akış kendi ilerliyor.
@@ -29,22 +28,13 @@ export function kararNoktasi(job) {
     case "ONAY_BEKLIYOR_KONU": return "konu_sec";
     case "ONAY_BEKLIYOR_BASLIK": return "baslik_sec";
     case "GEMINI_ONAY_BEKLIYOR": return "kalite_karari";
-    case "ONAY_BEKLIYOR_PROMPT": return "prompt_onayi";
-    case "ONAY_BEKLIYOR_GORSEL": return "gorsel_onayi";
-    case "ONAY_BEKLIYOR_VIDEO":
-      // Kuyruk açmak için park edilmiş iş (proje kurulu, export bekleniyor): karar video onayı
-      // DEĞİL; onayla çağrılırsa stil farkında proje yeniden kurulur, bekleyen export çöpe gider.
-      if (job.render_asama === "export_bekliyor" && job.capcut_is_id) return "capcut_export";
-      return "video_onayi";
+    case "ONAY_BEKLIYOR_VIDEO": return "video_onayi";
     // Kod üretici kanalları: video üretildi, otomatik tarama raporu hazır; kontak tabakaları
     // gözle incelenmeden onaylanmaz (rehber: video_tarama).
     case "ONAY_BEKLIYOR_TARAMA": return "video_tarama";
     case "HATA": return "hata";
     case "TAMAM": return "tamam";
     case "IPTAL": return "iptal";
-    case "FFMPEG_MONTAJ":
-      // CapCut yolunda Export'a bir İNSAN basmalı; Claude bunu yapamaz.
-      return job.render_motoru === "capcut" && job.render_asama === "export_bekliyor" ? "capcut_export" : null;
     default: return null;
   }
 }
@@ -52,7 +42,6 @@ export function kararNoktasi(job) {
 const kisalt = (s, n) => { const t = String(s ?? ""); return t.length > n ? t.slice(0, n) + "…" : t; };
 
 export function isOzeti(job) {
-  const promptlar = Array.isArray(job.gorsel_promptlar) ? job.gorsel_promptlar.length : 0;
   return {
     id: job.id,
     baslik: job.baslik || (job.secilen_konu && job.secilen_konu.baslik) || job.konu || null,
@@ -60,16 +49,12 @@ export function isOzeti(job) {
     karar: kararNoktasi(job),
     hata: job.hata || null,
     hata_durum: job.durum === "HATA" ? job.hata_durum || null : undefined,
-    // Flow'un reddettiği kare ve sebebi: duzenle ile promptu yumuşatıp yeniden_dene.
-    flow_red: job.flow_red ? { kare: job.flow_red.kare, sebep: job.flow_red.sebep } : undefined,
     ses_model: job.ses_model || undefined,
     // Yerel TTS kullanan kanalda seslendirme kredi harcamaz (MCP onayla kredi denetimini atlar).
     ses_saglayici: job.channelSnapshot && job.channelSnapshot.yerelTts && job.channelSnapshot.yerelTts.etkin === true ? "yerel" : undefined,
     ses: job.yerel_tts && job.yerel_tts.asama ? `yerel:${job.yerel_tts.asama}${job.yerel_tts.asama === "uretim" ? " %" + Math.round((Number(job.yerel_tts.ilerleme) || 0) * 100) : ""}` : undefined,
     test: job.test_modu ? true : undefined,
-    gorsel: promptlar ? `${Math.min(Number(job.flow_index) || 0, promptlar)}/${promptlar}` : undefined,
-    render: job.render_motoru ? `${job.render_motoru}${job.render_asama ? ":" + job.render_asama : ""}`
-      : job.kod_render && job.kod_render.asama ? `kod:${job.kod_render.asama}${job.kod_render.asama === "render" ? " %" + Math.round((Number(job.kod_render.ilerleme) || 0) * 100) : ""}` : undefined,
+    render: job.kod_render && job.kod_render.asama ? `kod:${job.kod_render.asama}${job.kod_render.asama === "render" ? " %" + Math.round((Number(job.kod_render.ilerleme) || 0) * 100) : ""}` : undefined,
     tarama: job.video_tarama ? (job.video_tarama.ok ? "temiz" : `${(job.video_tarama.kritik || []).length} kritik`) : undefined,
     final_video: job.final_video || undefined,
     guncellendi: job.guncellendi || null,
@@ -100,33 +85,12 @@ export function isDetayi(job) {
   }
   if (job.senaryo) { d.senaryo = job.senaryo; d.senaryo_kelime = String(job.senaryo).trim().split(/\s+/).length; }
   if (job.gemini_notu) { d.kalite_raporu = job.gemini_notu; d.kalite_karari = job.gemini_karar || null; }
-  if (Array.isArray(job.gorsel_promptlar) && job.gorsel_promptlar.length) {
-    d.gorsel_promptlar = job.gorsel_promptlar.map((p, i) => `${i + 1}. ${p}`);
-    d.gorsel_carpan = Number(job.flow_prompt_carpan) || 1;
-  }
-  if (job.gorsel_kontrol) {
-    const k = job.gorsel_kontrol;
-    d.gorsel_kontrol = { sorunlu: k.sorunlu, toplam: k.toplam, engel: !!k.engel,
-      ozet: Object.values(k.ozet || {}).map((x) => `${x.seviye}: ${x.mesaj} (${x.adet})`),
-      kareler: (k.kareler || []).slice(0, 30) };
-  }
-  if (Array.isArray(job.gorsel_haric) && job.gorsel_haric.length) d.render_disi_kareler = job.gorsel_haric.map((i) => Number(i) + 1);
   if (job.aciklama) d.aciklama = job.aciklama;
   if (job.aciklama_uyarisi) d.aciklama_uyarisi = job.aciklama_uyarisi;
   if (Array.isArray(job.essesli_uyarisi) && job.essesli_uyarisi.length) d.essesli_uyarisi = job.essesli_uyarisi;
   if (Array.isArray(job.ifade_uyarisi) && job.ifade_uyarisi.length) d.ifade_uyarisi = job.ifade_uyarisi;
-  if (job.kapak_uretim && job.kapak_uretim.durum) d.kapak = { durum: job.kapak_uretim.durum, uretim: job.kapak_uretim.uretimNo || null, hata: job.kapak_uretim.hata || undefined };
   if (job.altyazi_stili) d.altyazi_stili = job.altyazi_stili;
   if (job.video_health) d.video_health = job.video_health;
-  if (job.flow_belirsiz) d.flow_belirsiz = true;
-  if (job.gorsel_degistir_hatasi) d.son_kare_yenileme_hatasi = job.gorsel_degistir_hatasi;
-  // Toplu yenileme: istenen/yenilenen/kalan (1 tabanlı). Sürerken "sirada" kalan kuyruğu gösterir.
-  if (job.gorsel_degistir_sonuc) {
-    const s = job.gorsel_degistir_sonuc;
-    d.son_yeniden_uretim = { istek: s.istek, istenen: s.istenen, yenilenen: s.yenilenen || [], kalan: s.kalan, hata: s.hata, bitti: !!s.bitti };
-    if (job.durum === "GORSEL_DEGISTIRME" && Array.isArray(job.gorsel_degistir_kuyruk)) d.son_yeniden_uretim.sirada = job.gorsel_degistir_kuyruk.map((i) => Number(i) + 1);
-  }
-  if (job.capcut_proje) d.capcut_proje = job.capcut_proje;
   // Kod üretici kanalları: sahne planı, render durumu, tarama raporu. Anlatım birimleri yalnız
   // plan üzerinde çalışılırken eklenir (uzun liste; sahne_plani yazmak/düzeltmek için gerekli).
   if (job.kod_plan || job.kod_render || job.video_tarama) {

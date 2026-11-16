@@ -19,19 +19,15 @@ import * as narrativeStep from "./narrative-step.js";
 import * as scriptStep from "./script-step.js";
 import * as qualityStep from "./quality-step.js";
 import * as packageStep from "./package-step.js";
-import * as visualStep from "./visual-step.js";
-import * as mediaStep from "./media-step.js";
 import * as audioStep from "./audio-step.js";
 import * as descriptionStep from "./description-step.js";
-import * as renderStep from "./render-step.js";
 import * as sceneplanStep from "./sceneplan-step.js";
 import * as coderenderStep from "./coderender-step.js";
 import * as videoqcStep from "./videoqc-step.js";
 
 // ucretliIslemBaslatabilir: adımın BAZI işlemleri dış dünyada ücret harcayabilir
 // (opBasla/opBitir izi tutulan yerler). "Her çalıştığında ücret harcar" DEMEK DEĞİL:
-// media.planla ve media.onayla bedava, yalnızca media.uret Flow kredisi yakar; audio
-// test işinde yerel TTS'e düşer. Motor bunu "ücret ihtimali var, idempotency ve
+// audio test işinde yerel TTS'e düşer. Motor bunu "ücret ihtimali var, idempotency ve
 // op-lease kuralları geçerli" diye okumalı.
 //
 // providerCapability: saglayici.js'teki adım anahtarı — adımın hangi LLM yeteneğini
@@ -80,22 +76,6 @@ export const ADIMLAR = Object.freeze({
     providerCapability: "baslik",
     islemler: { uret: packageStep.calistir, onayla: packageStep.onayla },
   },
-  visual: {
-    id: "visual",
-    ucretliIslemBaslatabilir: false,
-    providerCapability: "gorselPrompt",
-    islemler: { uret: visualStep.promptlariHazirla },
-  },
-  media: {
-    id: "media",
-    ucretliIslemBaslatabilir: true, // yalnızca `uret`: Flow kredisi
-    providerCapability: null,
-    islemler: {
-      planla: mediaStep.planla,
-      uret: mediaStep.flowUret,
-      onayla: mediaStep.gorselleriOnayla,
-    },
-  },
   audio: {
     id: "audio",
     ucretliIslemBaslatabilir: true, // GenAIPro TTS (test işinde yerel TTS'e düşer)
@@ -108,13 +88,7 @@ export const ADIMLAR = Object.freeze({
     providerCapability: "aciklama",
     islemler: { uret: descriptionStep.calistir },
   },
-  render: {
-    id: "render",
-    ucretliIslemBaslatabilir: false,
-    providerCapability: "scenePlan", // yalnızca `uret` (sahne planı); `onayla` gitmez
-    islemler: { onayla: renderStep.videoOnayi, uret: renderStep.montajla },
-  },
-  // --- Kod üretici kanalları (görüntü Flow + CapCut yerine KODLA üretilir) ---------------
+  // --- Kod üretici kanalları ---------------------------------------------------------------
   // Üç adım da üreticinin ne olduğunu bilmez (Remotion, three.js, Blender…): paket kanal
   // profilinde (ayarlar.json → uretici) tanımlıdır, yardımcı çalıştırır (ffmpeg-helper/uretici.js).
   sceneplan: {

@@ -65,7 +65,7 @@ export async function onayla(job, runtime) {
   job.baslik = job.baslik_paketleri[0].baslik;
   artifact.uretildi(job, "baslik", { senaryoRev: job.artifacts?.senaryo?.rev || 0, geminiRev: job.artifacts?.gemini?.rev || 0 });
   await log.basari("ONAY_BEKLIYOR_BASLIK", `3 başlık A/B/C onaylandı (kapak yazılarıyla birlikte)`, { jobId: job.id });
-  job.durum = sonrakiDurum(job, "GORSEL_PROMPT");
+  job.durum = sonrakiDurum(job, "SESLENDIRME");
   return true;
 }
 
@@ -86,7 +86,7 @@ export async function calistir(job, runtime) {
   if (!otorite.bilinmiyor) await log.bilgi("BASLIK_VE_PAKET", "başlık kalıpları: " + (kapali.length ? kapali.map(([kod, neden]) => `${kod} KAPALI (${neden})`).join(" · ") : "sınırlı kalıpların hepsi açık"), { jobId: job.id });
   const r = await saglayiciRuntime.adapter.baslikUret(job.gemini_notu, saglayiciRuntime.oturum, bayatBaslik, ctx);
   if (!r.oneriler || !r.oneriler.length) throw new Error(`${baslikSaglayici}: başlık önerisi çıkarılamadı — cevap beklenen biçimde değil`);
-  saglayiciRuntime.oturumYaz(r.oturum); // görsel promptları aynı sohbette devam eder
+  saglayiciRuntime.oturumYaz(r.oturum);
   if (bayatBaslik) scriptStep.senaryoSohbetDurumlariniGuncelle(job, baslikSaglayici); // sohbet artık güncel metni gördü
   const oneriler = onerileriDenetle(r.oneriler, otorite, fmt, kurallar);
   job.baslik_onerileri = oneriler;

@@ -23,7 +23,7 @@ const BITMIS = BITMIS_DURUMLARI;
 // Job modeli zamanla alan kazandı (flow_bekleyen, flow_x2, ses_task_id, gemini_karar,
 // montaj_revizyon, op...). Sürüm izi olmadan eski kayıtlar yeni kodda beklenmedik davranıyordu.
 // gocler[] sıralı çalışır: bir job'un sürümü neyse ondan sonraki tüm göçler uygulanır.
-export const SEMA_SURUMU = 7;
+export const SEMA_SURUMU = 8;
 
 const gocler = [
   // 0 → 1: ilk sürümleme. Sonradan eklenen alanların varlığını garanti et.
@@ -86,6 +86,26 @@ const gocler = [
     if (!("channelConfigHash" in job)) job.channelConfigHash = null;
     if (!("channelSnapshot" in job)) job.channelSnapshot = null;
     return job;
+  },
+  // 7 → 8: resimli video/Flow/CapCut hattı kaldırıldı. Eski açık işler, mevcut ses ve
+  // altyazılarını koruyarak kod sahne planına alınır; artık okunmayan alanlar temizlenir.
+  (job) => {
+    const eskiDurumlar = new Set([
+      "GORSEL_PROMPT", "ONAY_BEKLIYOR_PROMPT", "MEDYA_PLAN", "FLOW_URETIM",
+      "ONAY_BEKLIYOR_GORSEL", "ONAY_BEKLIYOR_VIDEO", "FFMPEG_MONTAJ",
+      "CAPCUT_MONTAJ", "CAPCUT_EXPORT",
+    ]);
+    if (eskiDurumlar.has(job.durum))
+      job.durum = job.altyazi_srt ? "SAHNE_PLANI_YAZILIYOR" : "SESLENDIRME";
+    // HATA'daki işin eski adımı da aynı kuralla eşlenir: silinseydi "yeniden dene" işi konudan
+    // başlatır, hazır ses ve senaryo için kredi yeniden harcanırdı.
+    if (eskiDurumlar.has(job.hata_durum))
+      job.hata_durum = job.altyazi_srt ? "SAHNE_PLANI_YAZILIYOR" : "SESLENDIRME";
+    for (const anahtar of Object.keys(job)) {
+      if (/^(flow_|gorsel_|medya_|capcut_|render_asama$|render_motoru$|video_urller$)/.test(anahtar))
+        delete job[anahtar];
+    }
+    return job;
   }
 ];
 
@@ -146,23 +166,11 @@ export function ayniKanal(a, b) {
   return jobKanalId(a) === hedef;
 }
 
-// TAMAMLANMIŞ İŞ ÜZERİNDEKİ SONRADAN İŞLEMLER (Shorts, kapak) için kanal snapshot'ı.
-// Üretim adımları işin pinli snapshot'ını kullanır (yarım iş başladığı ayarla biter). Ama Shorts
-// ve kapak işi BİTTİKTEN sonra çalışır: pinli snapshot o özellikler eklenmeden önce alınmış
-// olabilir ve kanal ayarları (Shorts kapanışı, kapak şablonu) hiç görünmez. İş aynı kanaldaysa
-// güncel profil kullanılır; başka kanaldaysa pinli snapshot korunur (yanlış kanal kuralı sızmasın).
-export async function sonradanIslemSnapshotu(job) {
-  const canli = await jobKanalSnapshot();
-  const ayniKanal = !!canli.channelId && canli.channelId === (job && job.channelId);
-  return ayniKanal && canli.channelSnapshot ? canli.channelSnapshot : (job && job.channelSnapshot) || null;
-}
-
 // İşin sabitlenmiş kanal profilini canlı profile çeker (MCP profil_yenile). Yalnız aynı kanal ve
 // Shorts olmayan iş; Shorts'un snapshot'ı ana profilden türetilmiş, ezilirse dikey ayarlar gider.
 // Döner: { degisti, sebep? }. Kaydetmez; çağıran kaydeder.
 export async function jobProfiliniTazele(job) {
   if (!job) return { degisti: false, sebep: "iş yok" };
-  if (job.tur === "shorts") return { degisti: false, sebep: "Shorts işinin profili ana işten türetilir, güncellenmez" };
   const canli = await jobKanalSnapshot();
   if (!canli.channelId || canli.channelId !== job.channelId) return { degisti: false, sebep: "iş başka kanalda (aktif: " + (canli.channelId || "yok") + ")" };
   if (!canli.channelSnapshot) return { degisti: false, sebep: "canlı profil boş" };
@@ -277,72 +285,7 @@ export async function jobEkle(konu, secenekler = {}) {
     deneme: 0,
     senaryo: null,
     gemini_notu: null,
-    gorsel_promptlar: [],
-    video_urller: [],
     final_video: null,
-    medya_stratejisi: { mod: "full_flow" },
-    medya_plan: [],
-    hata: null,
-    onayIstendi: false,
-    artifacts: {},
-    olusturuldu: simdi,
-    guncellendi: simdi
-  };
-  await kilitli(async () => {
-    const jobs = await acikHam();
-    jobs.push(kopyala(job));
-    await chrome.storage.local.set({ [JOBS_KEY]: jobs });
-  });
-  return isaretle(job);
-}
-
-// SHORTS ALT İŞİ. Uzun videonun kanal kimliği ve snapshot'ı kopyalanır; üstüne yalnızca Shorts'a
-// özel iki şey yazılır: (1) kısa akış (görsel → medya → ses → render; konu, araştırma, kalite,
-// başlık, açıklama yok — metin uzun videodan geldi), (2) dikey biçim. Kanal kuralları (persona,
-// görsel stil, kanıt politikası) aynen gelir. Snapshot değiştiği için hash yeniden hesaplanır.
-export const SHORTS_WORKFLOW = Object.freeze({ id: "shorts", adimlar: Object.freeze(["visual", "media", "audio", "render"]) });
-
-export async function shortsIsiEkle(ana, taslak, sira) {
-  if (!ana || !ana.id) throw new Error("state: ana iş yok");
-  const metin = String((taslak && taslak.metin) || "").trim();
-  if (!metin) throw new Error("state: Shorts metni boş");
-  const kaynak = await sonradanIslemSnapshotu(ana);
-  const snapshot = duzNesne(kaynak) ? kopyala(kaynak) : {};
-  const anaFormat = duzNesne(snapshot.format) ? snapshot.format : {};
-  snapshot.format = {
-    ...anaFormat,
-    enBoy: "dikey",
-    kelimeBasinaKare: Number(anaFormat.shortsKelimeBasinaKare) || 10,
-    // x2 çoğaltma Shorts'ta kredinin iki katı; kısa videoda tek set yeter.
-    flowCarpan: 1,
-  };
-  snapshot.workflow = kopyala(SHORTS_WORKFLOW);
-  const hash = kisaHash(snapshot);
-  const simdi = new Date().toISOString();
-  const job = {
-    channelId: ana.channelId || null,
-    channelRevision: hash,
-    channelConfigHash: hash,
-    channelSnapshot: snapshot,
-    test_modu: false,
-    id: `job_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-    tur: "shorts",
-    ana_is_id: ana.id,
-    shorts_sira: sira,
-    konu: String(taslak.baslik || "").trim() || `Shorts ${sira + 1}`,
-    baslik: String(taslak.baslik || "").trim(),
-    schemaVersion: SEMA_SURUMU,
-    durum: "GORSEL_PROMPT",
-    deneme: 0,
-    senaryo: metin,
-    // Claude'da bu işin sohbeti yok: null, görsel promptuna metnin AÇIKÇA gönderilmesini sağlar.
-    claude_senaryo_hash: null,
-    gemini_notu: null,
-    gorsel_promptlar: [],
-    video_urller: [],
-    final_video: null,
-    medya_stratejisi: { mod: "full_flow" },
-    medya_plan: [],
     hata: null,
     onayIstendi: false,
     artifacts: {},

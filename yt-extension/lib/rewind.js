@@ -350,6 +350,8 @@ export function ekSahneEklenebilir(job) {
 // durum da ses sonrasında olmalı.
 export function altyaziyaDonulebilir(job) {
   if (!job || !String(job.altyazi_srt || "").trim()) return false;
-  if (["ONAY_BEKLIYOR_VIDEO", "TAMAM", "FFMPEG_MONTAJ"].includes(job.durum)) return true;
-  return job.durum === "HATA" && ["SESLENDIRME", "ACIKLAMA_YAZILIYOR", "ONAY_BEKLIYOR_VIDEO", "FFMPEG_MONTAJ"].includes(job.hata_durum);
+  // Kod hattında ses sonrası durumlar: açıklama, sahne planı, render, tarama onayı, bitmiş iş.
+  const SES_SONRASI = ["ACIKLAMA_YAZILIYOR", "SAHNE_PLANI_YAZILIYOR", "KOD_RENDER", "ONAY_BEKLIYOR_TARAMA", "TAMAM"];
+  if (SES_SONRASI.includes(job.durum)) return true;
+  return job.durum === "HATA" && ["SESLENDIRME", ...SES_SONRASI].includes(job.hata_durum);
 }

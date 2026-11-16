@@ -1,7 +1,7 @@
 // Sağlayıcı canary'leri — üretime başlamadan canlı sözleşmeyi doğrular.
 //
-// Neden var: bu sistemin kodu sağlam olsa bile çalışması dört harici servisin İÇ API'sine
-// bağlı (claude.ai, Google Flow, GenAIPro). Onlar bir çerez adını,
+// Neden var: bu sistemin kodu sağlam olsa bile harici servislerin İÇ API'lerine
+// bağlı. Onlar bir çerez adını,
 // bir alan adını ya da bir ucu değiştirdiğinde biz ancak akışın ortasında öğreniyoruz —
 // üstelik senaryo yazılmış, görseller üretilmiş, kredi harcanmış olarak.
 //
@@ -9,17 +9,15 @@
 // yalnızca "subtitle=''" satırıydı; hangi alanda ne olduğu görünmüyordu.
 //
 // KURAL: hiçbir canary KREDİ HARCAMAZ ve içerik üretmez. Yalnızca kimlik/şekil doğrular.
-// Bu yüzden Flow'da görsel üretilmez, Claude'a mesaj gönderilmez, TTS başlatılmaz.
+// Bu yüzden Claude'a mesaj gönderilmez, TTS başlatılmaz.
 
 import * as claude from "../adapters/claude.js";
-import * as flow from "../adapters/flow.js";
 import * as ses from "../adapters/ses.js";
 import * as ffmpeg from "../adapters/ffmpeg.js";
 import * as youtubeAnalytics from "../adapters/youtube-analytics.js";
 import * as state from "./state.js";
 import * as kanalIstemci from "./kanal-istemci.js";
 import * as saglayici from "./saglayici.js";
-import { flowProjeCoz } from "./flow-url.js";
 
 // Her canary'nin kendi zaman aşımı var: sekme açılmıyorsa ya da sayfa yanıt vermiyorsa
 // kontrol ekranı sonsuza kadar beklemesin.
@@ -40,9 +38,8 @@ function zamanSinirli(sozVerilen, etiket) {
 // Hangi adım hangi sağlayıcıya bağlı — sonuç ekranında "bu bozuksa ne durur" demek için.
 const SAGLAYICILAR = [
   { anahtar: "claude", ad: "Claude", adim: "seçili Claude adımları", calistir: () => claude.saglik() },
-  { anahtar: "flow", ad: "Flow", adim: "görsel üretimi (KREDİLİ)", calistir: () => flow.saglik() },
   { anahtar: "ses", ad: "GenAIPro", adim: "seslendirme · altyazı (KREDİLİ)", calistir: () => ses.saglik() },
-  { anahtar: "ffmpeg", ad: "Yardımcı (ffmpeg/ffprobe)", adim: "CapCut draft · ses ölçümü", calistir: () => ffmpegSaglik() },
+  { anahtar: "ffmpeg", ad: "Yardımcı (ffmpeg/ffprobe)", adim: "kod render · ses ölçümü", calistir: () => ffmpegSaglik() },
   { anahtar: "youtube-analytics", ad: "YouTube Analytics", adim: "Growth Record metrikleri", calistir: () => youtubeAnalytics.saglik() },
 ];
 
@@ -123,7 +120,7 @@ async function kanalProfilSaglik() {
       const boyut = referans.base64 ? Math.round(referans.base64.length * 3 / 4 / 1024) + " KB" : "dosya var";
       notlar.push(`stil-referansi.png hazır (${referans.mime || "mime yok"} · ${boyut})`);
     } else {
-      notlar.push(referansHata ? "stil-referansi.png okunamadı: " + referansHata : "stil-referansi.png yok; Flow referanssız üretir");
+      notlar.push(referansHata ? "stil-referansi.png okunamadı: " + referansHata : "stil-referansi.png yok");
     }
 
     const uyari = eksik.length > 0 || (format.personaAktif && bosMu(format.persona)) || !referans;
@@ -153,15 +150,6 @@ async function kanalUretimAyarlariSaglik() {
       notlar.push("YouTube URL hazır");
     }
 
-    const flowCfg = flowProjeCoz(a.flow && a.flow.projectUrl, a.flow && a.flow.projectId);
-    if (!flowCfg.projectId) hatalar.push("Flow proje URL/ID boş");
-    else notlar.push("Flow proje " + kisalt(flowCfg.projectId));
-
-    const refId = String((a.flow && a.flow.referansMediaId) || "").trim();
-    if (/^(-|yok|none|kapali|kapalı)$/i.test(refId)) notlar.push("Flow referansı ayardan kapalı");
-    else if (refId) notlar.push("Flow manuel referans ID var");
-    else notlar.push("Flow referansı aktif kanal dosyasından alınacak");
-
     const claudeAdimlari = kullanilanAdimlar(secimler, "claude");
     if (claudeAdimlari.length) {
       const c = a.claude || {};
@@ -173,13 +161,12 @@ async function kanalUretimAyarlariSaglik() {
     }
 
     return {
-      anahtar: "kanal-uretim", ad: "Kanal üretim ayarları", adim: "YouTube · Flow · provider bağlamı",
+      anahtar: "kanal-uretim", ad: "Kanal üretim ayarları", adim: "YouTube · provider bağlamı",
       ok: hatalar.length === 0, uyari: false,
       tani: [...hatalar, ...notlar].join(" · "), sure: Date.now() - t0
     };
   } catch (e) {
     return {
-      anahtar: "kanal-uretim", ad: "Kanal üretim ayarları", adim: "YouTube · Flow · provider bağlamı",
       ok: false, tani: String((e && e.message) || e), sure: Date.now() - t0
     };
   }

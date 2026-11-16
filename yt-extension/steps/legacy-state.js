@@ -17,14 +17,8 @@ export const DURUM_ADIMLARI = Object.freeze({
   GEMINI_KONTROL:       { adim: "quality",     islem: "uret" },
   BASLIK_VE_PAKET:      { adim: "package",     islem: "uret" },
   ONAY_BEKLIYOR_BASLIK: { adim: "package",     islem: "onayla" },
-  GORSEL_PROMPT:        { adim: "visual",      islem: "uret" },
-  MEDYA_PLAN:           { adim: "media",       islem: "planla" },
-  FLOW_URETIM:          { adim: "media",       islem: "uret" },
-  ONAY_BEKLIYOR_GORSEL: { adim: "media",       islem: "onayla" },
   SESLENDIRME:          { adim: "audio",       islem: "uret" },
   ACIKLAMA_YAZILIYOR:   { adim: "description", islem: "uret" },
-  ONAY_BEKLIYOR_VIDEO:  { adim: "render",      islem: "onayla" },
-  FFMPEG_MONTAJ:        { adim: "render",      islem: "uret" },
   SAHNE_PLANI_YAZILIYOR: { adim: "sceneplan",  islem: "uret" },
   KOD_RENDER:           { adim: "coderender",  islem: "uret" },
   ONAY_BEKLIYOR_TARAMA: { adim: "videoqc",     islem: "onayla" },
@@ -39,11 +33,8 @@ export const ADIM_GIRIS_DURUMU = Object.freeze({
   script: "SENARYO_YAZILIYOR",
   quality: "GEMINI_KONTROL",
   package: "BASLIK_VE_PAKET",
-  visual: "GORSEL_PROMPT",
-  media: "MEDYA_PLAN",
   audio: "SESLENDIRME",
   description: "ACIKLAMA_YAZILIYOR",
-  render: "ONAY_BEKLIYOR_VIDEO",
   sceneplan: "SAHNE_PLANI_YAZILIYOR",
   coderender: "KOD_RENDER",
   videoqc: "ONAY_BEKLIYOR_TARAMA",
@@ -53,13 +44,10 @@ export const ADIM_GIRIS_DURUMU = Object.freeze({
 // işi" demek: kuyruğa alma, operatör seçimi ve onay kapıları. Sözleşme testi bu listeyle
 // tablonun birlikte TÜM akış durumlarını kapsadığını doğrular — biri eklenip diğerine
 // yazılmazsa sessizce düşmesin.
-// (Ana akış dışı YAN_DURUMLAR — GORSEL_DEGISTIRME, EK_GORSEL_YAZILIYOR — da orkestratörde
-// kalır: operatörün tetiklediği kısa ömürlü işlemler, workflow adımı değiller.)
 export const ORKESTRATOR_DURUMLARI = Object.freeze([
   "SIRADA",                 // kuyruk girişi: konu var mı yok mu, yönlendirme
   "ONAY_BEKLIYOR_KONU",     // operatör fikir seçer
   "GEMINI_ONAY_BEKLIYOR",   // operatör kalite raporunu kabul eder
-  "ONAY_BEKLIYOR_PROMPT",   // operatör storyboard'ı onaylar (x2 çoğaltma burada sabitlenir)
 ]);
 
 // Orkestratör durumları bir step handler'ı değildir, ama workflow geçişinde "nereden
@@ -68,7 +56,6 @@ export const ORKESTRATOR_DURUMLARI = Object.freeze([
 export const ORKESTRATOR_ADIM_SAHIBI = Object.freeze({
   ONAY_BEKLIYOR_KONU: "topic",
   GEMINI_ONAY_BEKLIYOR: "quality",
-  ONAY_BEKLIYOR_PROMPT: "visual",
 });
 
 // Durumun adım karşılığı. Eşleşme yoksa null — çağıran kendi switch'ine devam eder.

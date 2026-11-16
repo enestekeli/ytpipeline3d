@@ -21,14 +21,15 @@ export const VARSAYILAN_URETIM = Object.freeze({
   id: "default-production",
   adimlar: Object.freeze([
     "topic",
+    "research",
     "script",
     "quality",
     "package",
-    "visual",
-    "media",
     "audio",
     "description",
-    "render",
+    "sceneplan",
+    "coderender",
+    "videoqc",
   ]),
 });
 
@@ -40,12 +41,8 @@ export const KANONIK_ADIM_SIRASI = Object.freeze([
   "script",
   "quality",
   "package",
-  "visual",
-  "media",
   "audio",
   "description",
-  "render",
-  // Kod üretici kanalları: Flow/CapCut adımlarının (visual, media, render) yerine geçer.
   "sceneplan",
   "coderender",
   "videoqc",

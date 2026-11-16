@@ -19,7 +19,6 @@ export const ADIMLAR = {
   scenePlan: { ad: "Sahne planı",      varsayilan: "claude", saglayicilar: ["claude"] },
   // Kod üretici kanalları: anlatımı üreticinin sahne kataloğuna dağıtan taslak (steps/sceneplan-step.js).
   kodPlan:   { ad: "Sahne planı (kod üretici)", varsayilan: "claude", saglayicilar: ["claude"] },
-  gorselPrompt: { ad: "Görsel promptları", varsayilan: "claude", saglayicilar: ["claude"] },
   aciklama:  { ad: "Video açıklaması", varsayilan: "claude", saglayicilar: ["claude"] },
   shorts:    { ad: "Shorts metinleri", varsayilan: "claude", saglayicilar: ["claude"] },
 };
@@ -39,7 +38,6 @@ export const PROMPT_ADIM = {
   kodPlan: "kodPlan",
   senaryo: "senaryo",
   baslik: "baslik",
-  gorsel: "gorselPrompt",
   geminiKontrol: "kalite",
   aciklama: "aciklama",
   shorts: "shorts",

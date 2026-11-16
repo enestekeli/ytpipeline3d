@@ -76,5 +76,5 @@ export async function calistir(job, runtime) {
     await log.uyari("ACIKLAMA_YAZILIYOR", "açıklama üretilemedi → elle yazılabilir, akış devam ediyor: " + String(e && e.message || e), { jobId: job.id });
   }
   job.onayIstendi = false;
-  job.durum = sonrakiDurum(job, "ONAY_BEKLIYOR_VIDEO");
+  job.durum = sonrakiDurum(job, "SAHNE_PLANI_YAZILIYOR");
 }

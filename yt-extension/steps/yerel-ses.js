@@ -5,7 +5,7 @@
 // ve yoklar. Sonuç dışarıdan alınan sesle aynı biçimdedir (mp3 + kelime başına bir cue), bu yüzden
 // altyazı, açıklama, sahne çapaları ve kod üretici sahne planı değişmeden çalışır.
 import * as log from "../lib/log.js";
-import * as gorseldb from "../lib/gorseldb.js";
+import * as sesDb from "../lib/ses-db.js";
 import * as parsers from "../lib/parsers.js";
 import * as artifact from "../lib/artifact.js";
 import * as telaffuz from "../lib/telaffuz.js";
@@ -73,7 +73,7 @@ export async function yerelSeslendir(job, ctx, { state, sonrakiDurum }) {
   }
   if (d.asama === "bitti") {
     const s = await yerelTts.sonuc(job);
-    await gorseldb.sesEkle(job.id, s.blob);
+    await sesDb.sesEkle(job.id, s.blob);
     delete job.ses_url;
     // Yardımcı cue'ları her iki hizalama yolunda da ASIL senaryonun kelimeleriyle yazar (telaffuz
     // sözlüğü yalnız sese uygulanır), bu yüzden geri çevirme gerekmez.

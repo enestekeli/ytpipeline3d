@@ -17,9 +17,6 @@ const KAPI_METNI = {
   ONAY_BEKLIYOR_KONU: ["Konu seçimi bekliyor", "15 fikir hazır — birini seç, senaryo başlasın."],
   GEMINI_ONAY_BEKLIYOR: ["Kalite raporu hazır", "Claude senaryoyu inceledi; devam mı, düzeltme mi?"],
   ONAY_BEKLIYOR_BASLIK: ["Başlık seçimi bekliyor", "A/B testi için 3 başlık seç."],
-  ONAY_BEKLIYOR_PROMPT: ["Görsel promptları onay bekliyor", "Onaydan sonra Flow kredi harcamaya başlar."],
-  ONAY_BEKLIYOR_GORSEL: ["Görseller hazır", "Storyboard'u gözden geçir, sonra seslendirmeye geç."],
-  ONAY_BEKLIYOR_VIDEO: ["Montaj onayı bekliyor", "Son kontrol; onaydan sonra render alınır."],
   ONAY_BEKLIYOR_TARAMA: ["Video hazır — tarama onayı bekliyor", "Tarama raporuna ve kontak tabakalarına bak, sonra onayla."]
 };
 

@@ -1,11 +1,10 @@
-// Bölüm 1 & 3 — claude.ai iç API'si üzerinden senaryo ve görsel prompt üretimi.
+// Claude web oturumu üzerinden metin üretimi.
 // Saf fetch (Yol A, DOM'suz): sayfa bağlamında istek atılır, cookie'ler otomatik gider.
 // Proje bağlamı create_conversation_params.project_uuid ile sağlanır.
 
 import * as state from "../lib/state.js";
 import * as promptlar from "../lib/promptlar.js";
 import * as parsers from "../lib/parsers.js";
-import { scenePlanUret } from "../lib/sahneplan.js";
 import { formatOku } from "../lib/format.js";
 import * as content from "../lib/content-intelligence.js";
 import * as evidenceAcquisition from "../lib/evidence-acquisition.js";
@@ -120,7 +119,8 @@ export async function kodPlanYaz({ katalog, birimler, baslik, oncekiTaslak = nul
     katalog: String(katalog), birimler: kodPlan.birimMetni(birimler), baslik: String(baslik || ""),
     birimSayisi: String(birimler.length), sureDk: (sure / 60).toFixed(1), duzeltme,
   });
-  const r = await gonder(istek, null);
+  // Sahne planı proje bağlamı istemez; bayat projectUuid HTTP 404 verip adımı düşürüyordu.
+  const r = await gonder(istek, null, { projectContext: false });
   const taslak = content.jsonAyikla(r.metin, "kodPlan");
   if (!taslak || typeof taslak !== "object" || !Array.isArray(taslak.sahneler) || !taslak.sahneler.length) {
     throw new Error("kodPlan: model sahne listesi döndürmedi");
@@ -245,29 +245,6 @@ export async function kaliteKontrol(senaryo, ctx = null, kanitBloku = "") {
   return rapor;
 }
 
-// Uzun videodan Shorts metinleri. Dönen: [{ baslik, kaynak, metin, kelime }]
-export async function shortsYaz(senaryo, baslik, adet, ctx = null) {
-  const istek = promptlar.doldur(await promptlar.al("shorts", ctx), {
-    senaryo: String(senaryo || ""),
-    baslik: String(baslik || ""),
-    adet: String(adet)
-  });
-  const liste = parsers.shortsAyristir((await gonder(istek, null)).metin);
-  if (!liste.length) throw new Error("shorts: metin ayrıştırılamadı (###SHORTS_N### bloku yok)");
-  return liste;
-}
-
-// Shorts taslaklarını uzun metinle karşılaştırıp düzeltir. Dönen: shortsAyristir biçimi + karar/sorunlar.
-export async function shortsDenetle(senaryo, taslaklar, ctx = null) {
-  const metin = taslaklar.map((t, i) => `###SHORTS_${i + 1}###\nBASLIK: ${t.baslik || ""}\nKAYNAK: ${t.kaynak || ""}\nMETIN:\n${t.metin}`).join("\n");
-  const istek = promptlar.doldur(await promptlar.al("shortsDenetim", ctx), {
-    senaryo: String(senaryo || ""),
-    taslaklar: metin,
-    adet: String(taslaklar.length)
-  });
-  return parsers.shortsAyristir((await gonder(istek, null)).metin);
-}
-
 export async function aciklamaUret(senaryo, geminiNotu, baslik, srt, ctx = null) {
   const zamanCizelgesi = parsers.zamanCizelgesiKur(srt);
   const istek = promptlar.doldur(await promptlar.al("aciklama", ctx), {
@@ -288,121 +265,6 @@ export async function aciklamaUret(senaryo, geminiNotu, baslik, srt, ctx = null)
   return sonuc;
 }
 
-// Metnin yazıldığı sohbet meşgulse (önceki istek hâlâ üretiyor ya da sohbetin kod ortamı takılı)
-// aynı sohbete tekrar tekrar çarpmak "oturum bekliyor" döngüsüne sokuyordu. Bu durumda tam
-// metin mesaja konup YENİ sohbette üretilir; eski sohbet kendi başına biter, sonucu kullanılmaz.
-const sohbetMesgulMu = (e) => /aynı sohbette hâlâ yanıt üretiyor/.test(String((e && e.message) || e));
-function tamMetinBloku(senaryo) {
-  if (!senaryo || !String(senaryo).trim()) return "";
-  return `Aşağıda videonun metni var. Bundan sonraki görevi bu metne göre yap.
-
-###GUNCEL_METIN###
-${String(senaryo).trim()}
-###BITIS###
-
-`;
-}
-
-export async function gorselPromptYaz(guncelSenaryo, geminiNotu, oturum, adet, formatHata = false, ctx = null, tamSenaryo = null) {
-  const f = await formatOku(ctx);
-  const kare = Number(adet) > 0 ? Number(adet) : f.gorselAdet;
-  const gorevMetni = async () => promptlar.doldur(await promptlar.al("gorsel", ctx), {
-    adet: kare,
-    geminiNotu: geminiNotu ? `\n\nEditör notu (dikkate al): ${geminiNotu}` : ""
-  });
-  // Biçim tutmazsa kısa bir "düzelt" mesajı değil, GÖREVİN KENDİSİ yeniden gönderilir.
-  // Eski düzeltme mesajı yalnızca "plain numbered list (1. [prompt])" diyordu; model bunu
-  // harfiyen uygulayıp sahne harfini, çekim açısını, stil cümlesini ve ‖ çapasını attı:
-  // 272 karelik İspanyolca işte her satır tek kısa cümle, çapa dosyası bomboş geldi
-  // (ölçüldü 2026-10-02).
-  const tamGorev = async () => guncelMetinBloku(guncelSenaryo) + await gorevMetni();
-  let r;
-  try {
-    r = await gonder(await tamGorev(), oturum);
-  } catch (e) {
-    if (!oturum || !tamSenaryo || !sohbetMesgulMu(e)) throw e;
-    r = await gonder(tamMetinBloku(tamSenaryo) + await gorevMetni(), null);
-  }
-  {
-    // Numaralı liste yoksa YA DA satırların çoğunda ‖ çapası yoksa (model biçimi atıp kısa
-    // satır yazmış) aynı görevi bir kez daha gönder.
-    const satirlar = (r.metin.match(/^\d+[.)].*$/gm) || []);
-    const capali = satirlar.filter((s) => s.includes("‖")).length;
-    if (!satirlar.length || capali < satirlar.length / 2) {
-      r = await gonder(await tamGorev(), r.oturum);
-    }
-  }
-  // DEVAM: uzun listede cevap sondan kesilebiliyor; aynı sohbette eksik numaralardan devam et.
-  for (let tur = 0; tur < parsers.GORSEL_DEVAM_TUR; tur++) {
-    const d = parsers.gorselDevamDurumu(r.metin);
-    if (!d.tamSatir || d.tamSatir >= kare) break;
-    const devam = await gonder(parsers.gorselDevamMesaji(d.tamSatir, kare, d.sonCapa), r.oturum);
-    const birlesik = parsers.gorselMetinBirlestir(r.metin, devam.metin);
-    if (parsers.gorselDevamDurumu(birlesik).tamSatir <= d.tamSatir) break; // ilerleme yok
-    r = { metin: birlesik, oturum: devam.oturum };
-  }
-  // capalar prompt listesiyle İNDEKS İNDEKS hizalı (aynı ayrıştırma, aynı filtre).
-  return {
-    promptlar: parsers.gorselPromptlariAyristir(r.metin, kare),
-    capalar: parsers.gorselCapalariAyristir(r.metin),
-    oturum: r.oturum,
-  };
-}
-
-// CapCut proje adı için başlığın Türkçesi. Proje bağlamı gerekmez; kısa ve ucuz istek.
-export async function basligiTurkceyeCevir(baslik) {
-  const r = await gonder(parsers.baslikCeviriIstegi(baslik), null, { thinkingMode: "off", effort: "low", projectContext: false, timeoutMs: 60000 });
-  return parsers.tekSatirBaslik(r.metin);
-}
-
-export async function gorselCapalariYenile(senaryo, mevcutPromptlar, ctx = null) {
-  const promptListesi = (mevcutPromptlar || []).map((p, i) => `${i + 1}. ${String(p || "").trim()}`).join("\n");
-  const adet = (mevcutPromptlar || []).length;
-  const istek =
-`Aşağıdaki video metni ve mevcut görsel promptları için SADECE zamanlama çapalarını yeniden yaz.
-
-Amaç: Her görselin senaryoda nereye ait olduğunu bulmak. Görsel promptlarını değiştirme.
-
-Kurallar:
-- Tam ${adet} satır döndür.
-- Her satır biçimi: "N. senaryodan birebir kısa alıntı"
-- Alıntı video metninde aynen geçsin, 5-12 kelime arası olsun, benzersiz olsun.
-- Alıntılar senaryo sırasına göre ilerlesin; geriye dönme.
-- Açıklama, prompt, markdown, JSON yazma.
-
-###VIDEO_METNI###
-${String(senaryo || "").slice(0, 30000)}
-###BITIS###
-
-###MEVCUT_GORSEL_PROMPTLARI###
-${promptListesi}
-###BITIS###`;
-  const r = await gonder(istek, null, { thinkingMode: "off", effort: "low", projectContext: false });
-  return { capalar: parsers.gorselCapaListesiAyristir(r.metin, adet), oturum: null, ham: r.metin };
-}
-
-// Storyboard panelinden sonradan sahne eklemek icin mevcut seti bozmadan yeni promptlar uretir.
-// carpan: işin Flow çoğaltma çarpanı. Kuyruk [p1,p1,p2,p2,…] biçimindeyse her carpan'ıncı
-// eleman benzersiz sahnedir; sabit "her 2. eleman" varsayımı x2 kapalı işte sahnelerin
-// yarısını modelden gizliyordu.
-export async function ekGorselPromptYaz(senaryo, mevcutPromptlar, adet, oturum, carpan = 2) {
-  const sayi = Math.min(20, Math.max(1, Math.round(Number(adet) || 10)));
-  const adim = Math.max(1, Math.round(Number(carpan) || 1));
-  const benzersiz = (mevcutPromptlar || []).filter((_, i) => i % adim === 0);
-  const mevcut = benzersiz.slice(-20).map((p, i) => `${i + 1}. ${p}`).join("\n");
-  const istek =
-    `Yukaridaki video senaryosu icin storyboard'un SONUNA eklenecek tam ${sayi} yeni gorsel promptu yaz. ` +
-    "Mevcut kareleri tekrar etme; senaryodaki henuz zayif temsil edilen anlari tamamla. " +
-    "Ayni gorsel dilini, karakter tutarliligini ve 16:9 sinematik kompozisyonu koru. " +
-    "Yalnizca numarali liste don; her satir tek ve kendi basina kullanilabilir bir Ingilizce gorsel promptu olsun. " +
-    "Her satirin sonuna Flow'a gitmeyecek zamanlama capasi ekle: `‖` isaretinden sonra senaryodan birebir, kisa ve benzersiz bir alinti yaz.\n\n" +
-    `Mevcut son promptlar:\n${mevcut || "(yok)"}\n\nSenaryo ozeti/baglami:\n${String(senaryo || "").slice(0, 12000)}`;
-  const r = await gonder(istek, oturum);
-  const promptlar = parsers.gorselPromptlariAyristir(r.metin, sayi);
-  if (!promptlar.length) throw new Error("claude: ek gorsel prompt listesi bos dondu");
-  return { promptlar: promptlar.slice(0, sayi), capalar: parsers.gorselCapalariAyristir(r.metin).slice(0, sayi), oturum: r.oturum };
-}
-
 // TTS'e gidecek metni temizle: işaretler, madde imleri, süs karakterleri.
 function temizle(s) {
   return String(s || "")
@@ -411,24 +273,6 @@ function temizle(s) {
     .replace(/[–—]/g, " ")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
-}
-
-// Scene Planner V2.0 — görsel promptları + SRT cue'larını Claude'a verir,
-// her görsel için hangi cue aralığında gösterileceğini planlatır.
-// aktifPromptlar: gorsel_haric sonrası kalan aktif promptlar (one per image, no x2).
-//
-// HER ZAMAN { plan, onarildi, hata } döner — başarısızlıkta plan null olur ve `hata`
-// sebebi taşır. Eskiden düz null dönüyordu: neden düştüğü yalnızca service worker
-// konsolundan okunabiliyordu, dolayısıyla pratikte hiç görülmüyordu.
-// Sahne planı mantığı lib/sahneplan.js'e taşındı — sağlayıcıdan bağımsız (Faz 1).
-// Her şey istekte açıkça gönderiliyor, sohbet bağlamı gerekmiyor; bu yüzden Gemini de
-// aynı kodu kullanabiliyor. Buradaki sarmalayıcı yalnızca Claude gönderimini bağlar.
-export async function scenePlanOlustur(srtMetni, aktifPromptlar, aktifCapalar, secenekler = {}) {
-  return scenePlanUret(srtMetni, aktifPromptlar,
-    // Scene plan isteği bütün girdiyi (SRT + aktif promptlar) açıkça taşır; Claude Project
-    // bağlamına ihtiyaç duymaz. Bayat/yanlış project_uuid burada HTTP 404 üretip çapa
-    // devreye giremediğinde montajı gereksiz yere fallback timing'e düşürüyordu.
-    (istek, oturum, ek) => gonder(istek, oturum, { thinkingMode: "off", effort: "low", projectContext: false, timeoutMs: ek && ek.timeoutMs }), aktifCapalar, secenekler);
 }
 
 // Config: ayarlardan claude seçimlerini oku.

@@ -1,393 +1,54 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="tr">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>YT Pipeline — Kontrol Masası</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>YT Pipeline</title>
   <link rel="stylesheet" href="dashboard.css">
 </head>
 <body>
-  <div class="app-shell">
-    <aside class="sidebar">
-      <header class="brand">
-        <div class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></div>
-        <div>
-          <strong>YT Pipeline</strong>
-          <small>kontrol masası</small>
-        </div>
-      </header>
-
-      <button class="new-job" id="newJob"><span>Yeni yayın</span><b>＋</b></button>
-      <button class="new-job" id="newTestJob" title="Başlık paketi, açıklama ve kalite raporu atlanır — yayınlanmayacak deneme videoları için"><span>Test işi</span><b>⚙</b></button>
-
-      <div class="side-heading">
-        <span>Yayın kuyruğu</span>
-        <span id="jobCount">00</span>
-      </div>
-      <nav class="job-list" id="jobList" aria-label="Yayın kuyruğu"></nav>
-
-      <footer class="side-footer">
-        <button id="forceTick">Akışı şimdi ilerlet</button>
-        <button id="saglikBtn">Sağlayıcıları kontrol et</button>
-        <button id="openSettings">Ayarlar</button>
-      </footer>
+  <header>
+    <div><p class="kicker">KODLA ANİMASYON HATTI</p><h1>YT Pipeline</h1></div>
+    <div class="toolbar">
+      <button id="refresh">Yenile</button>
+      <button id="health">Kurulumu kontrol et</button>
+      <button id="pause">Akışı duraklat</button>
+      <button id="resume">Devam ettir</button>
+    </div>
+  </header>
+  <main>
+    <aside>
+      <form id="newJob">
+        <label>Konu<input id="topic" placeholder="Boş bırakırsan sistem konu önerir"></label>
+        <label class="check"><input id="testMode" type="checkbox"> Test modu</label>
+        <button type="submit">Yeni video</button>
+      </form>
+      <h2>İşler</h2>
+      <div id="jobs" class="jobs"></div>
     </aside>
-
-    <main class="workspace">
-      <header class="topbar">
-        <div class="live-state"><i></i><span id="systemState">Sistem hazır</span></div>
-        <nav class="view-tabs" aria-label="Ekranlar">
-          <button class="active" id="tabHome" data-view="home">Kontrol</button>
-          <button id="tabSettings" data-view="settings">Ayarlar</button>
-          <button id="tabPrompts" data-view="prompts">Promptlar</button>
-        </nav>
-        <div class="top-actions">
-          <span id="lastUpdate">—</span>
-          <button id="refresh" aria-label="Yenile">↻</button>
+    <section>
+      <div id="empty" class="empty">Bir iş seç.</div>
+      <article id="detail" hidden>
+        <div class="detail-head">
+          <div><p id="state" class="kicker"></p><h2 id="title"></h2></div>
+          <div class="toolbar">
+            <button id="retry">Yeniden dene</button>
+            <button id="finish">İşi bitir</button>
+            <button id="delete" class="danger">Sil</button>
+          </div>
         </div>
-      </header>
-
-      <section class="empty-state" id="emptyState" hidden>
-        <div class="empty-intro">
-          <div class="empty-reel" aria-hidden="true"><i></i><i></i><i></i></div>
-          <p>Yayın masası boş</p>
-          <h1>İlk konuyu kuyruğa bırak.</h1>
-          <button id="emptyNewJob">Yeni yayın oluştur</button>
-        </div>
-        <article class="ops-card empty-log-panel">
-          <div class="section-title compact">
-            <div><span class="kicker">AKIŞ KAYDI</span><h2>Son hareketler</h2></div>
-            <button class="quiet-button" id="emptyClearLogs">Akışı temizle</button>
-          </div>
-          <div class="log-filtreler" id="emptyLogFiltreler"></div>
-          <ul class="log-list" id="emptyLogList"></ul>
-        </article>
-      </section>
-
-      <div id="dashboard" hidden>
-        <section class="hero">
-          <div class="hero-copy">
-            <div class="eyebrow"><span id="jobIndex">YAYIN 01</span><span id="jobId">—</span></div>
-            <h1 id="jobTitle">Başlık hazırlanıyor</h1>
-            <p id="jobSummary">Konu seçimi bekleniyor.</p>
-          </div>
-          <div class="hero-status">
-            <div class="status-orbit"><span id="progressValue">0%</span></div>
-            <div><strong id="statusLabel">Sırada</strong><small id="statusDetail">Henüz başlamadı</small></div>
-          </div>
-        </section>
-
-        <section class="ops-strip" aria-label="İş kontrolleri">
-          <button id="retryJob">Yeniden dene</button>
-          <button id="flowGorselBagla" hidden title="Flow'da zaten üretilmiş en üstteki görseli bu işe bağlar; yeni üretim yapmaz">Flow görselini bağla</button>
-          <button id="sesTaskBagla" title="GenAIPro'da üretilmiş sesi task id ile işe bağlar; kredi harcamaz">Ses görevini bağla</button>
-          <button id="remountJob">Altyazı seç + render al</button>
-          <button id="openAnalytics">Yayın / Analytics</button>
-          <button id="finishJob" title="İş bitmemiş olsa da TAMAM sayar: kalan adımlar atlanır, görseller/ses/metinler korunur">İşi bitir</button>
-          <button id="cancelJob">İşi sil</button>
-          <button id="cleanDone">Biteni temizle</button>
-          <button id="openPromptEditor">Promptlar</button>
-          <span class="depo-gosterge" id="depoGosterge" title="Görsel ve ses blob'ları IndexedDB'de saklanır; tamamlanan işlerin medyası re-montaj mümkün olsun diye otomatik silinmez.">—</span>
-        </section>
-
-        <section class="saglik-panel" id="saglikPanel" hidden>
-          <div class="section-title">
-            <div><span class="kicker">SAĞLAYICI KONTROLÜ</span><h2>Canlı sözleşme durumu</h2></div>
-            <button class="quiet-button" id="saglikKapat">Kapat</button>
-          </div>
-          <p class="saglik-not">Kredi harcanmaz: hiçbir görsel üretilmez, mesaj gönderilmez, seslendirme başlatılmaz.</p>
-          <div class="saglik-liste" id="saglikListe"></div>
-        </section>
-
-        <section class="stale-banner" id="staleBanner" hidden>
-          <span class="stale-icon">⚠</span>
-          <div class="stale-body">
-            <strong>Bazı çıktılar güncel değil</strong>
-            <span id="staleDetay"></span>
-          </div>
-          <button id="staleMedyaOnarBtn" class="stale-btn" hidden title="Gorseller fiziksel olarak mevcutsa metadata kredisiz onarilir">Metadata Onar (Kredisiz)</button>
-          <button id="staleYenileBtn" class="stale-btn"></button>
-        </section>
-
-        <section class="pipeline" aria-label="Üretim adımları" id="pipeline"></section>
-
-        <section class="gemini-gate" id="geminiGate" hidden>
-          <div class="gemini-gate-head">
-            <div class="gemini-gate-title">
-              <span class="gemini-icon">⚠</span>
-              <div>
-                <h2 id="geminiGateBaslik">Kalite kontrolü kritik sorun buldu</h2>
-                <p><span id="geminiKritikSayi">0</span> kritik · <span id="geminiUyariSayi">0</span> uyarı — <span id="geminiGateAltMetin">devam et mi yoksa Claude düzeltsin mi?</span> <button id="geminiRaporToggle" class="gemini-rapor-toggle">Raporu gör ↓</button></p>
-              </div>
-            </div>
-            <div class="gemini-gate-actions">
-              <button id="geminiDuzeltBtn" class="gemini-duzelt-btn">Claude düzeltsin →</button>
-              <button id="geminiOnaylaBtn" class="gemini-onayla-btn">Biliyorum, devam et</button>
-            </div>
-          </div>
-          <div class="gemini-rapor" id="geminiRaporIcerik"></div>
-        </section>
-
-        <section class="content-section" id="contentSection">
-          <div class="section-title">
-            <div><span class="kicker">İŞ İÇERİĞİ</span><h2>Başlıklar, açıklama ve metinler</h2></div>
-            <button class="quiet-button" id="contentClose">Daralt</button>
-          </div>
-          <div class="content-grid" id="contentGrid"></div>
-        </section>
-
-        <section class="senaryo-section" id="senaryoSection" hidden>
-          <div class="section-title">
-            <div><span class="kicker">SENARYO</span><h2>Metni düzenle</h2></div>
-            <div class="senaryo-arac">
-              <span class="senaryo-sayac" id="senaryoSayac">—</span>
-              <button class="quiet-button" id="senaryoGeriAl" hidden>Değişikliği geri al</button>
-              <button class="baslik-onayla" id="senaryoKaydet" disabled>Kaydet</button>
-            </div>
-          </div>
-          <p class="senaryo-uyari" id="senaryoUyari" hidden></p>
-          <textarea id="senaryoAlan" class="senaryo-alan" spellcheck="false" placeholder="Senaryo üretildiğinde burada görünecek ve doğrudan düzenleyebileceksin."></textarea>
-        </section>
-
-        <section class="approval-gate" id="approvalGate" hidden>
-          <div class="approval-gate-top">
-            <div class="approval-copy">
-              <span class="approval-mark">✓</span>
-              <div><span class="kicker">ONAY BEKLİYOR</span><h2 id="approvalTitle">Görsel promptlarını kontrol et</h2><p id="approvalText">Onay verdiğinde Flow görselleri sırayla üretmeye başlayacak.</p></div>
-            </div>
-            <button id="approveButton">Promptları onayla ve üretime geç</button>
-          </div>
-
-          <div class="timing-review" id="timingReview" hidden>
-            <strong>⚠ TIMING REVIEW REQUIRED</strong>
-            <p id="timingReviewReason"></p>
-            <div id="timingReviewMeta"></div>
-          </div>
-
-          <!-- Yalnızca ONAY_BEKLIYOR_PROMPT durumunda gösterilir -->
-          <div class="preset-altyazi" id="medyaStratejisiPanel">
-            <div class="preset-altyazi-bas">MEDYA STRATEJİSİ</div>
-            <div class="preset-animasyon">
-              <span class="preset-animasyon-bas">KAYNAK MODU</span>
-              <div class="preset-animasyon-sec" id="medyaGrid"></div>
-            </div>
-          </div>
-
-        </section>
-
-        <section class="preset-altyazi" id="altyaziPresetler">
-          <div class="preset-altyazi-bas">ALTYAZI STİLİ</div>
-          <p class="altyazi-not" id="altyaziNot" hidden>Buradaki seçim bu videoya henüz uygulanmadı: yukarıdaki "Altyazı seç + render al" ile montaj onayına dön, orada onayla.</p>
-          <div class="preset-animasyon">
-            <span class="preset-animasyon-bas">ALTYAZI</span>
-            <div class="preset-animasyon-sec" id="altyaziAcikGrid"></div>
-          </div>
-          <div class="preset-animasyon" id="srtIndirWrap"></div>
-          <div class="preset-grid" id="presetGrid"></div>
-          <div class="preset-animasyon">
-            <span class="preset-animasyon-bas">ANİMASYON</span>
-            <div class="preset-animasyon-sec" id="animasyonGrid"></div>
-          </div>
-          <div class="preset-animasyon" id="animasyonSecimWrap"></div>
-          <div class="preset-animasyon">
-            <span class="preset-animasyon-bas">ALTYAZI MODU</span>
-            <div class="preset-animasyon-sec" id="modGrid"></div>
-          </div>
-          <div class="preset-animasyon">
-            <span class="preset-animasyon-bas">FONT BOYUTU</span>
-            <div class="preset-animasyon-sec font-boyut-row" id="fontBoyutWrap"></div>
-          </div>
-          <div class="preset-animasyon">
-            <span class="preset-animasyon-bas">YAZI RENGİ</span>
-            <div class="preset-animasyon-sec" id="renkGrid"></div>
-          </div>
-        </section>
-
-        <section class="ideas-section" id="ideasSection" hidden>
-          <div class="section-title">
-            <div><span class="kicker">KONU MASASI</span><h2>15 fikirden birini seç</h2></div>
-            <button class="quiet-button" id="renewIdeas">Fikirleri yenile</button>
-          </div>
-          <div class="idea-grid" id="ideaGrid"></div>
-        </section>
-
-        <section class="baslik-section" id="baslikSection" hidden>
-          <div class="section-title">
-            <div><span class="kicker">BAŞLIK SEÇİMİ</span><h2>A/B testi için 3 başlık seç</h2></div>
-            <button class="baslik-onayla" id="baslikOnayla" disabled>Seç ve devam et (0/3)</button>
-          </div>
-          <div class="baslik-grid" id="baslikGrid"></div>
-          <div class="kapak-panel" id="kapakPanel" hidden>
-            <div class="kapak-ust">
-              <span class="kapak-durum" id="kapakDurum"></span>
-              <button class="quiet-button" id="kapakUret">Kapakları Flow'da üret</button>
-            </div>
-            <div class="kapak-grid" id="kapakGrid"></div>
-          </div>
-        </section>
-
-        <section class="shorts-section" id="shortsSection" hidden>
-          <div class="section-title">
-            <div><span class="kicker">SHORTS</span><h2>Uzun videodan Shorts metinleri</h2></div>
-            <button class="baslik-onayla" id="shortsYaz">Shorts metinlerini yaz</button>
-          </div>
-          <p class="shorts-durum" id="shortsDurum"></p>
-          <div class="shorts-grid" id="shortsGrid"></div>
-        </section>
-
-        <section class="storyboard-section">
-          <div class="section-title storyboard-title">
-            <div>
-              <span class="kicker">CANLI STORYBOARD</span>
-              <h2>Görsel akış</h2>
-            </div>
-            <div class="story-stats">
-              <span><b id="producedCount">0</b>/<b id="totalCount">0</b> üretildi</span>
-              <span><b id="readyCount">0</b> hazır</span>
-              <span><b id="usedCount">0</b> render’da</span>
-              <span><b id="excludedCount">0</b> dışarıda</span>
-            </div>
-          </div>
-
-          <div class="storyboard" id="storyboard"></div>
-          <button class="storyboard-more" id="storyboardToggle" hidden></button>
-
-          <button class="add-scenes" id="addScenes">
-            <span class="add-icon">＋</span>
-            <span><strong>10 sahne ekle</strong><small>Claude 10 sahne yazar, Flow işin çarpanıyla üretir</small></span>
-            <span class="add-arrow">→</span>
-          </button>
-        </section>
-
-        <section class="details-grid">
-          <article class="detail-card">
-            <span class="kicker">SENARYO</span>
-            <h3 id="scriptStat">Henüz hazırlanmadı</h3>
-            <p id="scriptPreview">Senaryo oluştuğunda burada kısa bir önizleme göreceksin.</p>
-            <button id="openContent">İçeriğe git</button>
-          </article>
-          <article class="detail-card render-card">
-            <span class="kicker">ÇIKIŞ</span>
-            <h3 id="renderStat">Montaj bekleniyor</h3>
-            <p id="renderPreview">CapCut projesi ve export durumu burada görünecek.</p>
-            <button id="kodRenderDurdur" type="button" hidden>Kod render'ı durdur</button>
-            <div class="render-progress" id="renderProgress" hidden>
-              <div class="render-bar"><div id="renderBarFill"></div></div>
-            </div>
-          </article>
-        </section>
-
-        <section class="control-grid">
-          <article class="ops-card" id="exportKuyrukCard" hidden>
-            <div class="section-title compact">
-              <div><span class="kicker">CAPCUT</span><h2>Export kuyruğu</h2></div>
-              <span class="format-note" id="exportKuyrukOzet">—</span>
-            </div>
-            <p class="format-note">Bu işler senin Export'una bakıyor. CapCut'ta projeyi aç, 1080p/30fps export et — çıktı kendiliğinden yakalanır.</p>
-            <ul class="log-list" id="exportKuyrukListe"></ul>
-          </article>
-          <article class="ops-card">
-            <div class="section-title compact">
-              <div><span class="kicker">AKIŞ KAYDI</span><h2>Son hareketler</h2></div>
-              <button class="quiet-button" id="clearLogs">Akışı temizle</button>
-            </div>
-            <div class="log-filtreler" id="logFiltreler"></div>
-            <ul class="log-list" id="logList"></ul>
-          </article>
-        </section>
-      </div>
-
-      <section class="page-view" id="settingsView" hidden>
-        <article class="ops-card">
-          <div class="section-title compact">
-            <div><span class="kicker">SİSTEM AYARLARI</span><h2>Bağlantılar ve format</h2></div>
-            <button class="quiet-button" id="saveSettings">Kaydet</button>
-          </div>
-          <div class="settings-grid">
-            <label>Claude proje URL<input id="claudeProjeUrl" type="text" placeholder="https://claude.ai/project/..."></label>
-            <label>Claude model<input id="claudeModel" type="text" placeholder="claude-sonnet-5"></label>
-            <label>Flow proje URL<input id="flowProjeUrl" type="text" placeholder="https://flow.google.com/project/..."></label>
-            <label>Flow referans ID<input id="flowReferansId" type="text" placeholder="Boş = kanallar/<aktif>/referans/stil-referansi.png"></label>
-            <label>GenAIPro API key<input id="ttsApiKey" type="password" placeholder="sk_gap_..."></label>
-            <label>Voice ID<input id="ttsVoiceId" type="text"></label>
-            <label>TTS model<input id="ttsModel" type="text" placeholder="eleven_multilingual_v2"></label>
-            <label class="check-row" title="eleven_v4 denemesi: istek başına 10.000 karakter sınırı var. Açıkken 9.000 karakteri aşan metin paragraf sınırından parçalara bölünür, sesler yardımcıda birleştirilir, altyazı ve kelime zamanları ölçülen sürelerle kaydırılır."><input id="ttsParcala" type="checkbox"> Uzun metni parçala (v4 denemesi)</label>
-            <label>YouTube kanal URL<input id="kanalUrl" type="text" placeholder="youtube.com/@KanalAdi"></label>
-            <label class="wide">YouTube Analytics access token<input id="ytAnalyticsAccessToken" type="password" placeholder="Geçici Bearer token; varsa refresh bilgisi gerekmez"></label>
-            <label>YouTube Analytics client ID<input id="ytAnalyticsClientId" type="text" placeholder="Google OAuth client ID"></label>
-            <label>YouTube Analytics client secret<input id="ytAnalyticsClientSecret" type="password" placeholder="Google OAuth client secret"></label>
-            <label class="wide">YouTube Analytics refresh token<input id="ytAnalyticsRefreshToken" type="password" placeholder="Kalıcı bağlantı için refresh token"></label>
-            <label>Metin uzunluğu<input id="kelimeMin" type="number" min="500" max="8000" placeholder="3400"></label>
-            <label title="GenAIPro konuşma hızı, bu kanal için (0.7–1.2). Ölçüm: 1.0 ≈ 147 kelime/dk, referans kanallar ≈ 185.">Ses hızı<input id="sesHizi" type="number" min="0.7" max="1.2" step="0.05" placeholder="1.15"></label>
-            <label title="Bitiş ekranı çıkışı: videonun son bölümü bulanık/karartılmış kareye (ya da referans/cikis.png) geçer, yazı yok; senaryonun son paragrafı bu süreye oturur, anlatım kısa kalırsa referans/cikis-muzik.mp3 ya da ses kuyruğu dolar. 0 = kapalı.">Çıkış (sn)<input id="cikisSure" type="number" min="0" max="40" step="1" placeholder="20"></label>
-            <label>Sabit görsel sayısı<input id="gorselAdet" type="number" min="5" max="120" placeholder="45"></label>
-            <label>Otomatik kelime/kare<input id="kelimeBasinaKare" type="number" min="1" placeholder="45"></label>
-            <label title="Her görselde zoom bitiş değeri (1.0 = %100, 1.1 = %110). Boş bırakılırsa dinamik: kısa karede az, uzun karede çok zoom.">Zoom bitiş<input id="zoomSon" type="number" min="1.0" max="2.0" step="0.05" placeholder="1.1"></label>
-            <label class="check-row"><input id="gorselOtomatik" type="checkbox"> Görsel sayısını sisteme bırak</label>
-
-            <label title="Bu eklentinin bağlandığı yerel yardımcının portu. Aynı bilgisayarda iki kanal çalışıyorsa her kanalın yardımcısı ayrı portta açılır (ör. 8765 ve 8766).">Yardımcı portu<input id="yardimciPort" type="number" min="1024" max="65535" step="1" placeholder="8765"></label>
-          </div>
-          <div class="tool-row">
-            <button id="yardimciBaslatBtn" title="Ayarlardaki porttaki yardımcı kapalıysa o kanalın baslat-helper.bat'ını yeni bir pencerede açar. Bir kez ffmpeg-helper/native-host/kur-native-host.bat çalıştırılmış olmalı.">Yardımcıyı başlat</button>
-            <button id="ffmpegKontrolBtn">Yardımcı kontrol</button>
-            <button id="krediBtn">Kredi sorgula</button>
-            <button id="onerileriTemizleBtn" title="Yeni bir kanala geçerken: eski kanalın önerilmiş konu listesini sıfırlar">Konu geçmişini sıfırla</button>
-            <span id="toolStatus">—</span>
-          </div>
-          <p class="format-note" id="formatOzet">—</p>
-        </article>
-
-      </section>
-
-      <section class="page-view" id="promptsView" hidden>
-        <div class="prompt-head">
-          <div><span class="kicker">PROMPT MERKEZİ</span><h1>Üretim metinleri</h1><p>Claude’a giden ana promptları buradan düzenle.</p></div>
-          <button id="reloadPrompts">Yenile</button>
-        </div>
-        <article class="ops-card prompt-format-card">
-          <div class="section-title compact">
-            <div><span class="kicker">FORMAT</span><h2>Prompt değişkenleri</h2></div>
-            <button class="quiet-button" id="promptFormatSave">Format kaydet</button>
-          </div>
-          <div class="settings-grid" style="margin-bottom:10px">
-            <label title="Aktif kanal klasörü: kanallar/&lt;ad&gt;/. Ayarların ASIL KAYNAĞI disktir; buradaki kutular son okunan halini gösterir.">Kanal klasörü
-              <select id="kanalSecim"><option value="">— kanal seçilmedi —</option></select>
-            </label>
-            <div class="check-row" style="gap:6px">
-              <button class="quiet-button" id="kanalYukle" title="Diskten oku. Klasörde elle yaptığın düzenlemeler böyle gelir.">↓ Diskten yükle</button>
-              <button class="quiet-button" id="kanalKaydet" title="Bu ekrandaki ayarları kanal klasörüne yaz. Disk asıl kaynak olduğu için kalıcı olmasının yolu budur.">↑ Diske kaydet</button>
-            </div>
-            <div class="wide" id="kanalDurum" style="font-size:12px;opacity:.75"></div>
-          </div>
-          <div class="settings-grid">
-            <label>Dil<input id="promptDil" type="text" placeholder="İngilizce"></label>
-            <label>Sabit görsel adedi<input id="promptGorselAdet" type="number" min="1"></label>
-            <label>Min. kelime<input id="promptKelimeMin" type="number" min="0"></label>
-            <label>Maks. kelime<input id="promptKelimeMax" type="number" min="0"></label>
-            <label title="Kaç kelimede bir görsel. Otomatik kapalıysa sabit görsel adedi kullanılır.">Kelime/kare<input id="promptKelimeBasinaKare" type="number" min="1"></label>
-            <label class="check-row"><input id="promptGorselOtomatik" type="checkbox"> Görsel sayısını sisteme bırak</label>
-            <label class="check-row" title="Her prompt kaç kez üretilsin. Açık = 2 varyant üretilir, storyboard'da birini elersin: kare seçimi iyileşir ama Flow kredisi ve eleme emeği ikiye katlanır. Test işlerinde her zaman kapalıdır."><input id="promptFlowX2" type="checkbox"> x2 varyant üret</label>
-            <label class="check-row" title="Kapalıyken persona metni prompta HİÇ girmez (anonim anlatıcı). Açmadan alttaki isim kutusunu doldurmak işe yaramaz."><input id="promptPersonaAktif" type="checkbox"> Anlatıcı kimliği kullan</label>
-            <label>Anlatıcı kimliği (persona)<input id="promptPersona" type="text" placeholder="Örn: Dr. Ernest Clyde"></label>
-            <label class="wide">Sorumluluk / kapanış metni<textarea id="promptSorumlulukReddi" rows="2" placeholder="Boşsa açıklama sonuna eklenmez."></textarea></label>
-            <label class="wide" title="Kanalın nişi, hedef kitlesi, üslubu. Fikir önerme ve senaryo promptlarına KANAL NİŞİ VE STİL başlığıyla girer. Boşsa hiçbir şey eklenmez.">Kanal nişi ve stili<textarea id="promptKanalStil" rows="4" placeholder="Kimlere, hangi konuda, nasıl bir tonla sesleniyorsun. Yasaklı konular varsa FORBIDDEN başlığıyla burada yaz."></textarea></label>
-            <label class="wide" title="Senaryonun alana özgü anlatım register'ı. Niş kalıpları burada durur; repo varsayılanı genel kalır.">Senaryo register'ı<textarea id="promptSenaryoRegister" rows="4" placeholder="Bu kanalda metin hangi alan diliyle konuşur? Örn: örnek türleri, otorite mesafesi, yasaklı kalıplar, tekrar eden metaforlar."></textarea></label>
-            <label class="wide" title="Her karede geçerli görsel dünya. Görsel prompt adımına GÖRSEL STİL başlığıyla girer.">Görsel stil<textarea id="promptGorselStil" rows="4" placeholder="Karelerin yaşayacağı dünya: palet, ışık, doku, çizim dili. Flow'daki stil referans görseliyle birlikte çalışır."></textarea></label>
-            <label class="check-row" title="A/B/C gibi sahne tipi harfleri. Kapalıyken model kendi çeşitliliğini kurar."><input id="promptSahneTipleriAktif" type="checkbox"> Sahne tipi sistemi (A/B/C)</label>
-            <label class="wide">Sahne tipleri<textarea id="promptSahneTipleri" rows="4" placeholder="Örn: A = geniş kuruluş planı, B = tek yüze yakın plan, C = tek nesne... Her prompt satırı bir tip harfiyle başlar."></textarea></label>
-            <label class="wide" title="Başlık/paket adımına KAPAK YAZISI KURALLARI başlığıyla girer.">Kapak yazısı formülü<textarea id="promptKapakFormulu" rows="3" placeholder="Thumbnail yazısının kalıbı: kaç kelime, hangi ton, neyi vurgulasın."></textarea></label>
-            <label class="check-row" title="Her karede o an seslendirilen 3-6 kelimelik ifade görselin İÇİNE yazılır. Konum kareden kareye döner (sol üst, sağ üst, alt sağ...)."><input id="promptEkranMetniAktif" type="checkbox"> Ekran metni (görsel içi yazı)</label>
-            <label class="wide">Ekran metni görünümü<textarea id="promptEkranMetni" rows="3" placeholder="Yazının NASIL göründüğü. Örn: on a rustic wooden chalkboard propped in the scene, chalk-white hand lettering, slightly worn edges."></textarea></label>
-          </div>
-          <p class="format-note">Bu bölüm kanaldan kanala değişen her şeyi tutar; prompt şablonları yalnızca mekaniği taşır. Kutusu kapalı olan alan (persona, sahne tipleri, ekran metni) metni dolu olsa da prompta GİRMEZ. Boş bırakılan metin alanı prompta hiçbir şey eklemez.</p>
-        </article>
-        <div class="prompt-list" id="promptList"></div>
-      </section>
-    </main>
-  </div>
-
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+        <p id="error" class="error" hidden></p>
+        <div id="actions"></div>
+        <dl id="facts"></dl>
+        <details><summary>Senaryo</summary><pre id="script"></pre></details>
+        <details><summary>Açıklama</summary><pre id="description"></pre></details>
+        <details><summary>Sahne planı</summary><pre id="scenePlan"></pre></details>
+        <details><summary>Video tarama</summary><pre id="scan"></pre></details>
+      </article>
+      <section class="log"><h2>Akış kaydı</h2><pre id="logs"></pre></section>
+    </section>
+  </main>
+  <div id="toast" hidden></div>
   <script type="module" src="dashboard.js"></script>
 </body>
 </html>
-
