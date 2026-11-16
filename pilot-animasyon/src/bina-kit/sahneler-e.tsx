@@ -140,7 +140,7 @@ const kanalYolu = (d: Duzen): Yol => [
 ];
 
 // ---------------------------------------------------------------- 3B parçalar
-const kutuA = (a: [number, number, number, number, number, number], renk: string, ek: {map?: THREE.Texture | null; cizgi?: number; opak?: number; golge?: boolean; denetim?: import('./denetim').DenetimVeri} = {}) => {
+export const kutuA = (a: [number, number, number, number, number, number], renk: string, ek: {map?: THREE.Texture | null; cizgi?: number; opak?: number; golge?: boolean; denetim?: import('./denetim').DenetimVeri} = {}) => {
 	const [x0, x1, y0, y1, z0, z1] = a;
 	if (x1 - x0 < 0.005 || y1 - y0 < 0.005 || z1 - z0 < 0.005) return null;
 	return <Kutu b={[x1 - x0, y1 - y0, z1 - z0]} k={[(x0 + x1) / 2, y0, (z0 + z1) / 2]} renk={renk} map={ek.map ?? null} cizgi={ek.cizgi ?? 0.45} opak={ek.opak} golgeAt={ek.golge ?? true} denetim={ek.denetim} />;
@@ -210,7 +210,7 @@ const Sifon: React.FC<{x: number; y: number; z: number; su: number}> = ({x, y, z
 	);
 };
 
-const Lavabo: React.FC<{x: number; f: number; z: number; su: number}> = ({x, f, z, su}) => (
+export const Lavabo: React.FC<{x: number; f: number; z: number; su: number}> = ({x, f, z, su}) => (
 	<group userData={{denetim: {montaj: true, sinif: 'tesisat'}}}>
 		{kutuA([x - 0.3, x + 0.3, f + LAVABO_Y - 0.14, f + LAVABO_Y, z, z + 0.46], SERAMIK, {cizgi: 0.5})}
 		{kutuA([x - 0.24, x + 0.24, f + LAVABO_Y - 0.035, f + LAVABO_Y + 0.004, z + 0.06, z + 0.4], '#e9ecef', {cizgi: 0.3})}
@@ -223,7 +223,7 @@ const Lavabo: React.FC<{x: number; f: number; z: number; su: number}> = ({x, f, 
 	</group>
 );
 
-const Klozet: React.FC<{x: number; f: number; z: number; yan: boolean}> = ({x, f, z, yan}) => {
+export const Klozet: React.FC<{x: number; f: number; z: number; yan: boolean}> = ({x, f, z, yan}) => {
 	const govde = useMemo(() => new THREE.CylinderGeometry(0.19, 0.15, 0.4, 20), []);
 	// yan: bölme duvarına sırtını vermiş (rezervuar -x tarafında), değilse arka duvara
 	const don: V3 = yan ? [0, Math.PI / 2, 0] : [0, 0, 0];

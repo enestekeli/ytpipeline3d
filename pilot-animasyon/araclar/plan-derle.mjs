@@ -121,7 +121,7 @@ const SAKIN_TIPLER = ['kapak', 'pafta', 'asBuilt', 'belge', 'grafikLevha', 'oran
 /** Kartın ekranda kalabileceği en uzun süre (sn): fazlası durgun ekran. */
 const KART_EN_COK = {pafta: 6.5, kapak: 7.5, asBuilt: 12};
 /** Tip başına en çok pay (varsayılan %30). */
-const CESIT_SINIR = {temelKesit: 0.5, tesisatKesit: 0.5};
+const CESIT_SINIR = {temelKesit: 0.5, tesisatKesit: 0.5, banyoElektrik: 0.5};
 const SOGUK_ACILIS_YASAK = new Set(['kapak', 'pafta', 'asBuilt', 'sayac', 'veriIzgara', 'grafikLevha', 'oranCubugu', 'zamanRayi', 'malzemeBloklari', 'belge']);
 
 function nesne(deger, alanlar, yol, b, hatalar) {
@@ -341,6 +341,26 @@ export function derle(taslak, zamanlama, secenekler = {}) {
 			for (const [k, y] of (p.yakin ?? []).entries()) if (y?.kolon !== undefined && y.kolon >= n) hatalar.push(`${yol}.p.yakin[${k}].kolon: house ${y.kolon} does not exist`);
 			const ilk = Math.min(...p.kolonlar.map((k) => k?.t ?? 0));
 			if (ilk > 1.5) hatalar.push(`${yol}.p.kolonlar: the first house appears at ${yuvarla(ilk, 1)} s; it must draw within 1.5 s`);
+		}
+		if (s.tip === 'banyoElektrik' && p.odalar) {
+			const n = p.odalar.length;
+			const odaVar = (k, alan, v) => { if (v !== undefined && (!Number.isInteger(v) || v >= n)) hatalar.push(`${yol}.p.${alan}: room ${v} does not exist; rooms are 0..${n - 1}`); };
+			for (const [k, x] of (p.isik ?? []).entries()) odaVar(k, `isik[${k}].oda`, x?.oda);
+			odaVar(0, 'bolgeler.oda', p.bolgeler?.oda);
+			odaVar(0, 'kablo.oda', p.kablo?.oda);
+			for (const [k, e] of (p.etiketler ?? []).entries()) {
+				if (!e) continue;
+				odaVar(k, `etiketler[${k}].oda`, e.oda);
+				const o = p.odalar[e.oda ?? 0];
+				if (!o) continue;
+				if (['ip', 'ip-ucu', 'tavan-dugme'].includes(e.n) && o.ulke !== 'uk') hatalar.push(`${yol}.p.etiketler[${k}].n: "${e.n}" is the UK pull cord; that room is "${o.ulke}" (use "dugme")`);
+				if (e.n === 'priz' && o.ulke === 'uk' && !o.tiras) hatalar.push(`${yol}.p.etiketler[${k}].n: "priz" in a UK room needs tiras: true (a UK bathroom has no ordinary socket)`);
+				if (/^bolge/.test(e.n) && (!p.bolgeler || (p.bolgeler.oda ?? 0) !== (e.oda ?? 0))) hatalar.push(`${yol}.p.etiketler[${k}].n: "${e.n}" needs bolgeler on that room`);
+				if (/^bolge/.test(e.n) && p.bolgeler && e.t < p.bolgeler.t) hatalar.push(`${yol}.p.etiketler[${k}].t: the zone label comes before the zones appear (${yuvarla(p.bolgeler.t, 1)} s)`);
+			}
+			for (const [k, y] of (p.yakin ?? []).entries()) odaVar(k, `yakin[${k}].oda`, y?.oda);
+			const ilk = Math.min(...p.odalar.map((o) => o?.t ?? 0));
+			if (ilk > 1.5) hatalar.push(`${yol}.p.odalar: the first room appears at ${yuvarla(ilk, 1)} s; it must draw within 1.5 s`);
 		}
 		if (s.tip === 'temelKesit' && p.kolonlar) {
 			const n = p.kolonlar.length;

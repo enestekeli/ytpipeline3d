@@ -76,6 +76,23 @@
       "dallar": { "tur": "dizi", "enFazlaOge": 3, "oge": { "tur": "nesne", "alanlar": {
         "ad": { "tur": "metin", "zorunlu": true, "enFazla": 18 }, "uzunluk": { "tur": "sayi", "zorunlu": true, "enAz": 0.2, "enCok": 12 },
         "cap": { "tur": "metin", "enFazla": 10 }, "t": { "tur": "zaman" } } } } } },
+    "banyoElektrik": { "enAzSure": 5, "p": {
+      "odalar": {"tur": "dizi", "zorunlu": true, "enAzOge": 1, "enFazlaOge": 2, "oge": {"tur": "nesne", "alanlar": {"ulke": {"tur": "secenek", "zorunlu": true, "secenek": ["us", "uk"]}, "tiras": {"tur": "mantik"}, "baslik": {"tur": "metin", "enFazla": 22}, "t": {"tur": "zaman"}}}},
+      "isik": {"tur": "dizi", "enFazlaOge": 2, "oge": {"tur": "nesne", "alanlar": {"t": {"tur": "zaman", "zorunlu": true}, "oda": {"tur": "sayi", "enAz": 0, "enCok": 1}}}},
+      "bolgeler": {"tur": "nesne", "alanlar": {"t": {"tur": "zaman", "zorunlu": true}, "oda": {"tur": "sayi", "enAz": 0, "enCok": 1}, "bitis": {"tur": "zaman"}}},
+      "kablo": {"tur": "nesne", "alanlar": {"t": {"tur": "zaman", "zorunlu": true}, "oda": {"tur": "sayi", "enAz": 0, "enCok": 1}}},
+      "etiketler": {"tur": "dizi", "enFazlaOge": 4, "oge": {"tur": "nesne", "alanlar": {"t": {"tur": "zaman", "zorunlu": true}, "oda": {"tur": "sayi", "enAz": 0, "enCok": 1}, "n": {"tur": "secenek", "zorunlu": true, "secenek": ["dugme", "ip", "ip-ucu", "tavan-dugme", "lamba", "priz", "kuvet", "kapi", "lavabo", "bolge0", "bolge1", "bolge2", "oda"]}, "metin": {"tur": "metin", "zorunlu": true, "enFazla": 24}, "bitis": {"tur": "zaman"}}}},
+      "yakin": {"tur": "dizi", "enFazlaOge": 8, "oge": {"tur": "nesne", "alanlar": {"t": {"tur": "zaman", "zorunlu": true}, "oda": {"tur": "sayi", "enAz": 0, "enCok": 1}, "n": {"tur": "secenek", "secenek": ["genel", "dugme", "ip", "ip-ucu", "tavan-dugme", "lamba", "priz", "kuvet", "kapi", "lavabo", "bolge0", "bolge1", "bolge2", "oda"]}, "olcek": {"tur": "sayi", "enAz": 0.15, "enCok": 1}}}}
+    } },
+    "kacakDetay": { "enAzSure": 5, "p": {
+      "baslik": {"tur": "metin", "enFazla": 40},
+      "yuk": {"tur": "metin", "enFazla": 16},
+      "cihaz": {"tur": "secenek", "secenek": ["gfci", "rcd"]},
+      "akim": {"tur": "nesne", "alanlar": {"metin": {"tur": "metin", "zorunlu": true, "enFazla": 10}, "t": {"tur": "zaman"}}},
+      "kacak": {"tur": "nesne", "alanlar": {"t": {"tur": "zaman", "zorunlu": true}, "metin": {"tur": "metin", "enFazla": 28}}},
+      "acma": {"tur": "nesne", "alanlar": {"t": {"tur": "zaman", "zorunlu": true}, "metin": {"tur": "metin", "enFazla": 24}}},
+      "etiketler": {"tur": "dizi", "enFazlaOge": 4, "oge": {"tur": "nesne", "alanlar": {"t": {"tur": "zaman", "zorunlu": true}, "n": {"tur": "secenek", "zorunlu": true, "secenek": ["faz", "notr", "halka", "role", "yuk", "kacak", "toprak"]}, "metin": {"tur": "metin", "zorunlu": true, "enFazla": 24}, "bitis": {"tur": "zaman"}}}}
+    } },
     "temelKesit": { "enAzSure": 5, "p": {
       "kolonlar": { "tur": "dizi", "zorunlu": true, "enAzOge": 1, "enFazlaOge": 3, "oge": { "tur": "nesne", "alanlar": {
         "tip": { "tur": "secenek", "zorunlu": true, "secenek": ["bodrum", "surunme", "doseme", "serit"] },
