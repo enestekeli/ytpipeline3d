@@ -22,7 +22,9 @@ export function nesneBlogu(katalog) {
 		const capa = Object.entries(n.capalar).map(([c, d], i) => `\`${c}\`${i === 0 ? ' (default)' : ''} ${d}`).join('; ');
 		const durum = Object.entries(n.durumlar ?? {}).map(([d, s]) => `\`${d}\` ${s.aciklama ?? s.tur}`).join('; ') || '—';
 		const y = n.yer === 'tavan' ? '' : `, default y ${n.varsayilanY}`;
-		return `| \`${ad}\` | ${n.aciklama} | ${YER[n.yer]}${y} | ${olcu(n.kutu)} | ${capa} | ${durum} |`;
+		// GLTF nesnesinin lisans izi tabloda kalsın (video açıklamasındaki CC0 kaynak listesi buradan)
+		const kaynak = n.kaynak ? ` — ${n.kaynak.lisans} model by ${n.kaynak.yazar}, <${n.kaynak.url}>` : '';
+		return `| \`${ad}\` | ${n.aciklama}${kaynak} | ${YER[n.yer]}${y} | ${olcu(n.kutu)} | ${capa} | ${durum} |`;
 	});
 	return [
 		BAS,

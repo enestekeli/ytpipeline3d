@@ -48,7 +48,13 @@ try {
 	hatalar.push(`KATALOG.md nesne tablosu: ${e.message}`);
 }
 const nesneKaydi = oku('src/bina-kit/nesneler/banyo.tsx');
-for (const ad of Object.keys(nesneKatalog.nesneler)) if (!nesneKaydi.includes(`'${ad}': {Bilesen`) && !nesneKaydi.includes(`${ad}: {Bilesen`)) hatalar.push(`nesne kataloğunda var, bileşeni kayıtlı değil: ${ad}`);
+for (const [ad, n] of Object.entries(nesneKatalog.nesneler)) {
+	// GLTF nesnesi (kaynak) bileşensizdir: genel GltfNesne çizer; model dosyası public/ altında olmalı
+	if (n.kaynak) {
+		if (!fs.existsSync(path.join(KOK, n.kaynak.gltf))) hatalar.push(`nesne modeli yok: ${ad} → ${n.kaynak.gltf}`);
+		if (n.kaynak.lisans !== 'CC0') hatalar.push(`nesne modeli CC0 değil: ${ad}`);
+	} else if (!nesneKaydi.includes(`'${ad}': {Bilesen`) && !nesneKaydi.includes(`${ad}: {Bilesen`)) hatalar.push(`nesne kataloğunda var, bileşeni kayıtlı değil: ${ad}`);
+}
 
 // 3
 const taslak = JSON.parse(oku('araclar/ornek/taslak.json'));

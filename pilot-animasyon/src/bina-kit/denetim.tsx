@@ -8,7 +8,7 @@
  *     tarama aracı hesaplar.
  */
 import {useThree} from '@react-three/fiber';
-import React, {useLayoutEffect} from 'react';
+import React, {useLayoutEffect, useSyncExternalStore} from 'react';
 import {getInputProps, useCurrentFrame} from 'remotion';
 import * as THREE from 'three';
 import {OBB} from 'three/examples/jsm/math/OBB.js';
@@ -33,6 +33,22 @@ export type DenetimVeri = {
 	/** İç içe montajları tek montajda birleştirir (ör. duvar duvara bitişik evlerden oluşan teras sırası). */
 	kapsayan?: boolean;
 };
+
+// Sahneye sonradan giren geometri (asenkron yüklenen GLTF) denetçileri yeniden ölçtürür.
+let denetimSurumu = 0;
+const denetimAboneleri = new Set<() => void>();
+export const denetimYenile = () => {
+	denetimSurumu++;
+	for (const f of denetimAboneleri) f();
+};
+const useDenetimSurumu = () =>
+	useSyncExternalStore(
+		(f) => {
+			denetimAboneleri.add(f);
+			return () => denetimAboneleri.delete(f);
+		},
+		() => denetimSurumu,
+	);
 
 type Parca = {m: THREE.Mesh; obb: OBB; kutu: THREE.Box3; renk: string; veri: DenetimVeri; montaj?: THREE.Object3D};
 
@@ -73,6 +89,7 @@ export const CarpismaDenetci: React.FC = () => {
 	const scene = useThree((s) => s.scene);
 	const camera = useThree((s) => s.camera);
 	const frame = useCurrentFrame();
+	const surum = useDenetimSurumu();
 	useLayoutEffect(() => {
 		if (!denetimAcik()) return;
 		scene.updateMatrixWorld(true);
@@ -127,7 +144,7 @@ export const CarpismaDenetci: React.FC = () => {
 			}
 		}
 		// eslint-disable-next-line no-console
-		console.log('DENETIM3D ' + JSON.stringify({frame, parca: parcalar.length, carpisma: carpisma.slice(0, 60), toplam: carpisma.length, kameraIcinde}));
+		console.log('DENETIM3D ' + JSON.stringify({frame, surum, parca: parcalar.length, carpisma: carpisma.slice(0, 60), toplam: carpisma.length, kameraIcinde}));
 	});
 	return null;
 };
@@ -139,6 +156,8 @@ export const CapaGorunurlukDenetci: React.FC<{capalar: Record<string, [number, n
 	const scene = useThree((s) => s.scene);
 	const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
 	const frame = useCurrentFrame();
+	const surum = useDenetimSurumu();
+	// biome-ignore lint/correctness/useExhaustiveDependencies: surum sahneye geometri girince yeniden ölçtürür
 	useLayoutEffect(() => {
 		scene.updateMatrixWorld(true);
 		camera.updateMatrixWorld(true);
@@ -166,7 +185,7 @@ export const CapaGorunurlukDenetci: React.FC<{capalar: Record<string, [number, n
 		}
 		onSonuc(sonuc);
 		if (denetimAcik()) console.log('DENETIMCAPA ' + JSON.stringify(Object.entries(sonuc).map(([ad, d]) => ({ad, ...d, frame}))));
-	}, [camera, capalar, frame, onSonuc, scene]);
+	}, [camera, capalar, frame, onSonuc, scene, surum]);
 	return null;
 };
 

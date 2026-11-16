@@ -15,6 +15,29 @@ import katalogHam from './nesneler.json';
 export type Kutu6 = [number, number, number, number, number, number];
 export type NesneYer = 'zemin' | 'duvar' | 'tavan';
 export type DurumSema = {tur: 'sayi' | 'mantik' | 'metin'; enAz?: number; enCok?: number; aciklama?: string};
+/** 2. aşama: bileşeni olmayan, CC0 GLTF modelinden çizilen nesnenin kaynağı (nesneler/gltf.tsx). */
+export type GltfKaynak = {
+	/** "public/modeller/<ad>.glb" (araclar/model-hazirla.mjs üretir). */
+	gltf: string;
+	lisans: 'CC0';
+	/** Modelin indirildiği sayfa. */
+	url: string;
+	yazar: string;
+	/** Kaynak dosyanın (indirilen .gltf/.glb) sha256'sı: hangi sürümden üretildiği. */
+	kaynakSha256?: string;
+	/** "y" (glTF varsayılanı) | "z" (Z-yukarı dışa aktarılmış). */
+	eksen?: 'y' | 'z';
+	/** Y çevresinde derece (önü +z'ye baksın). */
+	don?: number;
+	/** EdgesGeometry eşik açısı (derece); yoğun ağda büyüt. Varsayılan 30. */
+	esik?: number;
+	/** Çizgi saydamlığı (Kenarli `cizgi`), varsayılan 0.45 (kutuA ile aynı). */
+	cizgi?: number;
+	/** Varsayılan kil rengi. */
+	renk?: string;
+	/** Malzeme adı alt dizesi → renk (ör. {"glass": "#3c4249"}). */
+	renkler?: Record<string, string>;
+};
 export type NesneKatalogGirdi = {
 	en: string;
 	aile: string;
@@ -31,6 +54,9 @@ export type NesneKatalogGirdi = {
 	durumSozlugu?: {ad: string; durum: string; deger: unknown}[];
 	tepki?: {isik?: 'acik' | 'cek'};
 	isikKaynagi?: boolean;
+	/** GLTF nesnesi (bileşen yok): model kaynağı ve çapaların yerel konumları. */
+	kaynak?: GltfKaynak;
+	capaKonum?: Record<string, V3>;
 };
 export const NESNE_KATALOGU = (katalogHam as unknown as {nesneler: Record<string, NesneKatalogGirdi>}).nesneler;
 

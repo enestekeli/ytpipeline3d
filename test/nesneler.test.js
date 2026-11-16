@@ -1,5 +1,6 @@
 // Nesne kütüphanesi + genel odaKesit sahnesi (pilot-animasyon/src/bina-kit/nesneler, oda-kesit.tsx).
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { test, grup, esit, dogru } from "./yardimci.js";
@@ -7,6 +8,9 @@ import { derle } from "../pilot-animasyon/araclar/plan-derle.mjs";
 import { sozlukOku, sozlukBirlestir, planDenetle } from "../pilot-animasyon/araclar/gorsel-denetim.mjs";
 import { katalogGuncelle, KATALOG_YOLU } from "../pilot-animasyon/araclar/nesne-katalog.mjs";
 import { odaKur, alanKur, hedefDenetle, yerlestir, odaOlcu } from "../pilot-animasyon/src/bina-kit/nesneler/yerlesim.mjs";
+import { eksenCevir, modelKutusu, modelYerlesim } from "../pilot-animasyon/src/bina-kit/nesneler/gltf-olcu.mjs";
+import { modelOku, parcalariCikar, glbYaz } from "../pilot-animasyon/araclar/model-hazirla.mjs";
+import { tipSurumleri } from "../pilot-animasyon/araclar/kaynak-surum.mjs";
 
 const KOK = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const KIT = path.join(KOK, "pilot-animasyon", "src", "bina-kit");
@@ -33,7 +37,9 @@ export default async function nesneTestleri() {
       dogru(n.kutu.length === 6 && n.kutu[0] < n.kutu[1] && n.kutu[2] < n.kutu[3] && n.kutu[4] < n.kutu[5], ad + ".kutu");
       dogru(Object.keys(n.capalar).length > 0 && n.kelimeler.length > 0 && n.en && n.aciklama, ad + " çapa/kelime/ad");
       for (const k of n.kelimeler) esit(k, k.toLowerCase(), ad + " kelimeleri küçük harf");
-      dogru(new RegExp(`['"]?${ad}['"]?:\\s*\\{Bilesen`).test(kayit), ad + " bileşeni kayıtlı (nesneler/*.tsx)");
+      // GLTF nesnesi bileşensizdir: genel GltfNesne çizer (nesneler/gltf.tsx), çapa konumları katalogda
+      if (n.kaynak) esit(Object.keys(n.capaKonum ?? {}).sort(), Object.keys(n.capalar).sort(), ad + " capaKonum = capalar");
+      else dogru(new RegExp(`['"]?${ad}['"]?:\\s*\\{Bilesen`).test(kayit), ad + " bileşeni kayıtlı (nesneler/*.tsx)");
     }
   });
 
@@ -113,5 +119,88 @@ export default async function nesneTestleri() {
     const bir = sozlukBirlestir(el, { nesneler: { lavabo: { en: "sink", kelimeler: ["basin"] } } });
     esit(el.nesneler[0].gosteren, ["tesisatKesit"]);
     esit(bir.nesneler[0], { ad: "sink", kelimeler: ["sink", "basin"], gosteren: ["tesisatKesit", "odaKesit:nesne=lavabo"] });
+  });
+
+  // ---------------------------------------------------------------- 2. aşama: CC0 GLTF nesneleri
+  const GLTF = Object.entries(N).filter(([, n]) => n.kaynak);
+  const PILOT = path.join(KOK, "pilot-animasyon");
+
+  await test("GLTF nesneleri: CC0 kaynak izi, sade GLB (doku/animasyon yok), üçgen bütçesi, model kutuyu dolduruyor", () => {
+    dogru(GLTF.length >= 2, "en az iki CC0 model");
+    for (const [ad, n] of GLTF) {
+      const k = n.kaynak;
+      esit(k.lisans, "CC0", ad);
+      dogru(/^https:\/\//.test(k.url) && k.yazar && /^public\/modeller\/[a-z0-9-]+\.glb$/.test(k.gltf), ad + " kaynak alanları");
+      dogru(!k.eksen || ["y", "z"].includes(k.eksen), ad + ".eksen");
+      const dosya = path.join(PILOT, k.gltf);
+      dogru(fs.existsSync(dosya), dosya);
+      const { json } = modelOku(dosya);
+      for (const alan of ["images", "textures", "samplers", "animations", "skins", "cameras", "extensionsUsed"]) esit(json[alan], undefined, `${ad}: ${alan} olmamalı`);
+      const parcalar = parcalariCikar(modelOku(dosya));
+      const ucgen = parcalar.reduce((s, p) => s + p.indeks.length / 3, 0);
+      dogru(ucgen > 0 && ucgen <= 20000, `${ad}: ${ucgen} üçgen (bütçe 20k)`);
+      // çizilen model = katalog kutusu: derleyicinin çakışma denetimi ile render aynı kutuyu görür
+      const y = modelYerlesim(modelKutusu(parcalar.map((p) => p.konum), k), n.kutu, n.yer);
+      dogru(y.dolu.every((d) => d >= 0.97 && d <= 1.0001), `${ad}: model kutuyu doldurmuyor ${JSON.stringify(y.dolu)} — kutuyu model-hazirla önerisine göre düzelt`);
+      for (let i = 0; i < 6; i += 2) dogru(y.kutu[i] >= n.kutu[i] - 1e-6 && y.kutu[i + 1] <= n.kutu[i + 1] + 1e-6, `${ad}: model kutudan taşıyor ${JSON.stringify(y.kutu)}`);
+      dogru(Math.abs(y.olcek - 1) < 0.05, `${ad}: ölçek ${y.olcek} — model gerçek ölçüde değil mi?`);
+      for (const [c, v] of Object.entries(n.capaKonum)) dogru(v.every((q, i) => q >= n.kutu[2 * i] - 0.03 && q <= n.kutu[2 * i + 1] + 0.03), `${ad}.${c} kutunun yanında değil`);
+    }
+  });
+
+  await test("GLTF yerleşimi: zemin tabanı y0'da, arkası duvardan 4 mm; tavan nesnesi tavanın altında; Z-yukarı çevrilir", () => {
+    const bb = [-1, 1, -0.5, 0.5, -2, 2]; // 2 × 1 × 4 kutu, ortası başlangıçta
+    const z = modelYerlesim(bb, [-0.5, 0.5, 0, 0.5, 0, 2.004], "zemin");
+    dogru(yakin(z.kutu, [-0.5, 0.5, 0, 0.5, 0.004, 2.004], 1e-9), JSON.stringify(z.kutu));
+    esit(z.dolu.map((d) => Math.round(d * 1000) / 1000), [1, 1, 1]);
+    const t = modelYerlesim(bb, [-0.5, 0.5, -0.5, 0, -1, 1], "tavan");
+    dogru(yakin(t.kutu.slice(2, 4), [-0.5, -0.004], 1e-9), "tavan: " + JSON.stringify(t.kutu));
+    // orantısız kutu: tekdüze ölçek, boşluk 'dolu' ile görünür
+    dogru(modelYerlesim(bb, [-1, 1, 0, 0.5, 0, 2.004], "zemin").dolu[0] < 0.6);
+    dogru(yakin(eksenCevir(0, 0, 1, "z"), [0, 1, 0], 1e-12));
+    dogru(yakin(eksenCevir(1, 0, 0, "y", 90), [0, 0, -1], 1e-12));
+    dogru(yakin(modelKutusu([[0, 0, 0, 1, 2, 3]], { eksen: "z" }), [0, 1, 0, 3, -2, 0], 1e-12));
+  });
+
+  await test("model-hazirla: düğüm dönüşümü köşelere işlenir, sade GLB geri okunur; güvensiz yan dosya ve zorunlu eklenti reddedilir", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "ytp-gltf-"));
+    try {
+      // tek üçgen; düğüm 2 m yukarıda, 2 kat ölçekli
+      const konum = new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]);
+      const indeks = new Uint16Array([0, 1, 2, 0]);
+      const bin = Buffer.concat([Buffer.from(konum.buffer), Buffer.from(indeks.buffer)]);
+      fs.writeFileSync(path.join(d, "m.bin"), bin);
+      const gltf = (ek = {}) => ({ asset: { version: "2.0" }, scene: 0, scenes: [{ nodes: [0] }],
+        nodes: [{ name: "kok", translation: [0, 2, 0], scale: [2, 2, 2], mesh: 0 }],
+        meshes: [{ name: "ucgen", primitives: [{ attributes: { POSITION: 0 }, indices: 1, material: 0 }] }],
+        materials: [{ name: "glass", pbrMetallicRoughness: { baseColorTexture: { index: 0 } } }],
+        textures: [{ source: 0 }], images: [{ uri: "textures/x.jpg" }],
+        accessors: [{ bufferView: 0, componentType: 5126, count: 3, type: "VEC3" }, { bufferView: 1, componentType: 5123, count: 3, type: "SCALAR" }],
+        bufferViews: [{ buffer: 0, byteOffset: 0, byteLength: 36 }, { buffer: 0, byteOffset: 36, byteLength: 6 }],
+        buffers: [{ byteLength: bin.length, uri: "m.bin" }], ...ek });
+      fs.writeFileSync(path.join(d, "a.gltf"), JSON.stringify(gltf()));
+      const p = parcalariCikar(modelOku(path.join(d, "a.gltf")));
+      esit(p.length, 1);
+      esit(Array.from(p[0].konum), [0, 2, 0, 2, 2, 0, 0, 4, 0]);
+      esit(p[0].malzeme, "glass");
+      fs.writeFileSync(path.join(d, "b.glb"), glbYaz(p));
+      const geri = modelOku(path.join(d, "b.glb"));
+      esit(geri.json.images, undefined);
+      esit(geri.json.materials, [{ name: "glass" }]);
+      esit(Array.from(parcalariCikar(geri)[0].konum), [0, 2, 0, 2, 2, 0, 0, 4, 0]);
+      const hata = (ek) => { fs.writeFileSync(path.join(d, "c.gltf"), JSON.stringify(gltf(ek))); try { modelOku(path.join(d, "c.gltf")); return ""; } catch (e) { return e.message; } };
+      dogru(/güvenli bir yan dosya adı değil/.test(hata({ buffers: [{ byteLength: 42, uri: "../m.bin" }] })));
+      dogru(/güvenli bir yan dosya adı değil/.test(hata({ buffers: [{ byteLength: 42, uri: "https://x.test/m.bin" }] })));
+      dogru(/zorunlu eklenti/.test(hata({ extensionsRequired: ["KHR_draco_mesh_compression"] })));
+    } finally {
+      fs.rmSync(d, { recursive: true, force: true });
+    }
+  });
+
+  await test("önbellek anahtarı: GLTF nesnesi kullanabilen tip .glb dosyalarını da özetler, diğerleri özetlemez", () => {
+    const s = tipSurumleri(PILOT);
+    for (const [, n] of GLTF) dogru(s.dosyalar.odaKesit.includes(n.kaynak.gltf), "odaKesit kapanışında " + n.kaynak.gltf);
+    dogru(s.dosyalar.odaKesit.includes("src/bina-kit/nesneler/gltf.tsx"));
+    dogru(!s.dosyalar.banyoElektrik.some((d) => d.endsWith(".glb")), "banyoElektrik model kullanmaz");
   });
 }

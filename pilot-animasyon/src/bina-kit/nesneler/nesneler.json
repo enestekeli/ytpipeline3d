@@ -89,6 +89,36 @@
       "durumlar": {},
       "tepki": {"isik": "acik"},
       "isikKaynagi": true
+    },
+    "ocak": {
+      "en": "cooker", "aile": "mutfak", "sinif": "mobilya", "yer": "zemin",
+      "aciklama": "a 50 cm freestanding electric cooker: four-ring hob on top, oven door with a window, a row of dials at the front",
+      "kutu": [-0.252, 0.252, 0, 0.86, 0, 0.652],
+      "varsayilanY": 0,
+      "kelimeler": ["cooker", "stove", "range", "oven", "electric cooker", "hob"],
+      "capalar": {"on": "the oven door", "ust": "the hob on top", "dugmeler": "the row of dials"},
+      "capaKonum": {"on": [0, 0.54, 0.662], "ust": [0, 0.87, 0.32], "dugmeler": [0.04, 0.79, 0.64]},
+      "durumlar": {},
+      "kaynak": {
+        "gltf": "public/modeller/ocak.glb", "lisans": "CC0", "yazar": "Kuutti Siitonen (Poly Haven)",
+        "url": "https://polyhaven.com/a/electric_stove", "kaynakSha256": "3be4d1b9ec0ead3c41ea8ef09d61e3b7611b69cbeea26a40ea87355acb0b3c55",
+        "esik": 35, "renk": "#f1efea", "renkler": {"glass": "#4a5058"}
+      }
+    },
+    "dolap": {
+      "en": "cabinet", "aile": "mobilya", "sinif": "mobilya", "yer": "zemin",
+      "aciklama": "a 1.2 m painted wooden cabinet: two doors below, two drawers on top",
+      "kutu": [-0.598, 0.598, 0, 1.183, 0, 0.622],
+      "varsayilanY": 0,
+      "kelimeler": ["cabinet", "cupboard", "sideboard", "dresser", "chest of drawers"],
+      "capalar": {"on": "the left door", "ust": "the top", "cekmece": "the left drawer"},
+      "capaKonum": {"on": [-0.28, 0.53, 0.57], "ust": [0, 1.19, 0.3], "cekmece": [-0.28, 1.0, 0.63]},
+      "durumlar": {},
+      "kaynak": {
+        "gltf": "public/modeller/dolap.glb", "lisans": "CC0", "yazar": "Kirill Sannikov (Poly Haven)",
+        "url": "https://polyhaven.com/a/painted_wooden_cabinet", "kaynakSha256": "ce04543cdb10e05fe9c2cc08e9c118b16c1c717a07bcbfac9b99859465c8d1ed",
+        "esik": 30, "renk": "#d9cdb4"
+      }
     }
   },
   "sahneSozlugu": [

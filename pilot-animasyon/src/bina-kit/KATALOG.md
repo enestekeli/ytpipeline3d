@@ -214,6 +214,8 @@ A room that comes back in several scenes can be written once under `varliklar` (
 | `gfci-priz` | a US GFCI socket: two outlets and red TEST / black RESET buttons | wall (`arka` / `sol` / `sag`), default y 1.05 | 0.07 × 0.12 × 0.02 | `priz` (default) the socket face | — |
 | `tiras-prizi` | a UK shaver-only socket (two round pins) | wall (`arka` / `sol` / `sag`), default y 1.45 | 0.14 × 0.09 × 0.02 | `priz` (default) the socket face | — |
 | `tavan-lambasi` | a flat round ceiling light; lights the room at the light event | ceiling (`tavan`) | 0.40 × 0.07 × 0.40 | `lamba` (default) the light; `merkez` the light centre | — |
+| `ocak` | a 50 cm freestanding electric cooker: four-ring hob on top, oven door with a window, a row of dials at the front — CC0 model by Kuutti Siitonen (Poly Haven), <https://polyhaven.com/a/electric_stove> | floor (`arka` / `sol` / `sag` wall behind it, or `zemin`), default y 0 | 0.50 × 0.86 × 0.65 | `on` (default) the oven door; `ust` the hob on top; `dugmeler` the row of dials | — |
+| `dolap` | a 1.2 m painted wooden cabinet: two doors below, two drawers on top — CC0 model by Kirill Sannikov (Poly Haven), <https://polyhaven.com/a/painted_wooden_cabinet> | floor (`arka` / `sol` / `sag` wall behind it, or `zemin`), default y 0 | 1.20 × 1.18 × 0.62 | `on` (default) the left door; `ust` the top; `cekmece` the left drawer | — |
 
 <!-- NESNELER:SON -->
 

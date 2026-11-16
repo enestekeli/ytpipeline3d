@@ -13,7 +13,7 @@
 import React, {useMemo} from 'react';
 import {AbsoluteFill} from 'remotion';
 import {CizimIlerleme} from '../noki/parcalar';
-import {NESNE_KATALOGU, NESNE_KAYDI, TaramaHacim, kutuA} from './nesneler';
+import {type GltfKaynak, NESNE_KATALOGU, NESNE_KAYDI, TaramaHacim, kutuA, useModelleriYukle} from './nesneler';
 import {type AlanGirdi, type KurulmusOda, type OdaGirdi, type YerlesikNesne, alanKur, odaKur, yereldenOdaya} from './nesneler/yerlesim.mjs';
 import {Delta} from './pafta';
 import type {SahneBilesen} from './sahneler-a';
@@ -317,6 +317,10 @@ export const OdaKesit: SahneBilesen<OdaKesitP> = ({sn, sure, p, kamera}) => {
 		etkinCapalar[`etiket-${no}`] = capa(i, e.n);
 	});
 	const karanlik = Math.min(1, ...odalar.map((_, i) => (gorunur[i] ? 1 - isikU[i] : 1)));
+	// GLTF nesneleri: sahne kurulmadan modeller yüklensin (kare bekler); ilk karede model + denetim birlikte
+	const modeller = kurulu.flatMap((k) => k.nesneler.map((x) => x.kat.kaynak).filter((x): x is GltfKaynak => !!x));
+	const modelHazir = useModelleriYukle(modeller);
+	if (!modelHazir) return null;
 	return (
 		<Sahne3D
 			sn={sn}

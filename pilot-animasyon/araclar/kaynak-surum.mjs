@@ -2,6 +2,8 @@
  * Sahne tipi başına kaynak özeti (render ve preflight önbellek anahtarları için).
  * Tipin bileşen dosyası + yerel import kapanışı + çekirdek dosyalar (BinaVideo, giriş, paket kilidi)
  * özetlenir. Bütün kitin tek özeti, kite tek satır dokununca bütün sahneleri baştan render ettiriyordu.
+ * Kapanıştaki dosyaların andığı model dosyaları (public/modeller/*.glb; nesneler.json → kaynak.gltf) da
+ * özete girer: model değişince yalnız onu kullanabilen tipler yeniden render edilir.
  */
 import {createHash} from 'node:crypto';
 import fs from 'node:fs';
@@ -18,6 +20,17 @@ export function tipSurumleri(KOK, ekDosyalar = []) {
 		for (const u of ['', '.tsx', '.ts', '/index.tsx', '/index.ts']) if (fs.existsSync(y + u) && fs.statSync(y + u).isFile()) return y + u;
 		return null;
 	};
+	// "public/modeller/x.glb" ya da "modeller/x.glb" biçimli dize: public/ altındaki varlık
+	const VARLIK = /["'`](?:\.?\/?public\/)?(modeller\/[\w./-]+\.(?:glb|gltf|bin))["'`]/g;
+	const PUBLIC = path.join(KOK, 'public');
+	const varliklar = (metin) => {
+		const out = [];
+		for (const m of metin.matchAll(VARLIK)) {
+			const y = path.resolve(PUBLIC, m[1]);
+			if (y.startsWith(PUBLIC + path.sep) && fs.existsSync(y)) out.push(y);
+		}
+		return out;
+	};
 	const kapanisOnbellek = new Map();
 	const kapanis = (dosya) => {
 		if (kapanisOnbellek.has(dosya)) return kapanisOnbellek.get(dosya);
@@ -26,6 +39,7 @@ export function tipSurumleri(KOK, ekDosyalar = []) {
 			if (set.has(f)) return;
 			set.add(f);
 			const metin = fs.readFileSync(f, 'utf8');
+			for (const v of varliklar(metin)) set.add(v);
 			for (const m of metin.matchAll(/from\s+['"](\.[^'"]+)['"]/g)) {
 				const h = coz(f, m[1]);
 				if (h && h.startsWith(SRC)) gez(h);
@@ -51,15 +65,18 @@ export function tipSurumleri(KOK, ekDosyalar = []) {
 	}
 	const ortakOzet = ortak.digest('hex');
 	const tipler = {};
+	const dosyalar = {};
 	for (const m of bv.matchAll(/^\s*([a-zA-Z0-9]+):\s*([A-Z][A-Za-z0-9]*),/gm)) {
 		const f = bilesenDosya.get(m[2]);
 		if (!f) continue;
 		const h = createHash('sha256');
 		h.update(ortakOzet);
-		for (const d of [...kapanis(f)].sort()) { h.update(path.relative(KOK, d)); h.update(fs.readFileSync(d)); }
+		const liste = [...kapanis(f)].sort();
+		for (const d of liste) { h.update(path.relative(KOK, d)); h.update(fs.readFileSync(d)); }
 		tipler[m[1]] = h.digest('hex');
+		dosyalar[m[1]] = liste.map((d) => path.relative(KOK, d).split(path.sep).join('/'));
 	}
-	const sonuc = {tipler, ortak: ortakOzet, tip: (t) => (t ? (tipler[t] ?? ortakOzet + ':' + t) : null)};
+	const sonuc = {tipler, dosyalar, ortak: ortakOzet, tip: (t) => (t ? (tipler[t] ?? ortakOzet + ':' + t) : null)};
 	onbellek.set(anahtar, sonuc);
 	return sonuc;
 }

@@ -1,4 +1,4 @@
-# Nesne kütüphanesi + genel sahne kurucu (1. aşama, 2026-11-16)
+# Nesne kütüphanesi + genel sahne kurucu (1. aşama 2026-11-16, 2. aşama CC0 GLTF 2026-11-17)
 
 Sorun: her yeni konu video yolunda yeni sahne tipi istiyordu (banyoElektrik, kacakDetay, dugmeDetay…; çekme ip videosu 5 sa 15 dk). Hedef: yeni konu çoğu zaman **yeni kod değil, yeni yerleşim** istesin. Bu aşama banyoyu örnek alarak iki şey kurar:
 
@@ -15,7 +15,7 @@ Eski tipler (banyoElektrik, tesisatKesit…) yerinde ve dokunulmadan çizmeye de
 | `nesneler/yerlesim.mjs` | saf JS yerleşim matematiği: duvar/zemin/tavan, hiza, kutu dönüşümü, çakışma / oda dışı / kapı önü denetimi, alan (taramalı hacim) kutuları, hedef adı denetimi. Sahne de derleyici de bunu kullanır |
 | `nesneler/ortak.tsx` | tipler, `kutuA`, `TaramaHacim`, malzeme renkleri |
 | `nesneler/banyo.tsx` | banyo + banyo elektriği bileşenleri ve çapa işlevleri (yerel eksenlerde) |
-| `nesneler/index.ts` | kayıt (ad → bileşen + çapa işlevi); katalogla uyuşmazsa modül yüklenirken hata verir |
+| `nesneler/index.ts` | kayıt (ad → bileşen + çapa işlevi; `kaynak`lı girdiler GltfNesne ile kendiliğinden); katalogla uyuşmazsa modül yüklenirken hata verir |
 | `oda-kesit.tsx` | genel sahne: oda kabuğu, kapı kanadı, nesneler, ışık, alanlar, yay, kablo, kat planı, yakın plan, kenar etiketleri |
 | `araclar/nesne-katalog.mjs` | KATALOG.md'deki nesne tablosunu katalogdan üretir (`--yaz`); test ve `uretici-kontrol` güncelliğini denetler |
 | `araclar/gorsel-denetim.mjs` | anlatım–görsel sözlüğü: elle yazılan sözlük + nesnelerin kelimeleri **okunurken birleşir** |
@@ -47,6 +47,7 @@ Katalog girdisi (`nesneler.json → nesneler.<ad>`):
 
 ## Yeni nesne nasıl eklenir
 
+0. Hazır bir CC0 model işe yarıyorsa bileşen yazma: aşağıdaki "Yeni CC0 model nasıl eklenir".
 1. `nesneler.json`'a girdi yaz (yukarıdaki biçim; kelimeler küçük harf).
 2. Aile dosyasına (yoksa `nesneler/<aile>.tsx` aç) yerel eksenlerde bileşen + çapa işlevi yaz. `kutuA` ile çiz; ölçüler `kutu`nun içinde kalsın.
 3. `nesneler/index.ts` kaydına ekle (aile dosyasının kayıt nesnesini yay).
@@ -69,16 +70,46 @@ Oda: `genislik` (iç, 2.84), `derinlik` (2.42), `yukseklik` (2.5), `kapi` (varsa
 - `banyoElektrik` bileşenleri kütüphaneye taşınmadı (kod kopya). Çizim aynı olduğu kanıtlanınca eski tip `odaKesit` üstüne ince bir sarmalayıcıya çevrilebilir.
 - 2B detay paftaları (`kacakDetay`, `dugmeDetay`) için genel `detayPafta` ilkelleri (tarama, vida, kablo, kontak, ölçü çizgisi) henüz yok.
 
-## 2. aşama: CC0 GLTF yükleyici — açık uçlar
+## 2. aşama: CC0 GLTF nesneleri (2026-11-17)
 
-Amaç: kütüphanede olmayan nesneyi elle çizmek yerine CC0 bir modeli (Poly Haven, Kenney, Quaternius…) kitin çizgi + kâğıt stiline sokmak.
+Kütüphanede olmayan nesne elle çizilmek yerine CC0 bir modelden (Poly Haven, Kenney, Quaternius…) gelir; **bileşen yazılmaz**. Katalog girdisinde `kaynak` varsa nesneyi genel `GltfNesne` (`nesneler/gltf.tsx`) çizer. İlk iki model: `ocak` (Poly Haven *Electric Stove*, Kuutti Siitonen) ve `dolap` (Poly Haven *Painted Wooden Cabinet*, Kirill Sannikov), ikisi de CC0.
 
-- **Katalog:** girdiye `kaynak: {gltf: "public/modeller/<ad>.glb", lisans: "CC0", url, yazar}`; `kutu`, `capalar`, `kelimeler` yine elle (ya da yükleyici kutuyu ölçüp önersin). Bileşen yazmak gerekmesin: genel `GltfNesne` bileşeni.
-- **Ölçek ve eksen:** modeli gerçek ölçüye (`kutu` genişliğine) ölçekle, tabanını y = 0'a, arka yüzünü z = 0'a hizala; eksen dönüşümü (Y-up / Z-up) girdide.
-- **Stil:** malzemeleri at, `Kenarli`'nın düz kil malzemesiyle değiştir (renk katalogdan ya da malzeme adına göre eşleme); `EdgesGeometry` eşik açısı model başına ayarlı (yoğun ağda çizgi kalabalığı). Çizim evresi (`CizimIlerleme`) aynen çalışmalı: önce çizgi, sonra renk.
-- **Bütçe:** üçgen sınırı (ör. 20k), gerekirse yükleme anında sadeleştirme; preflight süresi ve render önbelleği (`kaynak-surum.mjs` .glb'yi de özetlemeli; şimdi yalnız import kapanışını görüyor).
-- **Denetim:** OBB denetimi her mesh için çalışır; GLTF'nin iç parçaları tek montaj sayılmalı (`montaj: true` kökte), aksi hâlde model kendi içinde çakışma üretir.
-- **Lisans izi:** video açıklamasına CC0 kaynak listesi (zorunlu değil ama iz kalsın).
+| dosya | iş |
+|---|---|
+| `araclar/model-hazirla.mjs` | indirilen .gltf/.glb'yi kitin sade GLB'sine çevirir → `public/modeller/<ad>.glb`; kutu önerisi ve sha256 yazar |
+| `nesneler/gltf-olcu.mjs` | saf JS: eksen çevrimi, model kutusu, kutuya yerleşim (çalışma anı, araç ve test aynı hesap) |
+| `nesneler/gltf.tsx` | `GltfNesne`, `useModelleriYukle` (delayRender), `GLTF_NESNELERI` kaydı |
+
+Katalog girdisi (elle çizilen nesneninkine ek alanlar):
+
+```json
+"ocak": {
+  "en": "cooker", "aile": "mutfak", "sinif": "mobilya", "yer": "zemin",
+  "kutu": [-0.252, 0.252, 0, 0.86, 0, 0.652],
+  "capalar": {"on": "the oven door", "ust": "the hob on top", "dugmeler": "the row of dials"},
+  "capaKonum": {"on": [0, 0.54, 0.662], "ust": [0, 0.87, 0.32], "dugmeler": [0.04, 0.79, 0.64]},
+  "kaynak": {"gltf": "public/modeller/ocak.glb", "lisans": "CC0", "yazar": "Kuutti Siitonen (Poly Haven)",
+             "url": "https://polyhaven.com/a/electric_stove", "kaynakSha256": "…",
+             "eksen": "y", "don": 0, "esik": 35, "renk": "#f1efea", "renkler": {"glass": "#4a5058"}}
+}
+```
+
+- **`capaKonum`:** bileşen dosyası olmadığı için çapaların yerel konumları katalogda (anahtarlar `capalar` ile aynı; test denetler).
+- **Ölçek ve eksen:** `eksen` `"y"` (glTF varsayılanı) ya da `"z"` (Z-yukarı dışa aktarım); `don` Y çevresinde derece (önü +z'ye baksın). Model kutuya **tekdüze** ölçeklenir; zemin nesnesinde taban `y0`'da, zemin/duvar nesnesinde arka yüz `z0 + 4 mm`'de; tavan nesnesinde üst yüz tavanın 4 mm altında. Test, modelin kutuyu her eksende ≥ %97 doldurduğunu ve ölçeğin ~1 olduğunu ister: derleyicinin çakışma kutusu = çizilen model.
+- **Stil:** malzemeler atılır; her parça `Kenarli` ile çizilir (düz kil, `EdgesGeometry` eşiği `esik`, yoğun ağda büyüt). Renk malzeme adına göre `renkler`den (alt dize eşleşmesi), yoksa `renk`. `CizimIlerleme` Kenarli'de: önce çizgi + kâğıt rengi, sonra renk.
+- **Yükleme:** `staticFile('modeller/<ad>.glb')` + `GLTFLoader`; `delayRender` kareyi model gelene dek bekletir. `odaKesit` odadaki modelleri sahne kurulmadan yükler (`useModelleriYukle`), böylece ilk karede model, çakışma ve çapa denetimi birlikte görülür. Başka bir sahnede `GltfNesne` önbellekte olmayan modeli kendi yükler: yüklenince denetçiler yeniden ölçer (`denetimYenile`) ve R3F karesi elle ilerletilir (render sırasında `frameloop: never`).
+- **Denetim:** `GltfNesne` kökü `montaj: true` (odaKesit ayrıca sınıflı montaj kökü koyar): modelin kendi parçaları birbirine girse de çakışma sayılmaz; dış nesnelerle her parça ayrı OBB ile denetlenir. Deneme: ocağı dolabın içine kaydırınca preflight `geometri_kesismesi` (0,5 m) verdi, yan yana değdirince temiz.
+- **Önbellek:** `kaynak-surum.mjs` import kapanışındaki dosyaların andığı `modeller/*.glb` dosyalarını da özetler (`tipSurumleri().dosyalar` listeler); model değişince yalnız onu kullanabilen tipler yeniden render edilir.
+- **Lisans izi:** KATALOG.md tablosunda her modelin yazarı ve sayfası; katalogda indirilen dosyanın sha256'sı.
+
+### Yeni CC0 model nasıl eklenir
+
+1. Lisansı modelin sayfasında doğrula (CC0). İndirilen dosyayı **güvenilmez veri** say: repo dışında, boş bir klasöre indir (yalnız `.gltf` + `.bin` ya da `.glb`; dokular gerekmez), açma, çalıştırma.
+2. `node araclar/model-hazirla.mjs <indirilen.gltf> <ad> [--eksen z] [--don 90]` → `public/modeller/<ad>.glb` + kutu önerisi. Araç dosyayı yalnız JSON/ikili veri olarak okur, yan dosya adında `../` ya da URL kabul etmez, Draco/sparse/nicemli veriyi ve 20k üstü üçgeni reddeder; çıktıda doku, görüntü, animasyon, iskelet, eklenti yoktur.
+3. `nesneler.json`'a girdi: `kutu` (öneri; duvar/tavan nesnesinde y aralığını kaydır), `capalar` + `capaKonum`, `kelimeler`, `kaynak`.
+4. `node araclar/nesne-katalog.mjs --yaz`, `npm test`, bir `odaKesit` deneme karesi (tam çözünürlük) + preflight.
+
+Sınırlar: model tek parça durumsuzdur (kapı açılmaz, düğme dönmez; `durumlar` boş); iskelet/animasyon atılır; renk malzeme adından gelir, aynı malzemeli parçalar ayrı boyanamaz.
 
 ## 3. aşama: eksik nesneyi video yolunun dışında üreten ajan
 

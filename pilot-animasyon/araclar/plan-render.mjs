@@ -59,14 +59,15 @@ fs.writeFileSync(propsYol, JSON.stringify({plan}));
 
 function kaynakSurumu() {
 	const h = createHash('sha256');
-	const kokler = [path.join(KOK, 'src', 'bina-kit'), path.join(KOK, 'src', 'noki')];
+	const kokler = [path.join(KOK, 'src', 'bina-kit'), path.join(KOK, 'src', 'noki'), path.join(KOK, 'public', 'modeller')];
 	for (const kok of kokler) {
+		if (!fs.existsSync(kok)) continue;
 		const gez = (d) => {
 			for (const ad of fs.readdirSync(d).sort()) {
 				const y = path.join(d, ad);
 				const st = fs.statSync(y);
 				if (st.isDirectory()) gez(y);
-				else if (/\.(ts|tsx|json)$/.test(ad)) { h.update(path.relative(KOK, y)); h.update(fs.readFileSync(y)); }
+				else if (/\.(ts|tsx|json|mjs|glb|gltf|bin)$/.test(ad)) { h.update(path.relative(KOK, y)); h.update(fs.readFileSync(y)); }
 			}
 		};
 		gez(kok);
