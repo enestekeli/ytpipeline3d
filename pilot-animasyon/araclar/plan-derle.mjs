@@ -17,6 +17,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {planDenetle, sozlukOku} from './gorsel-denetim.mjs';
 import {hedefDenetle, odaKur} from '../src/bina-kit/nesneler/yerlesim.mjs';
+import {detayDenetle} from '../src/bina-kit/detay/geometri.mjs';
 
 const KOK = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SEMA = JSON.parse(fs.readFileSync(path.join(KOK, 'src/bina-kit/katalog.sema.json'), 'utf8'));
@@ -380,6 +381,12 @@ export function derle(taslak, zamanlama, secenekler = {}) {
 			for (const [k, y] of (p.yakin ?? []).entries()) odaVar(k, `yakin[${k}].oda`, y?.oda);
 			const ilk = Math.min(...p.odalar.map((o) => o?.t ?? 0));
 			if (ilk > 1.5) hatalar.push(`${yol}.p.odalar: the first room appears at ${yuvarla(ilk, 1)} s; it must draw within 1.5 s`);
+		}
+		if (s.tip === 'detayPafta' && p.ogeler) {
+			// ilkeller üst üste binmez, yazı altyazı bandına inmez, hedefler var (detay/geometri.mjs — sahne de aynısını çizer)
+			const r = detayDenetle(p);
+			for (const h of r.hatalar) hatalar.push(`${yol}.p.${h}`);
+			for (const u of r.uyarilar) uyarilar.push(`${etiket}: ${u}`);
 		}
 		if (s.tip === 'odaKesit' && p.odalar) {
 			const n = p.odalar.length;

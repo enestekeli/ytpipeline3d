@@ -67,7 +67,7 @@ Oda: `genislik` (iç, 2.84), `derinlik` (2.42), `yukseklik` (2.5), `kapi` (varsa
 - Çakışma denetimi eksen hizalı kutularla; L biçimli nesnede kutu boşluğu da dolu sayılır.
 - İki oda yan yana; daha fazlası ve oda içi bölme duvarı yok.
 - `banyoElektrik` bileşenleri kütüphaneye taşınmadı (kod kopya). Çizim aynı olduğu kanıtlanınca eski tip `odaKesit` üstüne ince bir sarmalayıcıya çevrilebilir.
-- 2B detay paftaları (`kacakDetay`, `dugmeDetay`) için genel `detayPafta` ilkelleri (tarama, vida, kablo, kontak, ölçü çizgisi) henüz yok.
+- 2B detay paftaları için genel `detayPafta` kuruldu (2026-11-17): tarama, kutu, halka, vida, toprak, kablo, kontak, akış, ölçü, yazı ilkelleri; denetim derleyicide. Ayrıntı: `DETAYPAFTA.md`.
 
 ## 2. aşama: CC0 GLTF yükleyici — açık uçlar
 
