@@ -204,7 +204,8 @@ export default async function calistir() {
   });
 
   // Gerçek HTTP üzerinde sahte yardımcı + sahte uzantı. `uzantiCevabi(mesaj)` uzantının cevabı.
-  async function sahteOrtam(uzantiCevabi) {
+  // ekRota(yol, veri) → cevap gövdesi ya da undefined: yardımcının /uretici/* uçlarını taklit eder.
+  async function sahteOrtam(uzantiCevabi, ekRota = null) {
     const fetchOnceki = globalThis.fetch; globalThis.fetch = fetchGercek;
     const kopru = yardimciKopru.kopruOlustur();
     const anahtar = "b".repeat(64);
@@ -212,6 +213,8 @@ export default async function calistir() {
     const jsonOku = (req) => new Promise((coz, red) => { let b = ""; req.on("data", (d) => b += d); req.on("end", () => { try { coz(b ? JSON.parse(b) : {}); } catch (e) { red(e); } }); });
     const cevap = (res, s, g) => { res.writeHead(s, { "Content-Type": "application/json" }); res.end(JSON.stringify(g)); };
     const sunucu = http.createServer(async (req, res) => {
+      const yol = req.url.split("?")[0];
+      if (ekRota && yol.startsWith("/uretici/")) { const g = await ekRota(yol, await jsonOku(req)); if (g) { cevap(res, 200, g); return; } }
       if (!(await yardimciKopru.rota(req, res, req.url.split("?")[0], { kopru, mcpAnahtar: anahtar, jsonOku, cevap, uzantiYetkili: () => true }))) cevap(res, 404, { ok: false });
     });
     await new Promise((r) => sunucu.listen(0, "127.0.0.1", r));
@@ -372,4 +375,64 @@ export default async function calistir() {
     try { await mcp.isle({ jsonrpc: "2.0", id: 3, method: "yok/boyle" }); } catch (e) { hata = e; }
     esit(hata && hata.code, -32601);
   });
+
+  await test("plan_gonder: derlenmeyen plan düzenlemede durur; ön kontrol hatasında adıma dönülmez; temiz planda sırayla düzenle → ön kontrol → adıma dön", async () => {
+    let preflightOk = true;
+    const preflightCagri = [];
+    const o = await sahteOrtam((m) => {
+      if (m.tip === "mcpDuzenle") return m.icerik.sahne_degistir && m.icerik.sahne_degistir["1"] && m.icerik.sahne_degistir["1"].tip === "yok"
+        ? { ok: false, hata: "sahne planı reddedildi", derleme_hatalari: ["sahneler[0].tip: unknown scene type"] }
+        : { ok: true, ozet: "sahne planı derlendi", sahne_plani: { uyarilar: ["u1"] } };
+      if (m.tip === "adimaDon") return { ok: true, maliyet: "yok" };
+      return { ok: true };
+    }, async (yol, veri) => {
+      if (/\/uretici\/is\/[^/]+\/preflight$/.test(yol)) { preflightCagri.push(veri); return { ok: true, preflight: preflightOk ? { ok: true, hatalar: [], uyarilar: [] } : { ok: false, hatalar: ["scene 5 (abKiyas) @ 62.30 s: geometri_kesismesi"], uyarilar: [] } }; }
+      return undefined;
+    });
+    try {
+      let r = await o.arac("plan_gonder", { is_id: "job_t1", kanal: "bina", sahne_degistir: { 1: { tip: "yok" } } });
+      dogru(r.json, "json dönmeli: " + r.metin);
+      esit([r.json.ok, r.json.adim], [false, "duzenle"]);
+      dogru(Array.isArray(r.json.derleme_hatalari) && r.json.derleme_hatalari.length === 1, r.metin);
+      esit(preflightCagri.length, 0, "derlenmeyince ön kontrol çalışmamalı");
+      esit(o.gelen.filter((m) => m.tip === "adimaDon").length, 0, "derlenmeyince adıma dönülmemeli");
+
+      preflightOk = false;
+      r = await o.arac("plan_gonder", { is_id: "job_t1", kanal: "bina", sahne_degistir: { 2: { tip: "kapak" } } });
+      esit([r.json.ok, r.json.adim, r.json.onkontrol.ok], [false, "onkontrol", false]);
+      dogru(/geometri_kesismesi/.test(r.json.onkontrol.hatalar[0]), r.metin);
+      esit(preflightCagri[0].profil, "taslak");
+      esit(o.gelen.filter((m) => m.tip === "adimaDon").length, 0, "ön kontrol temiz değilken adıma dönülmemeli");
+
+      preflightOk = true;
+      r = await o.arac("plan_gonder", { is_id: "job_t1", kanal: "bina", sahne_plani: { sahneler: [] }, not: "n" });
+      esit([r.json.ok, r.json.onkontrol.ok], [true, true], r.metin);
+      esit(r.json.uyarilar, ["u1"]);
+      const sira = o.gelen.filter((m) => m.tip === "mcpDuzenle" || m.tip === "adimaDon").map((m) => m.tip);
+      esit(sira.slice(-2), ["mcpDuzenle", "adimaDon"]);
+      esit(o.gelen.filter((m) => m.tip === "adimaDon")[0].hedef, "SAHNE_PLANI_YAZILIYOR");
+
+      const n = o.gelen.filter((m) => m.tip === "adimaDon").length;
+      r = await o.arac("plan_gonder", { is_id: "job_t1", kanal: "bina", sahne_plani: { sahneler: [] }, onkontrol: false });
+      esit(r.json.ok, true);
+      esit(preflightCagri.length, 2, "onkontrol: false ön kontrolü atlar");
+      esit(o.gelen.filter((m) => m.tip === "adimaDon").length, n + 1);
+    } finally { await o.kapat(); }
+  });
+
+  await test("inceleme istemleri: senaryo turu 2 izleyici; video turu uzun videoda 4 teknik + 2 izleyici, tabaka aralıkları kesintisiz", () => {
+    const { incelemeIstemleri, _araliklar } = require("../ffmpeg-helper/mcp/inceleme.js");
+    const s = incelemeIstemleri({ tur: "senaryo", kanal: "k", senaryoDosya: "C:/x/senaryo.txt", basliklar: ["A t", "B t"] });
+    esit(s.ajanlar.map((a) => a.ad), ["izleyici-elestirel-senaryo", "izleyici-siradan-senaryo"]);
+    dogru(s.ajanlar.every((a) => /KALIP CÜMLE/.test(a.istem) && /META CÜMLE/.test(a.istem) && /"eski"/.test(a.istem)), "senaryo istemleri kalıp/meta denetimi ve duzenle biçimi içermeli");
+    const v = incelemeIstemleri({ tur: "video", kanal: "k", video: "v.mp4", tabakaKlasoru: "C:/t", tabakaSayisi: 88, srtDosya: "a.srt", senaryoDosya: "s.txt", ciktiKlasoru: "c" });
+    esit(v.ajanlar.length, 6);
+    esit(_araliklar(88, 4), [[1, 22], [23, 44], [45, 66], [67, 88]]);
+    esit(_araliklar(10, 1), [[1, 10]]);
+    dogru(/tabaka-067\.jpg … tabaka-088\.jpg/.test(v.ajanlar[3].istem), v.ajanlar[3].istem.slice(0, 300));
+    let hata = null;
+    try { incelemeIstemleri({ tur: "video", tabakaSayisi: 0 }); } catch (e) { hata = e; }
+    dogru(hata && /tabaka yok/.test(hata.message), "tabakasız video turu hata vermeli");
+  });
+
 }

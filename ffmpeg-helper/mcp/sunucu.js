@@ -10,6 +10,7 @@
 const fs = require("fs");
 const path = require("path");
 const readline = require("readline");
+const { incelemeIstemleri } = require("./inceleme.js");
 
 const REPO_KOK = path.join(__dirname, "..", "..");
 const ANAHTAR_DIZIN = path.join(REPO_KOK, ".mcp");
@@ -387,7 +388,7 @@ const ARACLAR = [
   },
   {
     name: "duzenle",
-    description: "İş içeriğini değiştirir (duzenle.json ile aynı biçim ve kurallar, sonuç anında döner). Örnek: {\"degistir\": [{\"alan\": \"senaryo\", \"eski\": \"tam bir kez geçen parça\", \"yeni\": \"...\"}]}, {\"baslik\": \"...\"}, {\"aciklama\": \"...\"}, \"not\": \"neden\". Kod üretici kanalında sahne planı: {\"sahne_degistir\": {\"12\": {sahne}, \"13\": null}} (tek sahne; null siler) ya da {\"sahne_plani\": {tam taslak}} — taslak önce DERLENİR, derlenmezse hiçbir şey değişmez ve derleme_hatalari döner; video için ardından adima_don SAHNE_PLANI_YAZILIYOR. Ayrıntı: kanallar/OKUBENI.md 'Claude ile düzenleme'.",
+    description: "İş içeriğini değiştirir (duzenle.json ile aynı biçim ve kurallar, sonuç anında döner). Örnek: {\"degistir\": [{\"alan\": \"senaryo\", \"eski\": \"tam bir kez geçen parça\", \"yeni\": \"...\"}]}, {\"baslik\": \"...\"}, {\"aciklama\": \"...\"}, \"not\": \"neden\". Kod üretici kanalında sahne planı: {\"sahne_degistir\": {\"12\": {sahne}, \"13\": null}} (tek sahne; null siler) ya da {\"sahne_plani\": {tam taslak}} — taslak önce DERLENİR, derlenmezse hiçbir şey değişmez ve derleme_hatalari döner. Video için sahne planını duzenle ile DEĞİL plan_gonder ile ver (derle → ön kontrol → adıma dön tek adımda). Ayrıntı: kanallar/OKUBENI.md 'Claude ile düzenleme'.",
     inputSchema: { type: "object", properties: { ...IS, degisiklikler: { type: "object", description: "duzenle.json içeriği." }, ...KANAL }, required: ["is_id", "degisiklikler"] },
     async calistir(a) {
       const h = await secici(a.kanal);
@@ -541,6 +542,105 @@ const ARACLAR = [
     },
   },
   {
+    name: "plan_gonder",
+    description: "Kod üretici kanalında elle düzeltilmiş sahne planını TEK ADIMDA uygular: duzenle (taslak derlenir) → kabul edildi mi → yardımcıda ön kontrol (taslak preflight; önbellekli, yalnız değişen sahneler çizilir) → temizse adima_don SAHNE_PLANI_YAZILIYOR ve render başlar. Bir adım başarısızsa SONRAKİNE GEÇMEZ, sebebi ve hangi adımda durduğunu döndürür. Plan düzeltmesinde duzenle + adima_don'u ayrı ayrı zincirleme; bunu kullan.",
+    inputSchema: { type: "object", properties: { ...IS,
+      sahne_plani: { type: "object", description: "Tam taslak (is_detay sahne_plani ile aynı biçim)." },
+      sahne_degistir: { type: "object", description: "Tek tek sahne: {\"12\": {sahne}, \"13\": null}." },
+      not: { type: "string", description: "Akış kaydına düşecek kısa gerekçe." },
+      onkontrol: { type: "boolean", description: "Varsayılan true. false: ön kontrolü atla (render adımı yine kendi ön kontrolünü yapar)." },
+      ...KANAL }, required: ["is_id"] },
+    async calistir(a) {
+      if (!a.sahne_plani && !a.sahne_degistir) throw new Error("plan_gonder: sahne_plani ya da sahne_degistir gerekli");
+      const h = await secici(a.kanal);
+      const icerik = {};
+      if (a.sahne_plani) icerik.sahne_plani = a.sahne_plani;
+      if (a.sahne_degistir) icerik.sahne_degistir = a.sahne_degistir;
+      if (a.not) icerik.not = String(a.not);
+      let d;
+      try {
+        d = cevapOk(await komut(h, { tip: "mcpDuzenle", id: a.is_id, icerik }), "duzenle");
+      } catch (e) {
+        return { ok: false, adim: "duzenle", hata: e.message, derleme_hatalari: (e.cevap && e.cevap.derleme_hatalari) || undefined,
+          not: "Plan UYGULANMADI, render başlatılmadı. Hataları düzeltip plan_gonder'i yeniden çağır." };
+      }
+      const sonuc = { ok: true, duzenle: d.ozet, uyarilar: (d.sahne_plani && d.sahne_plani.uyarilar) || [] };
+      if (a.onkontrol !== false) {
+        let pf;
+        try {
+          pf = (await istek(h, `/uretici/is/${ureticiIsKimligi(a.is_id)}/preflight`, { method: "POST",
+            body: JSON.stringify({ kanal: kanalKlasoru(h, a), profil: "taslak" }) }, 20 * 60 * 1000)).preflight;
+        } catch (e) {
+          return { ...sonuc, ok: false, adim: "onkontrol", hata: e.message,
+            not: "Plan kaydedildi ama render BAŞLATILMADI. Sebebi gider ve plan_gonder'i yeniden çağır (ön kontrol çalışmıyorsa onkontrol: false)." };
+        }
+        sonuc.onkontrol = { ok: !!pf.ok, atlandi: !!pf.atlandi, hatalar: (pf.hatalar || []).slice(0, 12), uyarilar: (pf.uyarilar || []).slice(0, 12) };
+        if (!pf.ok) {
+          return { ...sonuc, ok: false, adim: "onkontrol",
+            not: "Ön kontrol temiz değil; render BAŞLATILMADI. Hangi sahne ve saniye olduğu hatalarda; planı ya da kiti düzeltip plan_gonder'i yeniden çağır." };
+        }
+      }
+      try {
+        const c = cevapOk(await komut(h, { tip: "adimaDon", id: a.is_id, hedef: "SAHNE_PLANI_YAZILIYOR" }), "adima_don");
+        sonuc.adima_don = `SAHNE_PLANI_YAZILIYOR (maliyet: ${c.maliyet || "?"})`;
+      } catch (e) {
+        return { ...sonuc, ok: false, adim: "adima_don", hata: e.message,
+          not: "Plan kaydedildi ve ön kontrol temiz; yalnız adıma dönülemedi. Akış meşgulse bitince adima_don SAHNE_PLANI_YAZILIYOR." };
+      }
+      sonuc.not = "Render başladı; bekle(is_id) ile izle (karar: video_tarama).";
+      return sonuc;
+    },
+  },
+  {
+    name: "inceleme_hazirla",
+    description: "İnceleme ajanlarının hazır brifini verir (Agent aracıyla AYNI ANDA başlatılır). tur \"senaryo\": ses ALINMADAN önce, kalite_karari noktasında: eleştirel + sıradan izleyici senaryoyu okur, düzeltmeleri duzenle biçiminde önerir. tur \"video\": İLK taslak render'ında: teknik tabaka ajanları (uzun videoda 4) + eleştirel + sıradan izleyici birlikte bakar; bulgular tek seferde düzeltilir. Senaryo güncel hâliyle iş klasörüne (inceleme/senaryo.txt) yazılır.",
+    inputSchema: { type: "object", properties: { ...IS, tur: { type: "string", enum: ["senaryo", "video"] }, ...KANAL }, required: ["is_id", "tur"] },
+    async calistir(a) {
+      const h = await secici(a.kanal);
+      const is = cevapOk(await komut(h, { tip: "mcpIs", id: a.is_id }), "inceleme_hazirla").is;
+      if (!is || !is.kanal || !is.is_klasoru) throw new Error("inceleme_hazirla: iş klasörü bilinmiyor");
+      const kanalDir = path.join(REPO_KOK, "kanallar", is.kanal);
+      const isKlasoru = path.join(kanalDir, "isler", is.is_klasoru);
+      const incDir = path.join(isKlasoru, "inceleme");
+      fs.mkdirSync(path.join(incDir, "kareler"), { recursive: true });
+      const varsa = (p) => (fs.existsSync(p) ? p : null);
+      let senaryoDosya = null;
+      if (is.senaryo) { senaryoDosya = path.join(incDir, "senaryo.txt"); fs.writeFileSync(senaryoDosya, String(is.senaryo), "utf8"); }
+      else senaryoDosya = varsa(path.join(isKlasoru, "02-senaryo.txt"));
+      let ayar = {};
+      try { ayar = JSON.parse(fs.readFileSync(path.join(kanalDir, "ayarlar.json"), "utf8")); } catch (e) {}
+      let katalogDosya = null;
+      if (ayar.uretici && ayar.uretici.proje) {
+        try {
+          const proje = path.join(REPO_KOK, ayar.uretici.proje);
+          const tanim = JSON.parse(fs.readFileSync(path.join(proje, "uretici.json"), "utf8"));
+          if (tanim.katalog) katalogDosya = varsa(path.join(proje, tanim.katalog));
+        } catch (e) {}
+      }
+      const paket = (is.baslik_paketleri || [])[0];
+      const g = {
+        tur: a.tur, kanal: is.kanal, kanalOzeti: ayar.ad || is.kanal,
+        basliklar: (is.baslik_paketleri || []).map((p) => p.baslik),
+        kapak: paket && (paket.kapak1 || paket.kapak2) ? `"${paket.kapak1 || ""}" / "${paket.kapak2 || ""}"` : null,
+        senaryoDosya, kanitDosya: varsa(path.join(isKlasoru, "02a-evidence-pack.json")), katalogDosya,
+        srtDosya: varsa(path.join(isKlasoru, "05-altyazi.srt")) || varsa(path.join(isKlasoru, "yerel-ses.srt")),
+        planDosya: varsa(path.join(isKlasoru, "sahne-taslak.json")),
+        ciktiKlasoru: path.join(incDir, "kareler"),
+      };
+      if (a.tur === "video") {
+        const dr = await istek(h, `/uretici/is/${ureticiIsKimligi(a.is_id)}/durum`, { method: "GET" }, 20000);
+        if (dr.asama !== "bitti" || !dr.rapor) return { hazir: false, asama: dr.asama, not: "Render/tarama bitmedi; bekle ile izle, video_tarama kararında yeniden çağır." };
+        const rapor = JSON.parse(fs.readFileSync(dr.rapor.raporDosyasi, "utf8"));
+        const tabakalar = rapor.tabakalar || [];
+        g.video = rapor.video;
+        g.sure_sn = rapor.olcum && rapor.olcum.sure;
+        g.tabakaKlasoru = rapor.kontrolDir || dr.rapor.kontrolDir || (tabakalar[0] ? path.dirname(tabakalar[0].dosya) : null);
+        g.tabakaSayisi = tabakalar.length;
+      }
+      return incelemeIstemleri(g);
+    },
+  },
+  {
     name: "video_kare",
     description: "Kod üretici kanalındaki işten tam çözünürlükte tek kare çıkarır (dosya yolu döner; Read ile aç). kaynak: \"video\" (varsayılan; bitmiş videodan, hızlı) ya da \"plan\" (render beklemeden sahne planından çizer — plan düzeltmesini tam render'dan önce sınamak için). Kontak tabakasında şüpheli görünen anı yakından görmek için kullan.",
     inputSchema: { type: "object", properties: { ...IS, saniye: { type: "number", description: "Videodaki an (sn)." },
@@ -590,10 +690,10 @@ const REHBER = `YT Pipeline 3D: Chrome uzantısının KODLA ANİMASYON video ak�
 2. yeni_video → is_id al. Sonra döngü: bekle(is_id) → gelen "karar"a göre davran → tekrar bekle. İş listesi için isler sadece_aktif: true. 'karar: null' dönerse yeniden bekle çağır; "duraklatildi" derse ilerlet.
 3. Kararlar:
    - konu_sec: is_detay(alanlar: ["konu_onerileri"]) ile önerileri oku. Kanalın profiline (kanallar/<kanal>/ ayarlar.json, policies/ ve analiz dosyaları) ve geçmiş videolara en uygun, en güçlü vaadi olanı seç → konu_sec. Hiçbiri uygun değilse bir kez konu_yenile.
-   - kalite_karari: kalite_karari "duzelt" KULLANMA (senaryoyu baştan yazdırır). is_detay(alanlar: ["kalite_raporu", "senaryo"]) oku, raporu kanal dersleriyle birlikte uygula; her sorun için duzenle aracında hedefli "degistir" adımları ({alan: "senaryo", eski: tam bir kez geçen parça, yeni: düzeltilmiş hali}). Bitince kalite_karari "devam".
+   - kalite_karari: kalite_karari "duzelt" KULLANMA (senaryoyu baştan yazdırır). (1) is_detay(alanlar: ["kalite_raporu", "senaryo"]) oku; ifade_uyarisi varsa (kalıp tekrar, kalıp açılış, meta cümle, kanal ifade kuralı) onları da düzelt. (2) SES ALINMADAN İZLEYİCİ OKUMASI: inceleme_hazirla(is_id, tur: "senaryo") → dönen 2 ajanı (eleştirel + sıradan izleyici) Agent ile AYNI ANDA başlat; 3-4 dk sürer. Sesten sonra senaryo düzeltmek yeniden seslendirme demek, bu yüzden atlama. (3) Raporu, ifade uyarılarını ve iki ajanın önerilerini birleştir; kanıt paketinde karşılığı olmayan doğruluk önerisini uygulama. Hepsini TEK duzenle çağrısında hedefli "degistir" adımlarıyla uygula ({alan: "senaryo", eski: tam bir kez geçen parça, yeni: düzeltilmiş hali}). Bitince kalite_karari "devam".
    - baslik_sec: birbirinden farklı açılar taşıyan en güçlü 3 başlığı seç; 'yasak' uyarılı başlıkları seçme. siralar'ın SIRASI A/B/C'dir. Kendi yazdığın A başlığı için a_basligi ver.
    - Ses ve açıklamadan sonra akış kendi ilerler: SAHNE_PLANI_YAZILIYOR (model anlatım birimlerini sahne kataloğuna dağıtır; derleyici doğrular, reddederse 3 kez yeniden yazdırır) → KOD_RENDER (önce taslak preflight: plan karelerinde çakışma/çapa/kesişme denetimi; temizse yerel render + ses birleştirme + otomatik tarama; kredi yok, 20 dk'lık video 30-40 dk sürebilir; isler "render: kod:render %42" gösterir) → karar video_tarama.
-   - video_tarama: (1) video_tara(is_id) → kritik bulgu varsa onaylama. (2) Kontak tabakalarının TAMAMINI sırayla Read ile aç (her tabaka 8 sn, saniyede 3 kare; uzun videoda parça parça ama ATLAMADAN). Ara: üst üste binen ya da iç içe geçen nesne/yazı, kadraj dışına taşan ya da altyazı bandına inen etiket, boş ya da yarım çizilmiş sahne, anlatımla ilgisiz ya da art arda aynı sahne, okunmayan yazı, anlatımda geçmeyen rakam. Şüpheli anı video_kare ile tam çözünürlükte gör. (3) Sorun plandaysa: is_detay(alanlar: ["sahne_plani"]) taslağı ve anlatım birimlerini verir → duzenle {"sahne_degistir": {"<no>": {…}}} (taslak derlenir; hata dönerse düzelt) → istersen video_kare(kaynak: "plan") ile o anı render beklemeden gör → adima_don SAHNE_PLANI_YAZILIYOR (elle taslak modele gitmeden derlenir) → yeniden tara. (4) Sorun sahne tipinin KENDİSİNDEYSE planla çözülmez: nesneyi sahneden ÇIKARARAK geçiştirme, kullanıcıya hangi sahne tipinde ne gördüğünü bildir (kit düzeltilir, sonra adima_don KOD_RENDER). (5) Tamamı temizse onayla → TAMAM.
+   - video_tarama: (1) video_tara(is_id) → kritik bulgu varsa onaylama. (2) İLK TASLAKTA TOPLU İNCELEME: inceleme_hazirla(is_id, tur: "video") → dönen ajanların HEPSİNİ (teknik tabaka ajanları + eleştirel + sıradan izleyici) Agent ile AYNI ANDA başlat. İzleyici ajanlarını finale bırakma: geç bulunan sorun bir tur daha demek. Bulguları tek listede birleştir: KRİTİK/ORTA olanlar ve iki izleyicinin ortak bulguları. Şüpheli anı video_kare ile tam çözünürlükte gör. (3) Sorun plandaysa: is_detay(alanlar: ["sahne_plani"]) taslağı ve anlatım birimlerini verir; bütün plan düzeltmelerini TEK taslakta topla → plan_gonder(is_id, sahne_plani | sahne_degistir, not). plan_gonder sırayla derler, kabul edildi mi bakar, ön kontrol (preflight) koşar, temizse adıma döner; bir adım başarısızsa sonrakine geçmez. duzenle + adima_don'u ayrı ayrı ZİNCİRLEME: reddedilen düzenlemeden sonra eski plan render edilir. Render beklemeden bir anı görmek için video_kare(kaynak: "plan"). (4) Sorun sahne tipinin KENDİSİNDEYSE planla çözülmez: nesneyi sahneden ÇIKARARAK geçiştirme; kiti düzelt (yetki yoksa kullanıcıya hangi sahne tipinde ne gördüğünü bildir), sonra plan_gonder ya da adima_don KOD_RENDER. (5) Düzeltmeden sonra yalnız değişen sahnelere bak (video_kare / ilgili tabakalar); tam ajan turunu yalnız büyük değişiklikte tekrarla. "Senaryo/ses ister" bulgularını kullanıcıya karar olarak sun. (6) Temizse onayla: taslak onayı finali kuyruğa alır; final otomatik taramadan temiz geçerse iş kendiliğinden TAMAM olur.
    - hata KOD_PLAN_RED: model derlenebilir plan yazamadı. is_detay(alanlar: ["sahne_plani"]) hata listesini, son taslağı ve anlatım birimlerini verir; taslağı kendin düzelt (duzenle sahne_plani / sahne_degistir) ve yeniden_dene. hata PREFLIGHT_RED: plan karelerinde kesişme/çapa/taşma bulundu; akis_kaydi ve iş klasöründeki preflight.json hangi sahne ve saniye olduğunu söyler; planı düzelt ya da kit kusurunu kullanıcıya bildir. hata KOD_RENDER: akis_kaydi sebebi söyler (yardımcı kapalı, Remotion hatası); geçiciyse yeniden_dene.
    - takildi (isler/is_detay/bekle): akış işe dokunmuyor — sebep alanını oku; duraklatılmışsa ilerlet.
    - hata (genel): is_detay + akis_kaydi ile sebebi anla. Geçici hatada (zaman aşımı, oturum, meşgul) yeniden_dene. Komut "almadı — Chrome açık mı?" derse Chrome açılınca aynı çağrıyı bir kez daha yap. Aynı hata 3 kez tekrarlarsa dur ve kullanıcıya bildir. Kredi/bakiye hatasında yeniden deneme; kullanıcıya söyle.
@@ -610,7 +710,7 @@ YEREL TTS (kanalın ayarlar.json'ında yerelTts.etkin; isler/is_detay "ses_sagla
 // Claude Code sunucu talimatını 2048 karakterde KESİYOR (mcp-logs: "instructions truncated");
 // kısa talimat yalnız "önce rehberi oku" der; kuralların tamamı rehber aracında.
 const TALIMAT = `YT Pipeline 3D: Chrome uzantısının kodla animasyon video akışını (konu → senaryo → kalite → başlık → ses → açıklama → sahne planı → kod render → video tarama) yönetir.
-Video işiyle ilgili İLK işlemden önce rehber aracını çağır ve kurallarına uy: karar noktalarında ne yapılacağı (kalite raporunda "duzelt" kullanılmaz, video taramasında kontak tabakalarının tamamı incelenir) orada.
+Video işiyle ilgili İLK işlemden önce rehber aracını çağır ve kurallarına uy: karar noktalarında ne yapılacağı (kalite raporunda "duzelt" kullanılmaz; senaryo SES ALINMADAN inceleme_hazirla ile izleyici ajanlarına okutulur; ilk taslakta inceleme_hazirla ile bütün ajanlar AYNI ANDA bakar; plan düzeltmesi plan_gonder ile) orada.
 "Yeni video oluştur" isteğinde TAM OTOMATİK çalış, kullanıcıya soru sorma: yeni_video → bekle → karar → bekle döngüsü; her kararda tek satır gerekçe yaz.`;
 
 ARACLAR.unshift({
@@ -687,7 +787,7 @@ async function isle(m) {
 // kalıyordu (araçlar eksik, rehber eski). Her istekte izlenen dosyaların mtime'ı okunur; değiştiyse
 // require önbelleği boşaltılıp bu dosya yeniden yüklenir ve istek YENİ koddan işlenir.
 // parsers.js ESM olduğu için yeniden yüklenemez: değiştiyse uyarı verilir, oturum yeniden açılmalı.
-const IZLENEN = [__filename];
+const IZLENEN = [__filename, path.join(__dirname, "inceleme.js")];
 const ESM_IZLENEN = [path.join(REPO_KOK, "yt-extension", "lib", "parsers.js")];
 const mtime = (p) => { try { return fs.statSync(p).mtimeMs; } catch (e) { return 0; } };
 const kodImzasi = () => IZLENEN.map(mtime).join("|");

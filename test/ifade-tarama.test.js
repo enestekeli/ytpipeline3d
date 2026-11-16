@@ -9,7 +9,8 @@ const PROMPT = [
   "- Recurring channel phrases are allowed once each per video: \"Sit with that.\", \"Hold on to that word.\", \"And maybe the part that stays with me most is this.\" \"Hold on to that word.\" only after minute 3.",
 ].join("\n");
 
-const kelimeler = (n) => Array.from({ length: n }, (_, i) => "w" + i).join(" ");
+// dolgu kelimeleri n ile başlar: farklı uzunluktaki dolgular aynı açılışla başlamasın (kalıp açılış denetimi)
+const kelimeler = (n) => Array.from({ length: n }, (_, i) => "w" + (n + i)).join(" ");
 
 export default async function ifadeTaramaTestleri() {
   grup("senaryo ifade kuralları — kanal promptundan okunur");
@@ -33,5 +34,20 @@ export default async function ifadeTaramaTestleri() {
     dogru(/Let us start at the beginning/.test(b[0].mesaj) && !b.some((x) => x.ifade === "Let us start with"), "önek aynı yerde ikinci kez sayılmamalı");
     const iyi = "An old shepherd stands barefoot. " + kelimeler(600) + " Hold on to that word. " + kelimeler(100) + " Sit with that. Let us start with the law.";
     esit(senaryoTara(iyi, k), [], "3. dakikadan sonra köprü öneki ve tek imza serbest");
+  });
+
+  await test("kanal kuralı olmadan da: aynı kısa cümle tekrarı, kalıp açılış ve meta cümle yakalanır; çeşitli metin temiz", () => {
+    const kotu = "The cord hangs from the ceiling. Here is the short answer. " + kelimeler(80)
+      + ". Here is the short answer! " + kelimeler(40)
+      + ". In a modern British house the switch sits outside. In a modern British house the wiring is new. In a modern British house the light is bright."
+      + " One honest limit belongs here. The sources behind this video don't show a rule.";
+    const b = senaryoTara(kotu, {});
+    const turler = b.map((x) => x.tur);
+    dogru(turler.includes("kalip_tekrar") && b.find((x) => x.tur === "kalip_tekrar").ifade === "here is the short answer", JSON.stringify(b.map((x) => x.mesaj)));
+    dogru(turler.includes("kalip_acilis"), "kalıp açılış yakalanmalı");
+    esit(turler.filter((t) => t === "meta").length, 2, "iki meta cümle");
+    const iyi = "The cord hangs from the ceiling. Britain measured from the bather. America drew a line around the tub. "
+      + "In short, the two codes started from different places. The answer arrives in two steps.";
+    esit(senaryoTara(iyi, {}), [], "tekrar ve meta yoksa temiz");
   });
 }
