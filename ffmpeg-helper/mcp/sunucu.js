@@ -12,9 +12,6 @@ const path = require("path");
 const readline = require("readline");
 
 const REPO_KOK = path.join(__dirname, "..", "..");
-const zamanlama = require("../capcut/zamanlama.js");
-const { VARSAYILAN_CAPCUT_KOK } = require("../capcut/taslak.js");
-const CAPCUT_KOK = process.env.CAPCUT_KOK || VARSAYILAN_CAPCUT_KOK;
 const ANAHTAR_DIZIN = path.join(REPO_KOK, ".mcp");
 const SURUM = "1.0.0";
 
@@ -107,82 +104,6 @@ const sira = (n, ad = "sira") => {
 };
 
 // "1-40,55" → [0..39, 54] (0 tabanlı, sıralı, tekrarsız). toplam verilirse dışı reddedilir.
-// Toplu kare yenileme: tek gorselDegistirToplu komutu; uzantı kareleri 3'erli gruplarla üretir.
-// Bitişi iş durumundan izler (GORSEL_DEGISTIRME'den çıkınca) ve son_yeniden_uretim raporunu döner.
-let degistirYoklamaMs = 10000; // test kancası: _degistirYoklamaAyarla
-
-// İşi okur; akış freni çekiliyse BİR KEZ bırakır (bekle ile aynı kural). Uzantı yeniden yüklenince
-// (Chrome açılışı, sürüm güncellemesi) fren çekili gelir: yarıda kalan kare yenilemesi ilerlemez,
-// yeni istek "meşgul" alır ve eskiden 3 dk sonra pes ediliyordu (2026-10-22: iş GORSEL_DEGISTIRME'de
-// takıldı, toplu yenileme "çalışmıyor" göründü).
-async function degistirIsOku(h, isId, fren) {
-  const c = cevapOk(await komut(h, { tip: "mcpIs", id: isId }), "gorsel_degistir");
-  fren.duraklatildi = !!c.duraklatildi;
-  if (c.duraklatildi && !fren.birakildi) {
-    fren.birakildi = true;
-    try { cevapOk(await komut(h, { tip: "tik" }), "ilerlet"); } catch (e) { /* bekleme sürer; sonuçta raporlanır */ }
-  }
-  return c.is;
-}
-
-// Yenileme isteğini kuyruğa alır. Süren adım bitene kadar uzantı "meşgul" der: normalde 3 dk,
-// önceki bir kare yenilemesi sürüyorsa (grup başı ~6 dk) 15 dk beklenir. Kesin ret beklenmez.
-async function degistirKuyrugaAl(h, isId, mesaj, fren) {
-  let son = Date.now() + 3 * 60 * 1000, uzatildi = false;
-  for (;;) {
-    const c = await komut(h, mesaj);
-    if (c && c.ok) return { kabul: c };
-    const hata = String((c && c.hata) || "kuyruğa alınamadı");
-    if (!/mesgul|meşgul|hazir degil|hazır değil|GORSEL_DEGISTIRME/i.test(hata) || /henüz üretilmemiş/.test(hata)) return { hata };
-    const is = await degistirIsOku(h, isId, fren);
-    if (!uzatildi && is && is.durum === "GORSEL_DEGISTIRME") { son = Date.now() + 15 * 60 * 1000; uzatildi = true; }
-    if (Date.now() >= son) {
-      return { hata: (uzatildi ? "önceki kare yenilemesi 15 dk içinde bitmedi" : "akış 3 dk boyunca meşgul kaldı")
-        + (fren.duraklatildi ? " (akış DURAKLATILMIŞ; otomatik ilerletme işe yaramadı — Chrome/uzantıyı kontrol et)" : "") };
-    }
-    await uyu(degistirYoklamaMs);
-  }
-}
-
-// İş GORSEL_DEGISTIRME'den çıkana kadar bekler (en fazla sonMs). Döner: son okunan iş.
-async function degistirBitisiBekle(h, isId, sonMs, fren) {
-  const son = Date.now() + sonMs;
-  let is = null;
-  while (Date.now() < son) {
-    await uyu(degistirYoklamaMs);
-    is = await degistirIsOku(h, isId, fren);
-    if (is.durum !== "GORSEL_DEGISTIRME") break;
-  }
-  return is;
-}
-
-async function topluYenile(h, isId, indeksler, bekle) {
-  const tum = indeksler.map((i) => i + 1);
-  const fren = { birakildi: false, duraklatildi: false };
-  const { kabul, hata } = await degistirKuyrugaAl(h, isId, { tip: "gorselDegistirToplu", id: isId, indeksler }, fren);
-  const ilerletildi = fren.birakildi || undefined;
-  if (!kabul) return { yenilenen: [], kalan: tum, hata, otomatik_ilerletildi: ilerletildi, not: "Hiçbir kare gönderilmedi; sebebi giderip tekrar çağır." };
-  if (!bekle) return { kuyruga_alinan: tum, otomatik_ilerletildi: ilerletildi, not: "Kareler 3'erli gruplarla üretiliyor; ilerleme için is_detay → son_yeniden_uretim (sirada / yenilenen)." };
-  // Grup başı en fazla ~6 dk (üretim + indirme) + pay.
-  const is = await degistirBitisiBekle(h, isId, (Math.ceil(indeksler.length / 3) * 6 + 3) * 60 * 1000, fren);
-  const r = (is && is.son_yeniden_uretim && is.son_yeniden_uretim.istek === kabul.istek) ? is.son_yeniden_uretim : null;
-  const yenilenen = r ? r.yenilenen : [];
-  if (!is || is.durum === "GORSEL_DEGISTIRME") {
-    return { yenilenen, kalan: r && r.sirada ? r.sirada : tum.filter((x) => !yenilenen.includes(x)),
-      hata: "süre doldu, iş hâlâ GORSEL_DEGISTIRME'de" + (fren.duraklatildi ? " (akış DURAKLATILMIŞ)" : ""),
-      not: fren.duraklatildi ? "Akış duraklatılmış: ilerlet çağır, sonra is_detay (son_yeniden_uretim) ile izle." : "Akış sürüyor; bekle ya da is_detay (son_yeniden_uretim) ile izle, tekrar çağırma." };
-  }
-  if (is.durum === "HATA") {
-    return { yenilenen, kalan: tum.filter((x) => !yenilenen.includes(x)), hata: is.hata || "iş HATA'ya düştü", otomatik_ilerletildi: fren.birakildi || undefined,
-      not: is.flow_belirsiz ? "Flow sonucu belirsiz: ÖNCE flow_kurtar, sonra yeniden_dene; kalan kareleri ondan sonra tekrar çağır." : "Sebebi giderip kalanlar için tekrar çağır." };
-  }
-  if (r && r.hata) {
-    return { yenilenen, kalan: r.kalan, hata: r.hata, otomatik_ilerletildi: fren.birakildi || undefined,
-      not: /olağan|unusual|UNUSUAL/i.test(r.hata) ? "Flow 'olağan dışı etkinlik' reddi: ~5 dk bekle, kalan kareleri tekrar çağır."
-        : /reddedildi|üretmedi|FLOW_RED/i.test(r.hata) ? "Flow promptu reddetti: o karenin promptunu duzenle ile yumuşat, kalanları tekrar çağır." : "Kalanlar için sebebi giderip tekrar çağır." };
-  }
-  return { yenilenen, otomatik_ilerletildi: fren.birakildi || undefined, not: "Hepsi yenilendi; gorselleri_kaydet ile kontrol et." };
-}
 
 function araligiCoz(metin, toplam = Infinity) {
   if (Array.isArray(metin)) metin = metin.join(",");
@@ -207,23 +128,20 @@ const DETAY_ALANLARI = {
   baslik_paketleri: ["baslik_paketleri"],
   senaryo: ["senaryo"],
   kalite_raporu: ["kalite_raporu", "kalite_karari"],
-  gorsel_promptlar: ["gorsel_promptlar"],
-  gorsel_kontrol: ["gorsel_kontrol", "render_disi_kareler"],
   aciklama: ["aciklama"],
   video: ["altyazi_stili", "video_health"],
   // Kod üretici kanalları. sahne_plani BÜYÜK (taslağın tamamı + anlatım birimleri): yalnız istenince gelir.
   sahne_plani: ["sahne_plani", "anlatim_birimleri"],
   tarama: ["video_tarama", "kod_render"],
 };
-const BUYUK_ALANLAR = ["senaryo", "gorsel_promptlar", "sahne_plani"];
-const OZET_ALANLARI = ["id", "baslik", "durum", "karar", "hata", "hata_durum", "test", "gorsel", "render", "final_video", "guncellendi", "secilen_konu", "flow_belirsiz", "gorsel_carpan", "tarama", "ses_saglayici", "ses", "ses_model"];
+const BUYUK_ALANLAR = ["senaryo", "sahne_plani"];
+const OZET_ALANLARI = ["id", "baslik", "durum", "karar", "hata", "hata_durum", "test", "render", "final_video", "guncellendi", "secilen_konu", "tarama", "ses_saglayici", "ses", "ses_model"];
 
-function detaySuz(is, alanlar, promptAraligi) {
+function detaySuz(is, alanlar) {
   const out = {};
   for (const k of OZET_ALANLARI) if (is[k] !== undefined) out[k] = is[k];
   out.senaryo_kelime = is.senaryo_kelime;
   out.senaryo_karakter = is.senaryo ? String(is.senaryo).length : 0;
-  out.gorsel_prompt_sayisi = (is.gorsel_promptlar || []).length;
   const secilen = alanlar && alanlar.length ? alanlar
     : Object.keys(DETAY_ALANLARI).filter((a) => !BUYUK_ALANLAR.includes(a));
   for (const ad of secilen) {
@@ -231,11 +149,7 @@ function detaySuz(is, alanlar, promptAraligi) {
     if (!karsilik) throw new Error(`bilinmeyen alan: ${ad} — geçerli: ${Object.keys(DETAY_ALANLARI).join(", ")}`);
     for (const k of karsilik) if (is[k] !== undefined) out[k] = is[k];
   }
-  if (out.gorsel_promptlar && promptAraligi) {
-    const idx = araligiCoz(promptAraligi, out.gorsel_promptlar.length);
-    out.gorsel_promptlar = idx.map((i) => is.gorsel_promptlar[i]);
-  }
-  if (!alanlar || !alanlar.length) out.not = "senaryo ve gorsel_promptlar varsayılan olarak gelmez; alanlar: [\"senaryo\"] / [\"gorsel_promptlar\"] (+ prompt_araligi: \"1-40\") ile iste.";
+  if (!alanlar || !alanlar.length) out.not = "senaryo ve sahne_plani varsayılan olarak gelmez; alanlar: [\"senaryo\"] / [\"sahne_plani\"] ile iste.";
   return out;
 }
 
@@ -268,17 +182,6 @@ function ayetKontrolu(is) {
   }
 }
 
-// GenAIPro kredisi yetiyor mu. Seslendirme senaryonun karakter sayısı kadar kredi harcıyor
-// (Lot: ~25 bin). Test işleri yerel TTS kullanır, kredi harcamaz.
-async function sesKredisiYeterMi(h, is) {
-  if (is.test) return { yeter: true };
-  const ihtiyac = Math.ceil((Number(is.senaryo_karakter) || 0) * 1.05);
-  const c = await komut(h, { tip: "kredi" }, 3 * 60 * 1000);
-  // Okunamadı ≠ yetersiz: uyuyan sekme / geçici ağ hatası onayı "kredi yükle" talimatıyla durdurmamalı.
-  if (!c || !c.ok) return { yeter: false, okunamadi: true, sebep: `GenAIPro kredisi okunamadı (${(c && c.hata) || "cevap yok"})`, ihtiyac };
-  const kalan = Number(c.kalan) || 0;
-  return { yeter: kalan >= ihtiyac, kalan, ihtiyac, sebep: kalan >= ihtiyac ? undefined : `GenAIPro kredisi yetersiz: kalan ${kalan}, gereken ~${ihtiyac}` };
-}
 
 // --- Araçlar ---------------------------------------------------------------------------------
 
@@ -336,7 +239,7 @@ const ARACLAR = [
   },
   {
     name: "isler",
-    description: "Kanaldaki video işlerinin özeti: durum, 'karar' (işin şu an beklediği karar: konu_sec, kalite_karari, baslik_sec, prompt_onayi, gorsel_onayi, video_onayi, hata, capcut_export, tamam; null = akış kendisi ilerliyor), görsel ilerlemesi. Takip ederken sadece_aktif: true kullan; bitmiş (TAMAM/IPTAL) işler gelmez.",
+    description: "Kanaldaki video işlerinin özeti: durum, 'karar' (işin şu an beklediği karar: konu_sec, kalite_karari, baslik_sec, video_tarama, video_onayi, hata, tamam; null = akış kendisi ilerliyor), görsel ilerlemesi. Takip ederken sadece_aktif: true kullan; bitmiş (TAMAM/IPTAL) işler gelmez.",
     inputSchema: { type: "object", properties: { ...KANAL,
       sadece_aktif: { type: "boolean", description: "true: yalnız süren ve karar bekleyen işler (TAMAM/IPTAL dışarıda). Varsayılan false: tümü." } } },
     async calistir(a) {
@@ -349,16 +252,15 @@ const ARACLAR = [
   },
   {
     name: "is_detay",
-    description: "Bir işin karar için gereken içeriği. Varsayılan: özet + konu/başlık önerileri, paketler, kalite raporu, prompt kontrolü, açıklama. Senaryo ve görsel promptları BÜYÜK; yalnız alanlar ile istenince gelir (promptlar için prompt_araligi ile parça parça).",
+    description: "Bir işin karar için gereken içeriği. Varsayılan: özet + konu/başlık önerileri, paketler, kalite raporu, açıklama, tarama. Senaryo ve sahne planı BÜYÜK; yalnız alanlar ile istenince gelir.",
     inputSchema: { type: "object", properties: { ...IS,
-      alanlar: { type: "array", items: { type: "string", enum: ["konu_onerileri", "baslik_onerileri", "baslik_paketleri", "senaryo", "kalite_raporu", "gorsel_promptlar", "gorsel_kontrol", "aciklama", "video", "sahne_plani", "tarama"] },
+      alanlar: { type: "array", items: { type: "string", enum: ["konu_onerileri", "baslik_onerileri", "baslik_paketleri", "senaryo", "kalite_raporu", "aciklama", "video", "sahne_plani", "tarama"] },
         description: "Yalnız bu alanlar (özet her zaman gelir)." },
-      prompt_araligi: { type: "string", description: "gorsel_promptlar için 1'den başlayan aralık, örn. \"1-40\" ya da \"12,40-45\"." },
       ...KANAL }, required: ["is_id"] },
     async calistir(a) {
       const h = await secici(a.kanal);
       const is = cevapOk(await komut(h, { tip: "mcpIs", id: a.is_id }), "is_detay").is;
-      const out = detaySuz(is, a.alanlar, a.prompt_araligi);
+      const out = detaySuz(is, a.alanlar);
       if (!(a.alanlar && a.alanlar.length) || a.alanlar.includes("kalite_raporu")) {
         const ak = ayetKontrolu(is);
         if (ak) out.ayet_kontrolu = ak;
@@ -377,10 +279,10 @@ const ARACLAR = [
   },
   {
     name: "bekle",
-    description: "İş bir karar noktasına (konu_sec, kalite_karari, baslik_sec, prompt_onayi, gorsel_onayi, video_onayi, hata, capcut_export, tamam) gelene kadar bekler. Akış saatler sürebilir: zaman aşımında 'karar: null' döner, tekrar çağır.",
+    description: "İş bir karar noktasına (konu_sec, kalite_karari, baslik_sec, video_tarama, video_onayi, hata, tamam) gelene kadar bekler. Akış saatler sürebilir: zaman aşımında 'karar: null' döner, tekrar çağır.",
     inputSchema: { type: "object", properties: { ...IS,
       en_fazla_dk: { type: "number", description: "En fazla bekleme (dk, varsayılan 8, en fazla 25)." },
-      atla_karar: { type: "string", description: "Az önce geçilen karar noktası (ör. gorsel_onayi): depo henüz güncellenmediyse ilk 2 dk bu karar yok sayılır." },
+      atla_karar: { type: "string", description: "Az önce geçilen karar noktası (ör. kalite_karari): depo henüz güncellenmediyse ilk 2 dk bu karar yok sayılır." },
       ...KANAL }, required: ["is_id"] },
     async calistir(a) {
       const h = await secici(a.kanal);
@@ -409,36 +311,13 @@ const ARACLAR = [
         await uyu(20000);
       }
       const kayit = cevapOk(await komut(h, { tip: "mcpLoglar", id: a.is_id, adet: 8 }), "bekle").satirlar;
-      const { id, baslik, durum, karar, hata, gorsel, render, final_video } = is;
+      const { id, baslik, durum, karar, hata, render, final_video } = is;
       const not = karar ? undefined
-        : is.takildi && !duraklatildi ? "İş TAKILDI: " + is.takildi.sebep + ". akis_kaydi ile bak; ilerlet çağır, op izi varsa iş HATA'ya düşer → flow_kurtar / yeniden_dene."
+        : is.takildi && !duraklatildi ? "İş TAKILDI: " + is.takildi.sebep + ". akis_kaydi ile bak; ilerlet çağır, op izi varsa iş HATA'ya düşer → yeniden_dene."
         : duraklatildi ? (otomatikIlerletildi ? "Akış DURAKLATILMIŞ; bir kez otomatik ilerletildi ama hâlâ duraklatılmış. Chrome/uzantıyı kontrol et, sonra ilerlet." : "Akış DURAKLATILMIŞ (Chrome/uzantı yeniden açılmış). ilerlet çağır, sonra bekle.")
         : "Henüz karar noktası yok; akış çalışıyor. bekle'yi tekrar çağır.";
       return { id, baslik, durum, karar, duraklatildi: duraklatildi || undefined, otomatik_ilerletildi: otomatikIlerletildi || undefined, takildi: is.takildi || undefined,
-        hata, gorsel, render, final_video, not, son_kayitlar: kayit };
-    },
-  },
-  {
-    name: "gorselleri_kaydet",
-    description: "Üretilmiş kareleri iş klasörüne JPEG olarak yazar ve yollarını döndürür (kanallar/<kanal>/isler/<iş>/gorseller/kare-012.jpg). Görsel onayında kareleri Read ile açıp incele: yanlış yazı/dil, yazım hatası, yanlış sembol, bozuk anatomi. Sorunlu kareyi duzenle (prompt) + gorsel_degistir ile sesten ÖNCE yenilet.",
-    inputSchema: { type: "object", properties: { ...IS,
-      siralar: { type: "string", description: "1'den başlayan aralık, örn. \"1-40\". Boş = tüm kareler." },
-      genislik: { type: "integer", description: "Piksel genişliği (varsayılan 1024; yazı okumak için yeterli)." },
-      liste: { type: "boolean", description: "Her dosyanın tam yolunu da döndür (varsayılan hayır; ad kalıbı yeter)." },
-      ...KANAL }, required: ["is_id"] },
-    async calistir(a) {
-      const h = await secici(a.kanal);
-      const indeksler = a.siralar ? araligiCoz(a.siralar) : [];
-      const c = cevapOk(await komut(h, { tip: "mcpGorselKaydet", id: a.is_id, indeksler, genislik: a.genislik }, 15 * 60 * 1000), "gorselleri_kaydet");
-      const dosyalar = c.dosyalar || [];
-      const siralar = dosyalar.map((d) => d.sira).sort((x, y) => x - y);
-      // 236-269 yolun hepsini listelemek her çağrıda binlerce token yakıyordu: klasör + ad kalıbı yeter.
-      return { adet: dosyalar.length, klasor: dosyalar.length ? path.dirname(dosyalar[0].yol) : null,
-        ad_kalibi: dosyalar.length ? path.basename(dosyalar[0].yol).replace(/\d{3,4}(?=\.\w+$)/, "NNN") : null,
-        siralar: siralar.length ? `${siralar[0]}-${siralar[siralar.length - 1]}` : null,
-        ...(a.liste ? { dosyalar: dosyalar.map((d) => d.yol) } : {}),
-        eksik_kareler: (c.eksik || []).length ? c.eksik : undefined, hatalar: (c.hatalar || []).length ? c.hatalar : undefined,
-        not: dosyalar.length ? "Dosya adı: <klasor>/kare-<3 haneli sıra>.jpg (ör. kare-012.jpg). Tek tek Read ile aç." : undefined };
+        hata, render, final_video, not, son_kayitlar: kayit };
     },
   },
   {
@@ -503,12 +382,12 @@ const ARACLAR = [
       if (String(a.a_kapak2 || "").trim()) mesaj.aKapak2 = String(a.a_kapak2).trim();
       cevapOk(await komut(h, mesaj), "baslik_sec");
       const ek = [mesaj.aBasligi ? "serbest başlık" : "", mesaj.aKapak1 || mesaj.aKapak2 ? "serbest kapak yazısı" : ""].filter(Boolean).join(" + ");
-      return `Başlıklar seçildi (A=${indeksler[0] + 1}${ek ? " → " + ek : ""}, B=${indeksler[1] + 1}, C=${indeksler[2] + 1}); görsel promptlarına geçiliyor.`;
+      return `Başlıklar seçildi (A=${indeksler[0] + 1}${ek ? " → " + ek : ""}, B=${indeksler[1] + 1}, C=${indeksler[2] + 1}); akış seslendirmeye geçiyor.`;
     },
   },
   {
     name: "duzenle",
-    description: "İş içeriğini değiştirir (duzenle.json ile aynı biçim ve kurallar, sonuç anında döner). Örnek: {\"gorsel_promptlar\": {\"12\": \"yeni prompt\"}}, {\"degistir\": [{\"alan\": \"senaryo\", \"eski\": \"tam bir kez geçen parça\", \"yeni\": \"...\"}]}, {\"baslik\": \"...\"}, {\"aciklama\": \"...\"}, \"not\": \"neden\". Prompt değiştirilen kare varsayılan olarak BAYAT olur (yeniden üretilmesi gerekir); kareyi eski hâliyle tutacaksan \"bayat_isaretleme\": false ekle. Kod üretici kanalında sahne planı: {\"sahne_degistir\": {\"12\": {sahne}, \"13\": null}} (tek sahne; null siler) ya da {\"sahne_plani\": {tam taslak}} — taslak önce DERLENİR, derlenmezse hiçbir şey değişmez ve derleme_hatalari döner; video için ardından adima_don SAHNE_PLANI_YAZILIYOR. Ayrıntı: kanallar/OKUBENI.md 'Claude ile düzenleme'.",
+    description: "İş içeriğini değiştirir (duzenle.json ile aynı biçim ve kurallar, sonuç anında döner). Örnek: {\"degistir\": [{\"alan\": \"senaryo\", \"eski\": \"tam bir kez geçen parça\", \"yeni\": \"...\"}]}, {\"baslik\": \"...\"}, {\"aciklama\": \"...\"}, \"not\": \"neden\". Kod üretici kanalında sahne planı: {\"sahne_degistir\": {\"12\": {sahne}, \"13\": null}} (tek sahne; null siler) ya da {\"sahne_plani\": {tam taslak}} — taslak önce DERLENİR, derlenmezse hiçbir şey değişmez ve derleme_hatalari döner; video için ardından adima_don SAHNE_PLANI_YAZILIYOR. Ayrıntı: kanallar/OKUBENI.md 'Claude ile düzenleme'.",
     inputSchema: { type: "object", properties: { ...IS, degisiklikler: { type: "object", description: "duzenle.json içeriği." }, ...KANAL }, required: ["is_id", "degisiklikler"] },
     async calistir(a) {
       const h = await secici(a.kanal);
@@ -516,47 +395,17 @@ const ARACLAR = [
     },
   },
   {
-    name: "artifact_kurtar",
-    description: "Bayat (stale) işaretli ama IndexedDB'de kaydı duran kareleri KREDİSİZ onarır: kare mevcut promptun ürünü sayılır, render 'images[i] stale' engelinden kurtulur. Promptu düzeltip kareyi eski hâliyle bırakmaya karar verince kullan.",
-    inputSchema: { type: "object", properties: { ...IS, ...KANAL }, required: ["is_id"] },
-    async calistir(a) {
-      const h = await secici(a.kanal);
-      const c = await komut(h, { tip: "artifactKurtar", id: a.is_id }, 3 * 60 * 1000);
-      if (c && c.ok) return { onarilan: (c.onarilanlar || []).length, not: "Render artık engellenmez." };
-      return { onarilan: (c && c.onarilanlar || []).length, eksik_kareler: (c && c.eksikler || []).map((i) => i + 1), hata: (c && c.hata) || "onarılamadı" };
-    },
-  },
-  {
     name: "onayla",
-    description: "Onay kapısını geçer: prompt_onayi (Flow görsel üretimi başlar — KREDİ), gorsel_onayi (seslendirme başlar — GenAIPro KREDİSİ), video_onayi (render başlar), video_tarama (kod üretici kanalı: taranmış videoyu kabul eder, iş TAMAM olur — ÖNCE video_tara ile rapora ve kontak tabakalarının tamamına bak). gorsel_onayi'nda GenAIPro kredisi senaryoya yetmiyorsa onaylamaz. Prompt kontrolü 'yasak' bulduysa reddeder; düzeltemiyorsan kontrol_ragmen: true ile geç.",
+    description: "Onay kapısını geçer: video_tarama (taranmış videoyu kabul eder, iş TAMAM olur — ÖNCE video_tara ile rapora ve kontak tabakalarının tamamına bak) ya da video_onayi.",
     inputSchema: { type: "object", properties: { ...IS,
-      kontrol_ragmen: { type: "boolean", description: "Prompt kontrolü engeline rağmen onayla." },
-      kredi_ragmen: { type: "boolean", description: "Kredi kontrolünü atla. YALNIZ kullanıcı açıkça isterse." },
       altyazi_stili: { type: "object", description: "Yalnız video_onayi: {preset, animation, mode, fontSize, primaryColour, kapali}. Verilmezse işin mevcut stili kullanılır." },
       ...KANAL }, required: ["is_id"] },
     async calistir(a) {
       const h = await secici(a.kanal);
-      // Ses kapısı: kredi yetmezse seslendirme yarıda kalır ve kredi boşa gider — önce bak.
       const is = cevapOk(await komut(h, { tip: "mcpIs", id: a.is_id }), "onayla").is;
-      // Yerel TTS kullanan kanalda seslendirme kredisiz: GenAIPro kredisine bakılmaz.
-      if (is.karar === "gorsel_onayi" && !a.kredi_ragmen && is.ses_saglayici !== "yerel") {
-        const k = await sesKredisiYeterMi(h, { ...is, senaryo_karakter: is.senaryo ? String(is.senaryo).length : 0 });
-        if (!k.yeter && k.okunamadi) {
-          return { onaylandi: false, kredi_uyarisi: k.sebep, gereken: k.ihtiyac,
-            not: "Kredi okunamadı (geçici olabilir). kredi aracıyla tekrar dene; okunursa onayla'yı tekrar çağır, hâlâ okunamıyorsa kredi_ragmen: true ile onayla." };
-        }
-        if (!k.yeter) {
-          return { onaylandi: false, kredi_engeli: k.sebep, kalan: k.kalan, gereken: k.ihtiyac,
-            not: "Onaylama. Kullanıcıya GenAIPro kredisi yüklemesini söyle; yüklenince onayla'yı tekrar çağır." };
-        }
-      }
-      const mesaj = { tip: "onayVer", id: a.is_id, medyaStratejisi: { mod: "full_flow" } };
-      if (a.kontrol_ragmen) mesaj.kontrolRagmen = true;
+      const mesaj = { tip: "onayVer", id: a.is_id };
       if (a.altyazi_stili && typeof a.altyazi_stili === "object") mesaj.altyaziStili = a.altyazi_stili;
       const c = await komut(h, mesaj);
-      if (c && !c.ok && c.kontrolEngel) {
-        return { onaylandi: false, kontrol_engeli: c.hata, not: "Sorunlu promptları duzenle ile düzelt ve tekrar onayla; düzeltilemiyorsa kontrol_ragmen: true." };
-      }
       cevapOk(c, "onayla");
       // Onaydan hemen sonra depo hâlâ eski durumu gösteriyor (geçiş sonraki tikte): hemen çağrılan
       // bekle aynı karar noktasını geri veriyordu. Durum değişene kadar (≤90 sn) burada beklenir.
@@ -573,14 +422,11 @@ const ARACLAR = [
   },
   {
     name: "yeniden_dene",
-    description: "HATA'daki işi kaldığı yerden yeniden dener. Flow sonucu belirsizse (flow_belirsiz) ÖNCE flow_kurtar çağır: aday bulunursa flow_uretilen_media_id ile bağla (kredisiz); bulunmazsa flow_uretimi_yok_onayi: true — bekleyen prompt yeniden gönderilir, bir kare fazladan kredi harcanabilir.",
-    inputSchema: { type: "object", properties: { ...IS, flow_uretimi_yok_onayi: { type: "boolean" },
-      flow_uretilen_media_id: { type: "string", description: "flow_kurtar'ın döndürdüğü mediaId: üretilmiş kare krediye gitmeden bağlanır." }, ...KANAL }, required: ["is_id"] },
+    description: "HATA'daki işi kaldığı yerden yeniden dener.",
+    inputSchema: { type: "object", properties: { ...IS, ...KANAL }, required: ["is_id"] },
     async calistir(a) {
       const h = await secici(a.kanal);
       const mesaj = { tip: "yenidenDene", id: a.is_id };
-      if (a.flow_uretilen_media_id) { mesaj.flowUretilenMediaId = String(a.flow_uretilen_media_id); mesaj.flowUretilenOnayi = true; }
-      else if (a.flow_uretimi_yok_onayi) mesaj.flowUretimiYokOnayi = true;
       cevapOk(await komut(h, mesaj), "yeniden_dene");
       return "Yeniden deneniyor.";
     },
@@ -593,104 +439,6 @@ const ARACLAR = [
       const h = await secici(a.kanal);
       cevapOk(await komut(h, { tip: "artifactYenile", id: a.is_id, dan: "aciklama" }), "aciklama_yenile");
       return "Açıklama yeniden üretiliyor; bekle ile izle (ONAY_BEKLIYOR_VIDEO'ya döner).";
-    },
-  },
-  {
-    name: "flow_kurtar",
-    description: "flow_belirsiz HATA'sında Flow projesinde bu denemeye ait üretilmiş kare var mı bakar (kredisiz). Bulursa mediaId döner: yeniden_dene'ye flow_uretilen_media_id olarak ver. Bulamazsa yeniden_dene'yi flow_uretimi_yok_onayi: true ile çağır.",
-    inputSchema: { type: "object", properties: { ...IS, ...KANAL }, required: ["is_id"] },
-    async calistir(a) {
-      const h = await secici(a.kanal);
-      const c = await komut(h, { tip: "flowKurtarmaAdayi", id: a.is_id });
-      if (!c || !c.ok) return { bulundu: false, sebep: (c && c.hata) || "cevap yok" };
-      return { bulundu: true, mediaId: c.mediaId, caption: c.caption, projectId: c.projectId, adet: c.adet };
-    },
-  },
-  {
-    name: "gorsel_degistir",
-    description: "Kareleri (mevcut promptlarıyla) Flow'da yeniden üretir — KREDİ. Tek kare: sira; birden çok: siralar \"17-36,40\". Birden çok kare TEK komutla kuyruğa girer ve ana üretim gibi 3'erli gruplarla, gruplar arası beklemeden üretilir. Varsayılan bekle: true — hepsi bitene kadar beklenir; Flow reddi ya da hata gelince akış durur, yenilenen ve kalan kareler raporlanır (reddedilen kareden önce üretilenler uygulanır). ara_ver: true eski yolu açar (kareler tek tek, aralarında 20–40 sn, her grup_boyu karede 60–100 sn).",
-    inputSchema: { type: "object", properties: { ...IS,
-      sira: { type: "integer", description: "Tek kare (1'den başlar)." },
-      siralar: { type: "string", description: "Birden çok kare, aralık: \"17-36,40\"." },
-      bekle: { type: "boolean", description: "Bitene kadar bekle (varsayılan true). false: kareler kuyruğa alınır ve hemen döner; ilerleme is_detay → son_yeniden_uretim." },
-      ara_ver: { type: "boolean", description: "Varsayılan false (kullanıcı kararı, iki kanalda kapalı). true: kareler tek tek, aralarında rastgele bekleme ile gider (eski yol)." },
-      grup_boyu: { type: "integer", description: "Yalnız ara_ver: true ile: kaç karede bir uzun ara verilir (varsayılan 4)." },
-      ...KANAL }, required: ["is_id"] },
-    async calistir(a) {
-      const h = await secici(a.kanal);
-      const indeksler = a.siralar ? araligiCoz(a.siralar) : (a.sira != null ? [sira(a.sira)] : []);
-      if (!indeksler.length) throw new Error("sira ya da siralar gerekli");
-      const bekle = a.bekle !== false;
-      const araVer = a.ara_ver === true && indeksler.length > 1;
-      if (indeksler.length > 1 && !araVer) return topluYenile(h, a.is_id, indeksler, bekle);
-      const grupBoyu = Math.max(1, Math.min(20, Number(a.grup_boyu) || 4));
-      const rastgele = (alt, ust) => Math.round((alt + Math.random() * (ust - alt)) * 1000);
-      const yenilenen = [], kalan = [];
-      let hata = null, toplamAra = 0;
-      const fren = { birakildi: false, duraklatildi: false };
-      for (let k = 0; k < indeksler.length; k++) {
-        const idx = indeksler[k];
-        // Ara: önceki kare bittikten sonra, sıradaki gönderilmeden önce. Her grupBoyu karede uzun ara.
-        if (araVer && k > 0) {
-          const ms = k % grupBoyu === 0 ? rastgele(60, 100) : rastgele(20, 40);
-          toplamAra += ms;
-          await uyu(ms);
-        }
-        // Kuyruğa alma: önceki kare bitene kadar uzantı "meşgul" der (fren çekiliyse bir kez bırakılır).
-        const alim = await degistirKuyrugaAl(h, a.is_id, { tip: "gorselDegistir", id: a.is_id, indeks: idx }, fren);
-        if (!alim.kabul) { hata = `kare ${idx + 1}: ${alim.hata}`; kalan.push(...indeksler.slice(k).map((i) => i + 1)); break; }
-        if (!bekle) { yenilenen.push(idx + 1); kalan.push(...indeksler.slice(k + 1).map((i) => i + 1)); return { kuyruga_alinan: idx + 1, kalan: kalan.length ? kalan : undefined, not: "bekle: false — sonrakiler için tekrar çağır." }; }
-        // Bitişi bekle: durum GORSEL_DEGISTIRME'den çıkana kadar (en fazla 6 dk).
-        const okunan = await degistirBitisiBekle(h, a.is_id, 6 * 60 * 1000, fren);
-        const sonuc = okunan && okunan.durum !== "GORSEL_DEGISTIRME" ? okunan : null;
-        if (!sonuc) { hata = `kare ${idx + 1}: 6 dakikada bitmedi`; kalan.push(...indeksler.slice(k).map((i) => i + 1)); break; }
-        if (sonuc.durum === "HATA" || (sonuc.son_kare_yenileme_hatasi && sonuc.son_kare_yenileme_hatasi.kare === idx + 1)) {
-          hata = `kare ${idx + 1}: ${sonuc.hata || (sonuc.son_kare_yenileme_hatasi && sonuc.son_kare_yenileme_hatasi.mesaj) || "yenileme başarısız"}`;
-          kalan.push(...indeksler.slice(k).map((i) => i + 1));
-          break;
-        }
-        yenilenen.push(idx + 1);
-      }
-      return { yenilenen, kalan: kalan.length ? kalan : undefined, hata: hata || undefined,
-        ara_sn: araVer ? Math.round(toplamAra / 1000) : undefined, otomatik_ilerletildi: fren.birakildi || undefined,
-        not: hata ? (/olağan|unusual|UNUSUAL|reddet/i.test(hata) ? "Flow reddi: hesap/limit sorunu — kalan kareleri daha sonra tekrar dene, kullanıcıya söyle." : "Kalanlar için sebebi giderip tekrar çağır.")
-          : "Hepsi yenilendi; gorselleri_kaydet ile kontrol et." };
-    },
-  },
-  {
-    name: "gorsel_render_disi",
-    description: "Bir kareyi render dışında bırakır ya da (kullan: true) geri alır. sira 1'den başlar.",
-    inputSchema: { type: "object", properties: { ...IS, sira: { type: "integer" }, kullan: { type: "boolean" }, ...KANAL }, required: ["is_id", "sira"] },
-    async calistir(a) {
-      const h = await secici(a.kanal);
-      cevapOk(await komut(h, { tip: "gorselKullanimi", id: a.is_id, indeks: sira(a.sira), kullan: !!a.kullan }), "gorsel_render_disi");
-      return a.kullan ? "Kare render'a geri alındı." : "Kare render dışında bırakıldı.";
-    },
-  },
-  {
-    name: "kisi_karti",
-    description: "Videoya özel GEÇİCİ kişi kartı: kanalın karakterler.json'unda olmayan, bu videoya özgü kişi (John 9'daki kör adam, Müsrif Oğul, Naaman…). Kart o kişinin geçtiği her kişi karesine (A/B/C/E/F) 'X is …' cümlesi olarak eklenir; kişinin olmadığını söyleyen karelere eklenmez. Kart: yaş + saç/sakal RENGİ + ayırt edici kıyafet (ör. 'a thin man of about thirty with short black hair, a short black beard and a torn brown tunic'). Prompt onayında çağır: üretilmemiş karelere hemen uygulanır. Üretilmiş karelere yalnız uretilmislere_de: true ile (o kareler bayat olur → gorsel_degistir ile yenile). Sonraki sahne_ekle'de de kullanılır.",
-    inputSchema: { type: "object", properties: { ...IS,
-      kisiler: { type: "object", description: "Ad (promptta geçtiği gibi İngilizce: 'the blind man', 'Naaman') → { kart, eslesme?: aynı kişinin öteki anılışları ['the man born blind', 'the beggar'] }." },
-      sil: { type: "array", items: { type: "string" }, description: "Kaldırılacak geçici kişi adları." },
-      uretilmislere_de: { type: "boolean", description: "Üretilmiş karelerin promptlarına da uygula (bayat işaretlenir)." },
-      ...KANAL }, required: ["is_id"] },
-    async calistir(a) {
-      const h = await secici(a.kanal);
-      const c = cevapOk(await komut(h, { tip: "mcpKisiKarti", id: a.is_id, kisiler: a.kisiler && typeof a.kisiler === "object" ? a.kisiler : {},
-        sil: Array.isArray(a.sil) ? a.sil.map(String) : [], uretilmislereDe: !!a.uretilmislere_de }), "kisi_karti");
-      return { kisiler: c.kisiler, uygulanan_kare: c.uygulanan_kare, uretilmis_kareler: c.uretilmis_kareler.length ? c.uretilmis_kareler : undefined,
-        not: c.uretilmis_kareler.length ? "Bu kişi üretilmiş karelerde de geçiyor: istersen uretilmislere_de: true ile tekrar çağır, sonra gorsel_degistir ile o kareleri yenile." : undefined };
-    },
-  },
-  {
-    name: "sahne_ekle",
-    description: "Görseller üretildikten sonra senaryoya uygun yeni sahneler ekletir (KREDİ). adet 1-20.",
-    inputSchema: { type: "object", properties: { ...IS, adet: { type: "integer" }, ...KANAL }, required: ["is_id"] },
-    async calistir(a) {
-      const h = await secici(a.kanal);
-      cevapOk(await komut(h, { tip: "gorselPromptEkle", id: a.is_id, adet: Number(a.adet) || 10 }), "sahne_ekle");
-      return "Ek sahneler kuyruğa alındı.";
     },
   },
   {
@@ -738,68 +486,6 @@ const ARACLAR = [
       const mesaj = { tip: "mcpProfilYenile" };
       if (a.is_id) mesaj.id = String(a.is_id);
       return cevapOk(await komut(h, mesaj), "profil_yenile");
-    },
-  },
-  {
-    name: "draft_zamanlama",
-    description: "CapCut draft'ında her karenin başlangıcını, çapa cümlesinin seslendirmede söylendiği anla karşılaştırır (4,5 sn alt sınır ve satır başına yapışma kaymaları). uygula: false = yalnız rapor; uygula: true = bulunan her çapanın karesini tam söylendiği saniyeye çeker (varsayılan eşik 0; draft dosyalarının ilk hali .eski olarak saklanır). Yazmadan önce proje CapCut'ta AÇIK OLMAMALI.",
-    inputSchema: { type: "object", properties: { ...IS,
-      uygula: { type: "boolean", description: "Düzeltmeyi draft'a yaz (varsayılan: hayır, yalnız rapor)." },
-      esik: { type: "number", description: "Yalnız bu kadar saniyeden fazla kayan sınırlar düzeltilsin (varsayılan 0 = hepsi)." },
-      ...KANAL }, required: ["is_id"] },
-    async calistir(a) {
-      const h = await secici(a.kanal);
-      const is = cevapOk(await komut(h, { tip: "mcpIs", id: a.is_id }), "draft_zamanlama").is;
-      if (!is.capcut_proje) throw new Error("bu işin CapCut projesi yok (montaj motoru CapCut değil ya da draft henüz kurulmadı)");
-      if (!is.kanal || !is.is_klasoru) throw new Error("işin kanal/iş klasörü bilinmiyor");
-      const draftDir = path.join(CAPCUT_KOK, is.capcut_proje);
-      const isKlasoru = path.join(REPO_KOK, "kanallar", is.kanal, "isler", is.is_klasoru);
-      const rapor = zamanlama.denetle({ draftDir, isKlasoru, haric: is.render_disi_indeksler || [],
-        esik: Number.isFinite(Number(a.esik)) && a.esik != null ? Math.max(0, Number(a.esik)) : 0, yaz: !!a.uygula });
-      const liste = rapor.degisiklikler;
-      const dz = rapor.duzeltilemeyen || [];
-      const dzNot = dz.length ? ` Eşiği aşan ${dz.length} sınır kıpırdatılamıyor: ` + dz.slice(0, 5).map((x) => `kare ${x.kare} (${x.kayma_sn > 0 ? "+" : ""}${x.kayma_sn} sn, ${x.sebep})`).join("; ") + "." : "";
-      const cikisNot = (rapor.cikista_kalan_kareler || []).length ? ` Çıkışta kalan kareler (bitiş ekranının arkasında, draft'ta yok): ${rapor.cikista_kalan_kareler.join(", ")}.` : "";
-      return { ...rapor, degisiklikler: liste.slice(0, 40), kisaltildi: liste.length > 40 ? liste.length - 40 : undefined,
-        draft: draftDir, uygulandi: !!a.uygula && liste.length > 0,
-        not: (a.uygula ? (liste.length ? "Draft yazıldı. Kullanıcı projeyi CapCut'ta açıp (açıksa kapatıp yeniden açıp) kontrol etmeli." : "Düzeltilecek sınır yok.")
-          : (liste.length ? "Yalnız rapor. Düzeltmek için uygula: true (proje CapCut'ta kapalıyken)."
-            : (rapor.esigi_asan ? "Düzeltilebilecek sınır yok." : "Kayma eşiğin altında; düzeltme gerekmez."))) + dzNot + cikisNot };
-    },
-  },
-  {
-    name: "kapak_uret",
-    description: "Seçili A/B/C başlık paketleri için kapak görsellerini Flow'da üretir (Flow KREDİSİ harcar), bitince iş klasörüne kapak-A-1.jpg / kapak-B-1.jpg / kapak-C-1.jpg yazar ve yolları döner. Flow kare üretirken çalışmaz (ses/montaj sırasında ya da görsel onayından sonra çağır). Üretilmiş kapakları yeniden üretmeden diske yazmak için sadece_kaydet: true. Kapak kötüyse zorla: true ile yeni set.",
-    inputSchema: { type: "object", properties: { ...IS,
-      sadece_kaydet: { type: "boolean", description: "Üretme; var olan kapakları iş klasörüne yaz." },
-      zorla: { type: "boolean", description: "Önceki üretim belirsiz/tamam olsa da yeni set üret (kredi harcar)." },
-      ...KANAL }, required: ["is_id"] },
-    async calistir(a) {
-      const h = await secici(a.kanal);
-      const kaydet = async () => {
-        const c = cevapOk(await komut(h, { tip: "mcpKapakKaydet", id: a.is_id }, 5 * 60 * 1000), "kapak_uret");
-        return { durum: c.durum, dosyalar: (c.dosyalar || []).map((d) => ({ paket: d.paket, yol: d.yol })), hatalar: (c.hatalar || []).length ? c.hatalar : undefined,
-          not: "Her kapağı Read ile aç: yazı doğru ve okunaklı mı, sahne paketin kapak sahnesine uyuyor mu. Kötüyse zorla: true ile yeniden üret." };
-      };
-      if (a.sadece_kaydet) return kaydet();
-      const b = await komut(h, { tip: "kapakUret", id: a.is_id, zorla: !!a.zorla });
-      if (!b || !b.ok) {
-        if (b && b.belirsiz) return { uretildi: false, belirsiz: true, hata: b.hata, not: "Flow projesine bakılmalı; yine de üretmek için zorla: true." };
-        throw new Error("kapak_uret: " + ((b && b.hata) || "kapak üretimi başlatılamadı"));
-      }
-      // Üretim + indirme arka planda; durum tamam/hata olana kadar beklenir (≤4 dk).
-      let son = null;
-      for (let d = 0; d < 48; d++) {
-        await uyu(5000);
-        const s = cevapOk(await komut(h, { tip: "mcpIs", id: a.is_id }), "kapak_uret").is;
-        son = s.kapak || null;
-        if (son && (son.durum === "tamam" || son.durum === "hata")) break;
-      }
-      if (!son || son.durum !== "tamam") {
-        return { uretildi: son ? son.durum !== "hata" : false, durum: son ? son.durum : null, hata: son && son.hata ? son.hata : undefined,
-          not: son && son.durum === "hata" ? "Üretim başarısız; akış kaydına bak, zorla: true ile tekrar." : "Henüz bitmedi; biraz sonra sadece_kaydet: true ile yazdır." };
-      }
-      return { uretildi: true, ...(await kaydet()) };
     },
   },
   {
@@ -897,50 +583,39 @@ const ARACLAR = [
   },
 ];
 
-const REHBER = `YT Pipeline: Chrome uzantısının video üretim akışını yönetir (konu → araştırma → senaryo → kalite → başlık paketi → görsel promptları → Flow görselleri → ses → montaj).
+const REHBER = `YT Pipeline 3D: Chrome uzantısının KODLA ANİMASYON video akışını yönetir (konu → araştırma → senaryo → kalite → başlık paketi → ses → açıklama → sahne planı → kod render → video tarama). Görüntü Flow/CapCut ile değil, kanalın üretici paketiyle (ör. bina-sirlari / Remotion bina kiti; ayarlar.json → uretici) kodla üretilir.
 
 "Yeni video oluştur" gibi bir istekte TAM OTOMATİK çalış, kullanıcıya soru sorma:
-1. Gerekirse kanallar ile kanalı belirle (tek kanal açıksa gerekmez). Başlamadan saglik_kontrol ve kredi: GenAIPro kredisi bir senaryoya (~25-30 bin) yetmiyorsa kullanıcıya baştan söyle.
-2. yeni_video → is_id al. Sonra döngü: bekle(is_id) → gelen "karar"a göre davran → tekrar bekle. İş listesi için isler sadece_aktif: true (bitmişler gelmez). 'karar: null' dönerse yeniden bekle çağır; "duraklatildi" derse ilerlet.
+1. Gerekirse kanallar ile kanalı belirle (tek kanal açıksa gerekmez). Başlamadan saglik_kontrol; ses GenAIPro ile yapılıyorsa kredi: bir senaryoya (~25-30 bin) yetmiyorsa kullanıcıya baştan söyle. Kanalda ilk videodan önce ve paket değiştikten sonra uretici_kontrol (kredisiz; kare: true gerçek render sınar).
+2. yeni_video → is_id al. Sonra döngü: bekle(is_id) → gelen "karar"a göre davran → tekrar bekle. İş listesi için isler sadece_aktif: true. 'karar: null' dönerse yeniden bekle çağır; "duraklatildi" derse ilerlet.
 3. Kararlar:
-   - konu_sec: is_detay(alanlar: ["konu_onerileri"]) ile 15 öneriyi oku. Kanalın profiline (kanallar/<kanal>/ klasöründeki ayarlar.json'daki kanalStil, analiz/strateji dosyaları) ve geçmiş videolara en uygun, en güçlü vaadi olanı seç → konu_sec. Hiçbiri uygun değilse bir kez konu_yenile.
-   - kalite_karari: kalite_karari "duzelt" KULLANMA (senaryoyu baştan yazdırır). Bunun yerine: is_detay(alanlar: ["kalite_raporu", "senaryo"]) oku, raporu kanal klasöründeki analiz dersleriyle (kanallar/<kanal>/ altındaki analiz/ders dosyaları) birlikte uygula; her sorun için duzenle aracında hedefli "degistir" adımları ({alan: "senaryo", eski: tam bir kez geçen parça, yeni: düzeltilmiş hali}). is_detay cevabındaki ayet_kontrolu (kanalın gerçek İncil metnine karşı alıntı denetimi; rapor iş klasöründe 02e-ayet-kontrol.txt) KRİTİK satırlarını da aynı duzenle turunda düzelt. Bitince kalite_karari "devam".
-   - baslik_sec: başlık önerilerinden birbirinden farklı açılar taşıyan en güçlü 3 tanesini seç; 'yasak' uyarılı başlıkları seçme. siralar'ın SIRASI A/B/C'dir (ilk eleman A). Kendi yazdığın karşı-çerçeveli A başlığı için a_basligi ver; ayrıca duzenle {baslik} gerekmez.
-   - prompt_onayi: gorsel_kontrol'ü ve promptları parça parça (prompt_araligi "1-60", "61-120"...) incele; videoya özgü tekrar eden kişi (adı olmayan kör adam, Müsrif Oğul, Naaman) varsa ÖNCE kisi_karti ile tek tarif ver (yaş + saç rengi + kıyafet); bozuk/eksik/kurala aykırı promptları duzenle ile düzelt (x2 çarpanında çiftlerin ikisini de), sonra onayla. Kontrol engeli kalırsa ve düzeltemiyorsan kontrol_ragmen: true.
-   - gorsel_onayi: ÖNCE gorselleri_kaydet ile kareleri diske yazdır (klasör + ad kalıbı döner: kare-012.jpg) ve hepsini Read ile incele (parça parça). Birden çok kareyi gorsel_degistir siralar: "17-36" ile tek çağrıda yenilet (3'erli gruplarla üretir, bitene kadar bekler, Flow reddinde durup yenilenen/kalan kareleri söyler). Promptu düzelttiğin ama kareyi eski hâliyle tutacağın karede duzenle'ye bayat_isaretleme: false ver (ya da artifact_kurtar), yoksa render "images[i] stale" ile durur. Ara: yanlış dilde ya da yazım hatalı yazı (kanal dilinden farklı yazı), konuya/döneme aykırı sembol (ör. İncil sahnesinde Mısır Horus gözü), bozuk anatomi, okunmaz metin. Sorunlu karenin promptunu duzenle ile düzelt, sonra gorsel_degistir; yeni kare gelince (bekle/is_detay) tekrar gorselleri_kaydet ile o kareye bak. Hepsi temizse onayla — onayla GenAIPro kredisini kontrol eder; "kredi_engeli" dönerse DUR ve kullanıcıya kredi yüklemesini söyle.
-   - video_onayi: açıklama boşsa (akis_kaydi "açıklama üretilemedi") ÖNCE aciklama_yenile (kredisiz) ve bekle. is_detay(alanlar: ["video"]) ile altyazi_stili'ne bak. Stil seçilmemişse kanalın varsayılanı (ayarlar.json format.altyaziVarsayilan) uygulanır. Kanal altyazısız yayınlıyorsa (SRT ayrı yüklenir) ve stil kapali değilse onayla'ya altyazi_stili: {"kapali": true} ver. Draft yanlış stille kurulmuşsa: adima_don ONAY_BEKLIYOR_VIDEO → onayla(altyazi_stili doğru) — stil değişince proje yeni turda yeniden kurulur.
-   - takildi (isler/is_detay/bekle): akış işe dokunmuyor — sebep alanını oku; duraklatılmışsa ilerlet, "yarıda kalan işlem izi" varsa ilerlet (iş HATA'ya düşer) sonra flow_kurtar.
-   - hata: is_detay + akis_kaydi ile sebebi anla. Tek kare yenilemesi Flow reddiyle düşerse iş HATA'ya gitmez, onay kapısına döner ve is_detay son_kare_yenileme_hatasi gösterir; kalan kareleri daha sonra dene. Geçici hatada (zaman aşımı, oturum, meşgul) yeniden_dene; flow_belirsiz ise ÖNCE flow_kurtar: aday varsa yeniden_dene(flow_uretilen_media_id), yoksa yeniden_dene(flow_uretimi_yok_onayi: true). Komut "almadı — Chrome açık mı?" derse süresi dolan komut iptal edilmiştir, Chrome açılınca aynı çağrıyı bir kez daha yap. Aynı hata 3 kez tekrarlarsa dur ve kullanıcıya sebebiyle bildir. Kredi/bakiye hatasında yeniden deneme; kullanıcıya söyle.
-   - Analiz: kanal verisi için önce analiz aracı (tarayıcı açmadan, yalnız okuma). Studio'ya yalnız API'de olmayanlar için bak: A/B testi, "normalden %X" karşılaştırmaları, yayının ilk saatlerinin canlı verisi.
-   - capcut_export: ÖNCE draft_zamanlama (rapor). degisecek_sinir > 0 ise draft_zamanlama uygula: true (proje CapCut'ta kapalıyken). Sonra kullanıcıya projeyi CapCut'ta açıp kontrol etmesini ve Export'a basmasını söyle; Export'u Claude yapamaz. Beklemeye devam et.
-   - Kuyruk açma: export bekleyen iş yeni işi sırada tutuyorsa adima_don hedef ONAY_BEKLIYOR_VIDEO ile park et (ücretsiz, draft'a dokunmaz, proje korunur). Park edilmiş işin export'u da otomatik yakalanır ve iş TAMAM olur; yeniden onayla ÇAĞIRMA (onay projeyi yeniden kurabilir).
+   - konu_sec: is_detay(alanlar: ["konu_onerileri"]) ile önerileri oku. Kanalın profiline (kanallar/<kanal>/ ayarlar.json, policies/ ve analiz dosyaları) ve geçmiş videolara en uygun, en güçlü vaadi olanı seç → konu_sec. Hiçbiri uygun değilse bir kez konu_yenile.
+   - kalite_karari: kalite_karari "duzelt" KULLANMA (senaryoyu baştan yazdırır). is_detay(alanlar: ["kalite_raporu", "senaryo"]) oku, raporu kanal dersleriyle birlikte uygula; her sorun için duzenle aracında hedefli "degistir" adımları ({alan: "senaryo", eski: tam bir kez geçen parça, yeni: düzeltilmiş hali}). Bitince kalite_karari "devam".
+   - baslik_sec: birbirinden farklı açılar taşıyan en güçlü 3 başlığı seç; 'yasak' uyarılı başlıkları seçme. siralar'ın SIRASI A/B/C'dir. Kendi yazdığın A başlığı için a_basligi ver.
+   - Ses ve açıklamadan sonra akış kendi ilerler: SAHNE_PLANI_YAZILIYOR (model anlatım birimlerini sahne kataloğuna dağıtır; derleyici doğrular, reddederse 3 kez yeniden yazdırır) → KOD_RENDER (önce taslak preflight: plan karelerinde çakışma/çapa/kesişme denetimi; temizse yerel render + ses birleştirme + otomatik tarama; kredi yok, 20 dk'lık video 30-40 dk sürebilir; isler "render: kod:render %42" gösterir) → karar video_tarama.
+   - video_tarama: (1) video_tara(is_id) → kritik bulgu varsa onaylama. (2) Kontak tabakalarının TAMAMINI sırayla Read ile aç (her tabaka 8 sn, saniyede 3 kare; uzun videoda parça parça ama ATLAMADAN). Ara: üst üste binen ya da iç içe geçen nesne/yazı, kadraj dışına taşan ya da altyazı bandına inen etiket, boş ya da yarım çizilmiş sahne, anlatımla ilgisiz ya da art arda aynı sahne, okunmayan yazı, anlatımda geçmeyen rakam. Şüpheli anı video_kare ile tam çözünürlükte gör. (3) Sorun plandaysa: is_detay(alanlar: ["sahne_plani"]) taslağı ve anlatım birimlerini verir → duzenle {"sahne_degistir": {"<no>": {…}}} (taslak derlenir; hata dönerse düzelt) → istersen video_kare(kaynak: "plan") ile o anı render beklemeden gör → adima_don SAHNE_PLANI_YAZILIYOR (elle taslak modele gitmeden derlenir) → yeniden tara. (4) Sorun sahne tipinin KENDİSİNDEYSE planla çözülmez: nesneyi sahneden ÇIKARARAK geçiştirme, kullanıcıya hangi sahne tipinde ne gördüğünü bildir (kit düzeltilir, sonra adima_don KOD_RENDER). (5) Tamamı temizse onayla → TAMAM.
+   - hata KOD_PLAN_RED: model derlenebilir plan yazamadı. is_detay(alanlar: ["sahne_plani"]) hata listesini, son taslağı ve anlatım birimlerini verir; taslağı kendin düzelt (duzenle sahne_plani / sahne_degistir) ve yeniden_dene. hata PREFLIGHT_RED: plan karelerinde kesişme/çapa/taşma bulundu; akis_kaydi ve iş klasöründeki preflight.json hangi sahne ve saniye olduğunu söyler; planı düzelt ya da kit kusurunu kullanıcıya bildir. hata KOD_RENDER: akis_kaydi sebebi söyler (yardımcı kapalı, Remotion hatası); geçiciyse yeniden_dene.
+   - takildi (isler/is_detay/bekle): akış işe dokunmuyor — sebep alanını oku; duraklatılmışsa ilerlet.
+   - hata (genel): is_detay + akis_kaydi ile sebebi anla. Geçici hatada (zaman aşımı, oturum, meşgul) yeniden_dene. Komut "almadı — Chrome açık mı?" derse Chrome açılınca aynı çağrıyı bir kez daha yap. Aynı hata 3 kez tekrarlarsa dur ve kullanıcıya bildir. Kredi/bakiye hatasında yeniden deneme; kullanıcıya söyle.
+   - Analiz: kanal verisi için önce analiz aracı (yalnız okuma). Studio'ya yalnız API'de olmayanlar için bak.
    - tamam: final_video yolunu ve seçtiğin konu/başlıkları kısaca raporla.
 4. Her kararda kullanıcıya tek satırla ne seçtiğini ve neden seçtiğini yaz.
 onayla, durum değişene kadar (≤90 sn) bekleyip yeni durumu söyler; hemen ardından bekle çağırırken atla_karar ile az önce geçilen kararı ver.
-Flow bir kareyi reddederse iş HATA'da durur; isler/is_detay "flow_red" {kare, sebep} verir. duzenle gorsel_promptlar {"<kare>": "..."} ile promptu yumuşat (reddedilen öğeyi çıkar), sonra yeniden_dene; önceki kareler korunur, kredi yalnız o kare için gider.
-Kapak: görsel onayı geçildikten sonra (ses/montaj sırasında, Flow boşken) kapak_uret çağır; 3 kapağı Read ile incele (yazı okunaklı ve doğru, sahne pakete uygun), kötüyse zorla: true ile yeni set. Video bitince kapaklar iş klasöründe hazır olmalı.
+Kapak bu akışta üretilmez; kullanıcı kapağı kendisi hazırlar.
 Uzantı uyuyorsa komutların ulaşması ~1 dk sürebilir; bu normal.
+- video_tara(video: "<tam yol>") her mp4'ü tarar.
 
-KOD ÜRETİCİ KANALLARI (görüntü Flow + CapCut yerine KODLA üretilir; workflow: … ses → açıklama → sceneplan → coderender → videoqc; örn. bina-sirlari / Remotion bina kiti. Üretici paketi kanalın ayarlar.json → uretici alanında):
-- Bu kanallarda prompt_onayi, gorsel_onayi, video_onayi, capcut_export YOKTUR; gorsel_degistir, kapak_uret, draft_zamanlama çağrılmaz. Konu, kalite, başlık kararları aynıdır. Seslendirme başlamadan (başlık seçiminden sonra akış sese kendisi geçer) kredi aracıyla GenAIPro kredisine bak.
-- Kanalda ilk videodan önce ve paket değiştikten sonra uretici_kontrol (kredisiz; kare: true gerçek render sınar).
-- Ses ve açıklamadan sonra akış kendi ilerler: SAHNE_PLANI_YAZILIYOR (model anlatım birimlerini üreticinin sahne kataloğuna dağıtır; derleyici doğrular, reddederse 3 kez yeniden yazdırır) → KOD_RENDER (yerel render + ses birleştirme + otomatik tarama; kredi yok, 20 dk'lık video 30-40 dk sürebilir; bekle ile izle, isler "render: kod:render %42" gösterir) → karar video_tarama.
-- video_tarama: (1) video_tara(is_id) → kritik bulgu varsa onaylama. (2) Kontak tabakalarının TAMAMINI sırayla Read ile aç (her tabaka 8 sn, saniyede 3 kare; uzun videoda parça parça ama ATLAMADAN — 2 sn aralıkla bakmak binmeleri kaçırır). Ara: üst üste binen ya da iç içe geçen nesne/yazı, kadraj dışına taşan ya da altyazı bandına inen etiket, boş ya da yarım çizilmiş sahne, anlatımla ilgisiz ya da art arda aynı sahne, okunmayan yazı, anlatımda geçmeyen rakam. Şüpheli anı video_kare ile tam çözünürlükte gör. (3) Sorun plandaysa: is_detay(alanlar: ["sahne_plani"]) taslağı ve anlatım birimlerini verir → duzenle {"sahne_degistir": {"<no>": {…}}} (taslak derlenir; hata dönerse düzelt) → istersen video_kare(kaynak: "plan") ile o anı render beklemeden gör → adima_don SAHNE_PLANI_YAZILIYOR (elle taslak modele gitmeden derlenir, video yeniden üretilir) → yeniden tara. (4) Sorun sahne tipinin KENDİSİNDEYSE (iki yüzey aynı düzlemde titriyor, etiket yerleşimi bozuk) planla çözülmez: nesneyi sahneden ÇIKARARAK geçiştirme, kullanıcıya hangi sahne tipinde ne gördüğünü bildir (kit düzeltilir, sonra adima_don KOD_RENDER). (5) Tamamı temizse onayla → TAMAM.
-- hata KOD_PLAN_RED: model derlenebilir plan yazamadı. is_detay(alanlar: ["sahne_plani"]) hata listesini, son taslağı ve anlatım birimlerini verir; taslağı kendin düzelt (duzenle sahne_plani / sahne_degistir) ve yeniden_dene. hata KOD_RENDER: akis_kaydi sebebi söyler (yardımcı kapalı, Remotion hatası); geçiciyse yeniden_dene.
-- video_tara(video: "<tam yol>") her mp4'ü tarar; CapCut kanallarında export edilen videoyu yayından önce taramak için de kullanılır.
-
-YEREL TTS (kanalın ayarlar.json'ında yerelTts.etkin; isler/is_detay "ses_saglayici: yerel" gösterir): seslendirme GenAIPro yerine bu makinedeki Chatterbox kurulumuyla yapılır. Kredi harcanmaz: kredi aracına bakma, onayla kredi denetimi yapmaz. İlk videodan önce yerel_tts_kontrol (dene: true gerçek ses üretir). Üretim uzun sürer (20 dk'lık anlatım ~15-20 dk + Whisper hizalaması ~10 dk); isler "ses: yerel:uretim %42" gösterir, bekle ile izle. Bitince akis_kaydi eşleşme yüzdesini yazar: %80'in altındaysa ses senaryodan sapmıştır (atlanan ya da tekrarlanan cümle), adima_don SESLENDIRME ile yeniden üret (kredisiz, yeni bir üretim yapılır). İş klasörüne konan harici-ses.* yerel TTS'ten önceliklidir. hata YEREL_TTS_ENGEL: kurulum eksik ya da motor hatası; yerel_tts_kontrol sebebi söyler, kullanıcıya bildir.`;
+YEREL TTS (kanalın ayarlar.json'ında yerelTts.etkin; isler/is_detay "ses_saglayici: yerel" gösterir): seslendirme GenAIPro yerine bu makinedeki Chatterbox kurulumuyla yapılır. Kredi harcanmaz: kredi aracına bakma, onayla kredi denetimi yapmaz. İlk videodan önce yerel_tts_kontrol (dene: true gerçek ses üretir). Üretim uzun sürer (20 dk'lık anlatım ~15-20 dk + Whisper hizalaması ~10 dk); isler "ses: yerel:uretim %42" gösterir, bekle ile izle. Bitince akis_kaydi eşleşme yüzdesini yazar: %80'in altındaysa ses senaryodan sapmıştır, adima_don SESLENDIRME ile yeniden üret. İş klasörüne konan harici-ses.* yerel TTS'ten önceliklidir. hata YEREL_TTS_ENGEL: kurulum eksik ya da motor hatası; yerel_tts_kontrol sebebi söyler, kullanıcıya bildir.`;
 
 // Claude Code sunucu talimatını 2048 karakterde KESİYOR (mcp-logs: "instructions truncated");
-// tam rehber 3 bin karakteri aştığı için görsel onayı ve hata kuralları Claude'a hiç ulaşmıyordu.
-// Kısa talimat yalnız "önce rehberi oku" der; kuralların tamamı rehber aracında.
-const TALIMAT = `YT Pipeline: Chrome uzantısının video üretim akışını (konu → senaryo → kalite → başlık → görsel promptları → Flow görselleri → ses → montaj) yönetir.
-Video işiyle ilgili İLK işlemden önce rehber aracını çağır ve kurallarına uy: karar noktalarında ne yapılacağı (kalite raporunda "duzelt" kullanılmaz, görsel onayında kareler incelenir, ses onayından önce GenAIPro kredisi kontrol edilir) orada.
+// kısa talimat yalnız "önce rehberi oku" der; kuralların tamamı rehber aracında.
+const TALIMAT = `YT Pipeline 3D: Chrome uzantısının kodla animasyon video akışını (konu → senaryo → kalite → başlık → ses → açıklama → sahne planı → kod render → video tarama) yönetir.
+Video işiyle ilgili İLK işlemden önce rehber aracını çağır ve kurallarına uy: karar noktalarında ne yapılacağı (kalite raporunda "duzelt" kullanılmaz, video taramasında kontak tabakalarının tamamı incelenir) orada.
 "Yeni video oluştur" isteğinde TAM OTOMATİK çalış, kullanıcıya soru sorma: yeni_video → bekle → karar → bekle döngüsü; her kararda tek satır gerekçe yaz.`;
 
 ARACLAR.unshift({
   name: "rehber",
-  description: "Tam otomatik video üretiminin kuralları: her karar noktasında (konu_sec, kalite_karari, baslik_sec, prompt_onayi, gorsel_onayi, video_onayi, video_tarama, hata) ne yapılacağı; kod üretici kanallarının (Remotion/three.js/Blender) kuralları da burada. Video işine başlamadan önce BİR KEZ oku.",
+  description: "Tam otomatik kod-animasyon video üretiminin kuralları: her karar noktasında (konu_sec, kalite_karari, baslik_sec, video_tarama, hata) ne yapılacağı. Video işine başlamadan önce BİR KEZ oku.",
   inputSchema: { type: "object", properties: {} },
   async calistir() { return REHBER; },
 });
@@ -1012,7 +687,7 @@ async function isle(m) {
 // kalıyordu (araçlar eksik, rehber eski). Her istekte izlenen dosyaların mtime'ı okunur; değiştiyse
 // require önbelleği boşaltılıp bu dosya yeniden yüklenir ve istek YENİ koddan işlenir.
 // parsers.js ESM olduğu için yeniden yüklenemez: değiştiyse uyarı verilir, oturum yeniden açılmalı.
-const IZLENEN = [__filename, path.join(__dirname, "..", "capcut", "zamanlama.js"), path.join(__dirname, "..", "capcut", "taslak.js")];
+const IZLENEN = [__filename];
 const ESM_IZLENEN = [path.join(REPO_KOK, "yt-extension", "lib", "parsers.js")];
 const mtime = (p) => { try { return fs.statSync(p).mtimeMs; } catch (e) { return 0; } };
 const kodImzasi = () => IZLENEN.map(mtime).join("|");
@@ -1074,4 +749,4 @@ module.exports = { ARACLAR, isle, TALIMAT, REHBER, yardimciSec, komut, araligiCo
   _seciciKur: (fn) => { secici = fn || yardimciSec; },
   _metin: metin,
   _onayBeklemeAyarla: (aralikMs, tur) => { onayBekleme = { aralikMs: Number(aralikMs) || 5000, tur: Number(tur) || 18 }; },
-  _degistirYoklamaAyarla: (ms) => { degistirYoklamaMs = Number(ms) || 10000; } };
+};
