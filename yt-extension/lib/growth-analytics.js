@@ -66,6 +66,44 @@ function hataMetni(e) {
   return String((e && e.message) || e || "bilinmeyen hata").slice(0, 300);
 }
 
+export function retentionAnlariniSahnelereEsle(moments, sceneTimeline) {
+  const sahneler = Array.isArray(sceneTimeline) ? sceneTimeline : [];
+  const sure = sahneler.reduce((n, s) => Math.max(n, Number(s.end) || 0), 0);
+  return (Array.isArray(moments) ? moments : []).map((m) => {
+    const oran = Number(m.elapsedVideoTimeRatio);
+    const atSeconds = Number.isFinite(oran) && sure > 0 ? Math.max(0, Math.min(sure, oran * sure)) : null;
+    const s = atSeconds == null ? null : sahneler.find((x, i) => atSeconds >= Number(x.start) && (atSeconds < Number(x.end) || (i === sahneler.length - 1 && atSeconds <= Number(x.end))));
+    return {...m, atSeconds, sceneIndex: s?.index ?? null, sceneType: s?.type ?? null, sceneRole: s?.role ?? null,
+      sceneTime: s && atSeconds != null ? Math.round((atSeconds - Number(s.start)) * 100) / 100 : null};
+  });
+}
+
+/** En az 5 olgun videodan sonra sahne tipi başına dip/spike oranı üretir; daha erken karar vermez. */
+export function retentionOgrenimi(records, minVideo = 5) {
+  const uygun = (Array.isArray(records) ? records : []).filter((r) => Array.isArray(r?.creative?.sceneTimeline) && r.creative.sceneTimeline.length && Array.isArray(r?.retention?.curve?.moments));
+  if (uygun.length < minVideo) return {ready: false, sampleVideoCount: uygun.length, requiredVideoCount: minVideo, sceneTypes: [], recommendations: []};
+  const gruplar = new Map();
+  for (const r of uygun) {
+    const timeline = r.creative.sceneTimeline;
+    const mapped = retentionAnlariniSahnelereEsle(r.retention.curve.moments, timeline);
+    for (const s of timeline) {
+      const g = gruplar.get(s.type) || {type: s.type, exposures: 0, dips: 0, spikes: 0};
+      g.exposures++;
+      gruplar.set(s.type, g);
+    }
+    for (const m of mapped) {
+      const g = gruplar.get(m.sceneType);
+      if (!g) continue;
+      if (m.type === 'dip') g.dips++;
+      if (m.type === 'spike') g.spikes++;
+    }
+  }
+  const sceneTypes = [...gruplar.values()].map((g) => ({...g, dipRate: g.dips / g.exposures, spikeRate: g.spikes / g.exposures})).sort((a, b) => b.exposures - a.exposures || a.type.localeCompare(b.type));
+  const recommendations = sceneTypes.filter((g) => g.exposures >= 3 && (g.dips >= 2 || g.spikes >= 2)).map((g) => ({sceneType: g.type,
+    action: g.dipRate > g.spikeRate ? 'review_or_shorten' : 'reuse_pattern', evidence: {videos: uygun.length, exposures: g.exposures, dips: g.dips, spikes: g.spikes}}));
+  return {ready: true, sampleVideoCount: uygun.length, requiredVideoCount: minVideo, sceneTypes, recommendations};
+}
+
 export function olgunAnalyticsPencereleri(record, capturedAt = new Date()) {
   const r = duzNesne(record) ? record : {};
   const published = tarih(r.video && r.video.publishedAt);
@@ -164,7 +202,7 @@ export async function growthRecordAnalyticsGuncelle(record, client, secenekler =
       });
       curve.window = retentionPenceresi;
       r.retention.curve = curve;
-      r.retention.mappedMoments = Array.isArray(curve.moments) ? curve.moments : [];
+      r.retention.mappedMoments = retentionAnlariniSahnelereEsle(curve.moments, r.creative?.sceneTimeline);
       sonuc.changed = true;
       sonuc.fetchedRetention = true;
     } catch (e) {

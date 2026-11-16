@@ -22,7 +22,7 @@ import * as artifact from "./lib/artifact.js";
 import * as gorselKontrol from "./lib/gorsel-kontrol.js";
 import * as promptlar from "./lib/promptlar.js";
 import * as parsers from "./lib/parsers.js";
-import { adimaDon, montajTuruYenile, ekSahneEklenebilir, altyaziyaDonulebilir } from "./lib/rewind.js";
+import { adimaDon, montajTuruYenile, kodRenderTemizle, ekSahneEklenebilir, altyaziyaDonulebilir } from "./lib/rewind.js";
 import * as workflowEngine from "./lib/workflow-engine.js";
 import * as legacyState from "./steps/legacy-state.js";
 import * as anahtarlar from "./lib/anahtarlar.js";
@@ -41,6 +41,8 @@ import * as paralel from "./lib/paralel.js";
 import * as jobContext from "./lib/job-context.js";
 import * as diskDuzenleme from "./lib/disk-duzenleme.js";
 import * as mcpKopru from "./lib/mcp-kopru.js";
+import * as kodPlan from "./lib/kod-plan.js";
+import * as uretici from "./adapters/uretici.js";
 import { cfg as helperCfg, api as helperApi } from "./adapters/helper-istemci.js";
 
 const MAX_DENEME = 3;   // aynı adımda hızlı deneme sayısı
@@ -172,6 +174,10 @@ chrome.alarms.onAlarm.addListener(async (a) => {
 function frendeSurebilirMi(j) {
   if (!j || j.op) return false;
   if (j.durum === "ACIKLAMA_YAZILIYOR") return true;
+  // Kod üretici adımları kredisiz: plan Claude ile yazılır, render yerelde koşar.
+  if (j.durum === "SAHNE_PLANI_YAZILIYOR" || j.durum === "KOD_RENDER") return true;
+  // Yerel TTS kredisiz: başlatılması da yoklanması da frende sürer.
+  if (j.durum === "SESLENDIRME" && (j.yerel_tts || (j.channelSnapshot && j.channelSnapshot.yerelTts && j.channelSnapshot.yerelTts.etkin === true))) return true;
   return j.durum === "SESLENDIRME" && !!j.ses_task_id;
 }
 
@@ -551,7 +557,7 @@ function mesajIsle(msg, sendResponse) {
     } else if (msg.tip === "onayVer") {
       // Popup/dashboard'dan onay: prompt onayı ya da video onayı adımını geçir (Telegram gerekmez).
       const j = await state.bul(msg.id);
-      if (j && (j.durum === "ONAY_BEKLIYOR_PROMPT" || j.durum === "ONAY_BEKLIYOR_GORSEL" || j.durum === "ONAY_BEKLIYOR_VIDEO")) {
+      if (j && (j.durum === "ONAY_BEKLIYOR_PROMPT" || j.durum === "ONAY_BEKLIYOR_GORSEL" || j.durum === "ONAY_BEKLIYOR_VIDEO" || j.durum === "ONAY_BEKLIYOR_TARAMA")) {
         // Onaydan sonra Flow kredisi harcanır: kontrol, operatörün arada elle düzenlediği
         // promptlar dahil GÜNCEL kuyruk üzerinde yeniden yapılır. "yasak" varsa operatör açıkça
         // kontrolRagmen göndermeden geçilmez.
@@ -801,7 +807,15 @@ function mesajIsle(msg, sendResponse) {
       await isiBitir(j, kararVeren(msg));
       cevapla({ ok: true });
     } else if (msg.tip === "jobIptal") {
+      const j = await state.bul(msg.id);
+      if (j?.kod_plan || j?.kod_render) {
+        if (calisiyor.has(j.id)) { cevapla({ ok: false, hata: "iş şu an çalışıyor; birazdan tekrar dene" }); return; }
+        calisiyor.add(j.id);
+        try { await uretici.iptal(j); await state.sil(msg.id); }
+        finally { calisiyor.delete(j.id); }
+      } else {
       await state.sil(msg.id);
+      }
       try { await gorseldb.jobSil(msg.id); } catch (e) {}
       cevapla({ ok: true });
     } else if (msg.tip === "ayarPatch") {
@@ -1043,13 +1057,24 @@ function mesajIsle(msg, sendResponse) {
       if (!j) { cevapla({ ok: false, hata: "iş bulunamadı" }); return; }
       const cozum = diskDuzenleme.duzenlemeyiCoz(msg.icerik, j);
       if (!cozum.ok) { cevapla({ ok: false, hata: cozum.hata }); return; }
-      const r = jobDuzenlemesiUygula(j, cozum.degisiklikler, { bayatIsaretleme: cozum.bayatIsaretleme });
-      if (!r.ok) { cevapla({ ok: false, mesgul: !!r.mesgul, hata: r.hata || "akış bu iş üzerinde çalışıyor; birazdan tekrar dene" }); return; }
+      if (cozum.iceAktar) { cevapla({ ok: false, hata: "gorsel_ice_aktar yalnız iş klasörüne bırakılan duzenle.json ile yapılır (dosyalar ice-aktar/ klasöründen okunur)" }); return; }
+      // Sahne planı (kod üretici kanalı) ÖNCE derlenir: derlenmeyen taslak hiçbir şeyi değiştirmez.
+      let planSonucu = null;
+      if (cozum.sahnePlani) {
+        planSonucu = await sahnePlaniUygula(j, cozum.sahnePlani);
+        if (!planSonucu.ok) { cevapla({ ok: false, mesgul: !!planSonucu.mesgul, hata: planSonucu.hata, derleme_hatalari: planSonucu.hatalar }); return; }
+      }
+      let r = { ok: true };
+      if (Object.keys(cozum.degisiklikler).length) {
+        r = jobDuzenlemesiUygula(j, cozum.degisiklikler, { bayatIsaretleme: cozum.bayatIsaretleme });
+        if (!r.ok) { cevapla({ ok: false, mesgul: !!r.mesgul, hata: r.hata || "akış bu iş üzerinde çalışıyor; birazdan tekrar dene" }); return; }
+      }
       await state.kaydet(j);
-      const ozet = cozum.ozet.join(" · ") + (cozum.not ? ` — not: ${cozum.not}` : "");
+      const ozet = cozum.ozet.join(" · ") + (planSonucu ? ` · ${planSonucu.not}` : "") + (cozum.not ? ` — not: ${cozum.not}` : "");
       const bayat = cozum.bayatIsaretleme === false ? 0 : (r.degisenPromptlar || []).length;
       await log.basari(j.durum, "Claude düzenledi: " + ozet + (bayat ? ` · ${bayat} görsel bayat işaretlendi` : cozum.bayatIsaretleme === false && (r.degisenPromptlar || []).length ? ` · ${r.degisenPromptlar.length} prompt değişti, mevcut kareler kabul edildi` : ""), { jobId: j.id });
-      cevapla({ ok: true, ozet, bayat_gorsel: bayat, kabul_edilen_kare: cozum.bayatIsaretleme === false ? (r.degisenPromptlar || []).length : 0 });
+      cevapla({ ok: true, ozet, bayat_gorsel: bayat, kabul_edilen_kare: cozum.bayatIsaretleme === false ? (r.degisenPromptlar || []).length : 0,
+        sahne_plani: planSonucu ? { uyarilar: planSonucu.uyarilar, sonraki: planSonucu.sonraki } : undefined });
     } else if (msg.tip === "artifactYenile") {
       // Kullanıcı "Buradan yeniden üret" dedi: iş ilgili duruma geri atılır,
       // stale flag'ler temizlenir. Kredi harcayan adımlar yine onay kapısından geçer.
@@ -1157,13 +1182,32 @@ function mesajIsle(msg, sendResponse) {
       // hemen patlayacağı için tik'in catch'i bayrağı hazır bulmalı, yoksa hata sayıp tekrar dener.
       const j = await state.bul(msg.id);
       if (!j) { cevapla({ ok: false, hata: "iş bulunamadı" }); return; }
-      if (!MONTAJ_DURUMLARI.includes(j.durum)) { cevapla({ ok: false, hata: "render sürmüyor" }); return; }
-      j.render_iptal = true;
-      await state.kaydet(j);
-      // Tek motor CapCut: öldürülecek ffmpeg süreci yok, iş operatörün Export'una bakıyordu.
-      // Bayrak sonraki tikte tüketilir, iş altyazı seçimine döner (medya korunur).
-      await log.uyari("FFMPEG_MONTAJ", "CapCut export beklemesi durduruldu → altyazı seçimine dönülüyor", { jobId: j.id });
-      cevapla({ ok: true });
+      if (MONTAJ_DURUMLARI.includes(j.durum)) {
+        j.render_iptal = true;
+        await state.kaydet(j);
+        // Tek motor CapCut: öldürülecek ffmpeg süreci yok, iş operatörün Export'una bakıyordu.
+        // Bayrak sonraki tikte tüketilir, iş altyazı seçimine döner (medya korunur).
+        await log.uyari("FFMPEG_MONTAJ", "CapCut export beklemesi durduruldu → altyazı seçimine dönülüyor", { jobId: j.id });
+        cevapla({ ok: true });
+        return;
+      }
+      if (j.durum === "KOD_RENDER" || j.kod_render?.asama && j.kod_render.asama !== "bitti") {
+        if (calisiyor.has(j.id)) { cevapla({ ok: false, hata: "render adımı işleniyor; birazdan tekrar dene" }); return; }
+        calisiyor.add(j.id);
+        try {
+          await uretici.iptal(j);
+          kodRenderTemizle(j);
+          j.durum = "HATA";
+          j.hata_durum = "KOD_RENDER";
+          j.hata = "Render operatörce durduruldu. Yeniden dene ile aynı planı render edebilirsin.";
+          delete j.sonrakiKontrol;
+          await state.kaydet(j);
+          cevapla({ ok: true });
+        } catch (e) { cevapla({ ok: false, hata: String(e.message || e) }); }
+        finally { calisiyor.delete(j.id); }
+        return;
+      }
+      cevapla({ ok: false, hata: "render sürmüyor" });
     } else if (msg.tip === "shortsYaz") {
       // SHORTS — 1. aşama: yalnız METİN. Kredi harcamaz (LLM). Taslaklar uzun videonun işine
       // yazılır; alt işler (dikey görsel, ses, render) sonraki aşamada bu taslaklardan açılır.
@@ -1337,7 +1381,7 @@ function mesajIsle(msg, sendResponse) {
       if (!j) { cevapla({ ok: false, hata: "iş bulunamadı" }); return; }
       const hedef = String(msg.hedef || "");
       if (!hedef) { cevapla({ ok: false, hata: "adimaDon: hedef gerekli" }); return; }
-      if (montajMesgul(j)) {
+      if (calisiyor.has(j.id) || (montajMesgul(j) && j.durum !== "KOD_RENDER")) {
         cevapla({ ok: false, hata: "akış şu an meşgul; bitince tekrar dene" });
         return;
       }
@@ -1353,6 +1397,8 @@ function mesajIsle(msg, sendResponse) {
         return;
       }
       try {
+        calisiyor.add(j.id);
+        if (j.durum === "KOD_RENDER" || j.kod_render?.baslatildi) await uretici.iptal(j);
         const maliyet = adimaDon(j, hedef, artifact);
         await state.kaydet(j);
         await log.bilgi("adimaDon", `${hedef} adımına döndü (maliyet: ${maliyet})`, { jobId: j.id });
@@ -1360,7 +1406,7 @@ function mesajIsle(msg, sendResponse) {
         ilerlet();
       } catch (e) {
         cevapla({ ok: false, hata: String(e && e.message || e) });
-      }
+      } finally { calisiyor.delete(j.id); }
     } else if (msg.tip === "_kelimeSubtitleTestYeniTask") {
       // DEBUG/PROBE — kısa yeni task oluşturur; kredi harcar. UI'dan çağrılmaz.
       await log.bilgi("TEST", "GenAIPro subtitle timing probe yeni task ile başlatıldı");
@@ -1422,6 +1468,7 @@ mcpKoprusu.yokla();
 function montajMesgul(job) {
   if (!job) return false;
   if (calisiyor.has(job.id)) return true;
+  if (job.durum === "KOD_RENDER") return true;
   return MONTAJ_DURUMLARI.includes(job.durum) && job.render_asama !== "export_bekliyor";
 }
 
@@ -1429,6 +1476,44 @@ function montajMesgul(job) {
 // iş klasörüne bıraktığı duzenle.json) AYNI fonksiyondan geçer. İşi yerinde değiştirir,
 // KAYDETMEZ. Dönen: { ok:true, yazilan, degisenPromptlar } | { ok:false, hata, mesgul? }.
 // mesgul: kural ihlali değil, akış o an meşgul — diskten gelen düzenleme sonra yeniden denenir.
+// Kod üretici kanalı: elle verilen sahne taslağını (Claude Code `duzenle` → sahne_plani /
+// sahne_degistir) yardımcıdaki derleyiciden geçirip işe yazar. Derlenmeyen taslak YAZILMAZ;
+// hata listesi çağırana döner. Yazılan taslak "elle" işaretlenir: plan adımı onu modele
+// göndermeden derler. Video yeniden üretilmez — bunun için iş SAHNE_PLANI_YAZILIYOR'a döndürülür.
+async function sahnePlaniUygula(j, taslak) {
+  if (calisiyor.has(j.id)) return { ok: false, mesgul: true, hata: "akış bu iş üzerinde çalışıyor; birazdan tekrar dene" };
+  if (j.durum === "KOD_RENDER" && j.kod_render && j.kod_render.baslatildi) {
+    return { ok: false, mesgul: true, hata: "render sürüyor; bitince (ya da adima_don ile durdurunca) tekrar dene" };
+  }
+  if (!String(j.altyazi_srt || "").trim()) return { ok: false, hata: "sahne planı altyazı zamanlarına dayanır; bu işte henüz seslendirme/altyazı yok" };
+  const kanalAd = state.jobKanalId(j);
+  if (!kanalAd) return { ok: false, hata: "iş bir kanala bağlı değil" };
+  let derleme;
+  try {
+    derleme = await uretici.derle(j, kanalAd, taslak, kodPlan.zamanlamaKur(j.altyazi_srt, j.kelime_zamanlari, 0));
+  } catch (e) {
+    return { ok: false, hata: "sahne planı derlenemedi: " + String((e && e.message) || e) };
+  }
+  if (!derleme.ok) {
+    const hatalar = derleme.hatalar || [];
+    return { ok: false, hatalar, hata: `sahne planı reddedildi (${hatalar.length} hata): ` + hatalar.slice(0, 8).join(" · ") };
+  }
+  const o = derleme.ozet || {};
+  j.kod_plan = {
+    ...(j.kod_plan && typeof j.kod_plan === "object" ? j.kod_plan : {}),
+    taslak, elle: true, hatalar: [], uyarilar: derleme.uyarilar || [],
+    ozet: { sure: o.sure, kare: o.kare, fps: o.fps, sahne: o.sahne, tipSayisi: o.tipSayisi, sesGecikme: o.sesGecikme },
+    tarih: new Date().toISOString(),
+  };
+  artifact.uretildi(j, "sahnePlani", { altyaziRev: j.artifacts?.altyazi?.rev || 0, elle: true });
+  kodRenderTemizle(j);
+  j.elleOnay = false;
+  j.onayIstendi = false;
+  const sonraki = "adima_don SAHNE_PLANI_YAZILIYOR (plan modele gitmeden derlenir, video yeniden üretilir)";
+  return { ok: true, uyarilar: derleme.uyarilar || [], sonraki,
+    not: `sahne planı derlendi (${o.sahne || "?"} sahne, ${(derleme.uyarilar || []).length} uyarı) — video için ${sonraki}` };
+}
+
 function jobDuzenlemesiUygula(j, degisiklikler, secenekler = {}) {
   // gorsel_promptlar özel: görsel blob'ları IndexedDB'de jobId+INDEKS ile saklanıyor ve
   // flow_index kaçıncı promptun üretildiğini sayıyor. Üretim başladıktan sonra listeden
@@ -1537,6 +1622,71 @@ function jobDuzenlemesiUygula(j, degisiklikler, secenekler = {}) {
 // okunup çözülür (lib/disk-duzenleme.js) ve dashboard düzenlemesiyle AYNI kurallardan
 // geçirilir. Sonuç dosyanın yanına yazılır, akış kaydına düşer. Biçim: kanallar/OKUBENI.md.
 // Yardımcıya her tikte gitmemek için yoklama aralıklı; helper kapalıysa sessizce geçer.
+// --- Görsel içe aktarma (2026-11-06) ----------------------------------------------------
+// Operatörün elle ürettiği kareler iş klasörünün ice-aktar/ alt klasöründen alınır ve o
+// karelerin görseli olur (duzenle.json "gorsel_ice_aktar"). Kare "üretildi" sayılır, Flow
+// atlar (media-step.iceAktarilmis). Kredi harcanmaz. Önce HEPSİ okunur ve doğrulanır, sonra
+// yazılır: yarım içe aktarma, hiç yapılmamış olandan daha tehlikeli.
+const ICE_AKTAR_DURUMLARI = ["ONAY_BEKLIYOR_PROMPT", "FLOW_URETIM", "ONAY_BEKLIYOR_GORSEL"];
+
+function iceAktarKontrol(j, liste, durumOlacak = j.durum, hazirPrompt = false) {
+  if (!ICE_AKTAR_DURUMLARI.includes(durumOlacak)) {
+    return { ok: false, hata: `görsel içe aktarma yalnız prompt onayı, Flow üretimi ya da görsel onayında yapılır (iş: ${j.durum})` };
+  }
+  if (calisiyor.has(j.id)) return { ok: false, mesgul: true, hata: "akış şu anda bu işte çalışıyor" };
+  // Hazır promptlarda çarpanı hazirPromptlariKapat kanal ayarından sabitler (x1 değilse reddeder).
+  if (!hazirPrompt && visualStep.promptCarpani(j) > 1 && !j.flow_x2) {
+    return { ok: false, hata: "Flow x2 açıkken numaralar çiftlenir; içe aktarmadan önce x2'yi kapat" };
+  }
+  const b = j.flow_bekleyen;
+  if (b && Array.isArray(b.urller) && liste.some((x) => x.idx >= b.idx && x.idx < b.idx + b.urller.length)) {
+    return { ok: false, mesgul: true, hata: "içe aktarılacak bir kare Flow'da indirilmeyi bekleyen grupta" };
+  }
+  return { ok: true };
+}
+
+async function iceAktarUygula(j, kanal, isKlasor, liste) {
+  const fmt = (await jobContext.olustur(j)).format || {};
+  const okunan = [];
+  for (const x of liste) {
+    let r;
+    try { r = await kanalIstemci.iceAktarOku(kanal, isKlasor, x.ad ? { ad: x.ad } : { no: x.idx + 1 }); }
+    catch (e) { return { ok: false, hata: `kare ${x.idx + 1}: ${String((e && e.message) || e).replace(/^kanal: /, "")}` }; }
+    if (typeof createImageBitmap === "function") {
+      let bmp;
+      try { bmp = await createImageBitmap(r.blob); }
+      catch (e) { return { ok: false, hata: `kare ${x.idx + 1}: ${r.ad} görsel olarak açılamadı` }; }
+      const { width, height } = bmp;
+      if (bmp.close) bmp.close();
+      const dikey = fmt.enBoy === "dikey";
+      if (dikey ? !(height > width) : !(width > height)) {
+        return { ok: false, hata: `kare ${x.idx + 1}: ${r.ad} ${width}x${height}; bu kanal ${dikey ? "dikey (9:16)" : "yatay (16:9)"} kare bekliyor` };
+      }
+    }
+    okunan.push({ idx: x.idx, ad: r.ad, blob: r.blob });
+  }
+  j.video_urller = j.video_urller || [];
+  const revizyonlar = Object.assign({}, j.gorsel_revizyonlar);
+  for (const o of okunan) {
+    await gorseldb.ekle(j.id, j.image_generation ?? null, o.idx, o.blob);
+    artifact.gorselUretildi(j, o.idx, artifact.hash(j.gorsel_promptlar[o.idx]));
+    j.video_urller[o.idx] = "ice-aktar:" + o.ad;
+    revizyonlar[o.idx] = Number(revizyonlar[o.idx] || 0) + 1;
+  }
+  j.gorsel_revizyonlar = revizyonlar;
+  if (j.durum === "ONAY_BEKLIYOR_GORSEL") {
+    j.medya_degisti = true;
+    montajTuruYenile(j);
+  } else {
+    // Üretim sırası içe aktarılmış karelerin üstünden geçer (Flow kaldığı yerden devam eder).
+    const set = new Set(okunan.map((o) => o.idx));
+    let fi = Number(j.flow_index || 0);
+    while (fi < j.gorsel_promptlar.length && set.has(fi)) fi++;
+    j.flow_index = fi;
+  }
+  return { ok: true, adet: okunan.length, kareler: kareListesi(okunan.map((o) => o.idx)) };
+}
+
 const DISK_DUZENLEME_ARALIK_MS = 10000;
 let sonDiskDuzenlemeKontrol = 0;
 
@@ -1574,15 +1724,71 @@ async function diskDuzenlemeleriniUygula(tumu) {
         await log.uyari(j.durum, "Claude düzenlemesi reddedildi: " + cozum.hata, { jobId: j.id });
         continue;
       }
-      const r = jobDuzenlemesiUygula(j, cozum.degisiklikler, { bayatIsaretleme: cozum.bayatIsaretleme });
-      if (!r.ok && r.mesgul) continue; // dosya diskte kalır, akış boşalınca uygulanır
-      if (!r.ok) {
-        await bildir("reddedildi", r.hata);
-        await log.uyari(j.durum, "Claude düzenlemesi reddedildi: " + r.hata, { jobId: j.id });
-        continue;
+      if (cozum.promptlariHazir) {
+        const uygun = j.durum === "GORSEL_PROMPT" || (j.durum === "HATA" && j.hata_durum === "GORSEL_PROMPT");
+        if (!uygun) {
+          const msj = `promptlari_hazir yalnız görsel prompt adımında (GORSEL_PROMPT ya da onun HATA'sı) verilir (iş: ${j.durum}); sonrasında promptları "gorsel_promptlar" ile düzenle`;
+          await bildir("reddedildi", msj);
+          await log.uyari(j.durum, "Claude düzenlemesi reddedildi: " + msj, { jobId: j.id });
+          continue;
+        }
+        if (calisiyor.has(j.id)) continue; // sağlayıcı şu an yazıyor; adım bitince/hata verince uygulanır
+      }
+      if (cozum.iceAktar) {
+        const k = iceAktarKontrol(j, cozum.iceAktar, cozum.promptlariHazir ? "ONAY_BEKLIYOR_PROMPT" : j.durum, !!cozum.promptlariHazir);
+        if (!k.ok && k.mesgul) continue;
+        if (!k.ok) {
+          await bildir("reddedildi", k.hata);
+          await log.uyari(j.durum, "Claude düzenlemesi reddedildi: " + k.hata, { jobId: j.id });
+          continue;
+        }
+      }
+      let planNotu = "";
+      if (cozum.sahnePlani) {
+        const ps = await sahnePlaniUygula(j, cozum.sahnePlani);
+        if (!ps.ok && ps.mesgul) continue; // dosya diskte kalır, akış boşalınca uygulanır
+        if (!ps.ok) {
+          await bildir("reddedildi", ps.hata);
+          await log.uyari(j.durum, "Claude düzenlemesi reddedildi: " + ps.hata, { jobId: j.id });
+          continue;
+        }
+        planNotu = " · " + ps.not;
+      }
+      let r = { ok: true };
+      if (Object.keys(cozum.degisiklikler).length) {
+        r = jobDuzenlemesiUygula(j, cozum.degisiklikler, { bayatIsaretleme: cozum.bayatIsaretleme });
+        if (!r.ok && r.mesgul) continue; // dosya diskte kalır, akış boşalınca uygulanır
+        if (!r.ok) {
+          await bildir("reddedildi", r.hata);
+          await log.uyari(j.durum, "Claude düzenlemesi reddedildi: " + r.hata, { jobId: j.id });
+          continue;
+        }
+      }
+      if (cozum.promptlariHazir) {
+        try { visualStep.hazirPromptlariKapat(j, (await jobContext.olustur(j)).format || {}); }
+        catch (e) {
+          await state.kaydet(j);
+          const msj = "promptlar yazıldı ama adım kapatılamadı: " + String((e && e.message) || e);
+          await bildir("reddedildi", msj);
+          await log.uyari(j.durum, "Claude düzenlemesi: " + msj, { jobId: j.id });
+          continue;
+        }
+      }
+      let iceNot = "";
+      if (cozum.iceAktar) {
+        const ia = await iceAktarUygula(j, kanal, d.is, cozum.iceAktar);
+        if (!ia.ok) {
+          // Metin düzenlemesi bu turda uygulandıysa iş kaydedilir; içe aktarma hiç yazılmadı.
+          if (Object.keys(cozum.degisiklikler).length) await state.kaydet(j);
+          const msj = "görsel içe aktarma yapılmadı: " + ia.hata + (Object.keys(cozum.degisiklikler).length ? " (metin düzenlemesi uygulandı)" : "");
+          await bildir("reddedildi", msj);
+          await log.uyari(j.durum, "Claude düzenlemesi: " + msj, { jobId: j.id });
+          continue;
+        }
+        iceNot = ` · ${ia.adet} kare içe aktarıldı (${ia.kareler})` + (j.durum !== "ONAY_BEKLIYOR_GORSEL" ? `, Flow ${Number(j.flow_index || 0) + 1}. kareden devam eder` : "");
       }
       await state.kaydet(j);
-      const ozet = cozum.ozet.join(" · ") + (cozum.not ? ` — not: ${cozum.not}` : "");
+      const ozet = cozum.ozet.join(" · ") + iceNot + planNotu + (cozum.not ? ` — not: ${cozum.not}` : "");
       const bayat = r.degisenPromptlar && r.degisenPromptlar.length
         ? ` · ${r.degisenPromptlar.length} görsel bayat işaretlendi (yenileme senin onayınla, storyboard'dan)` : "";
       await bildir("uygulandi", ozet + bayat);
@@ -1698,6 +1904,10 @@ async function exportKuyruguYokla(tumu) {
 // zaten düşmez (ikisi de final_video şartı arıyor); dashboard "elle bitirildi" diye gösterir.
 async function isiBitir(job, kim) {
   const onceki = job.durum;
+  if (job.durum === "KOD_RENDER" || (job.kod_render?.baslatildi && job.kod_render.asama !== "bitti")) {
+    await uretici.iptal(job);
+    kodRenderTemizle(job);
+  }
   delete job.bitir_istendi; delete job.op; delete job.render_izni; delete job.render_iptal;
   delete job.flow_bekleyen; delete job.gorsel_degistir_bekleyen; delete job.gorsel_degistir_idx;
   delete job.gorsel_degistir_sonra; delete job.gorsel_degistir_kuyruk; delete job.gorsel_degistir_istek;
@@ -2014,7 +2224,7 @@ async function tik() {
         job.hata = orkestra.hataMetni(mesaj);
         job.hata_durum = oncekiDurum;
         job.durum = "HATA";
-        await log.hata(oncekiDurum, (/CAPCUT_ENGEL/i.test(mesaj) ? "CapCut engeli — otomatik tekrar durduruldu, operatör gerekli: " : "Flow hazırlık/güvenlik engeli — otomatik tekrar durduruldu: ") + job.hata, { jobId: job.id, sure: Date.now() - t0 });
+        await log.hata(oncekiDurum, (/CAPCUT_ENGEL/i.test(mesaj) ? "CapCut engeli — otomatik tekrar durduruldu, operatör gerekli: " : /URETICI_ENGEL/i.test(mesaj) ? "Kod üretici engeli — otomatik tekrar durduruldu: " : /YEREL_TTS_ENGEL/i.test(mesaj) ? "Yerel TTS engeli — otomatik tekrar durduruldu: " : "Flow hazırlık/güvenlik engeli — otomatik tekrar durduruldu: ") + job.hata, { jobId: job.id, sure: Date.now() - t0 });
       } else if (sinif === orkestra.SINIF.SES_DURDUR) {
         // Task ya sunucuda yok/başarısız, ya da makul sürede bitmedi. Aynı task'ı sorgulamak
         // sonsuza dek aynı sonucu verir; yeni ses üretimi ise KREDİ harcar → karar operatörün.

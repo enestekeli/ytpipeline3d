@@ -14,6 +14,7 @@ import * as state from "./state.js";
 import * as log from "./log.js";
 import { growthRecordJobdanAnalyticsGuncelle } from "./growth-analytics.js";
 import { growthRecordOlustur } from "./growth-record.js";
+import { kodKanali, yayinDosyalari, yayinManifesti } from "./yayin.js";
 import { cfg, api } from "../adapters/helper-istemci.js";
 
 const istek = (c, yol, secenekler, timeoutMs = 15000) => api(c, yol, secenekler, timeoutMs, "kanal");
@@ -169,6 +170,39 @@ export async function duzenlemeleriAl(kanal) {
   return Array.isArray(j.duzenlemeler) ? j.duzenlemeler : [];
 }
 
+// İş klasörünün ice-aktar/ alt klasöründen tek görsel → Blob. hedef: { no } (dosya adının
+// başındaki kare numarası) ya da { ad }.
+export async function iceAktarOku(kanal, is, hedef) {
+  const c = await cfg();
+  const j = await istek(c, "/kanal/" + encodeURIComponent(kanal) + "/ice-aktar", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ is, ...hedef }),
+  }, 60000);
+  const ikili = atob(String(j.base64 || ""));
+  const bayt = new Uint8Array(ikili.length);
+  for (let i = 0; i < ikili.length; i++) bayt[i] = ikili.charCodeAt(i);
+  return { ad: j.ad, blob: new Blob([bayt], { type: j.mime || "image/jpeg" }) };
+}
+
+// Dışarıdan alınan seslendirme: iş klasöründe harici-ses.* varsa helper onu senaryoya hizalar
+// (kelime düzeyi SRT) ve sesi döndürür. Dosya yoksa null. Hizalama uzun sürebilir (≤40 dk).
+export async function hariciSesAl(kanal, is, metin, dil) {
+  const c = await cfg();
+  const j = await istek(c, "/kanal/" + encodeURIComponent(kanal) + "/harici-ses", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ is, metin, dil }),
+  }, 45 * 60 * 1000);
+  if (j.yok) return null;
+  const ikili = atob(String(j.sesB64 || ""));
+  const bayt = new Uint8Array(ikili.length);
+  for (let i = 0; i < ikili.length; i++) bayt[i] = ikili.charCodeAt(i);
+  const blob = new Blob([bayt], { type: "audio/mpeg" });
+  if (!blob.size || !j.srt) throw new Error("harici ses: helper boş döndü");
+  return { blob, srt: j.srt, sure: j.sure, kelime: j.kelime, eslesme: j.eslesme, dosya: j.dosya };
+}
+
 export async function duzenlemeSonucu(kanal, is, durum, mesaj, mtimeMs) {
   const c = await cfg();
   return istek(c, "/kanal/" + encodeURIComponent(kanal) + "/duzenleme-sonuc", {
@@ -274,7 +308,24 @@ export async function isKlasoruTasi(eski, yeni, kanal = null) {
 
 // state.degisimGozle(arsivle) ile bağlanır. Bağlantı background.js'te kurulur çünkü
 // state.js bu modülü import EDEMEZ (helper-istemci üzerinden döngü oluşurdu).
-export async function arsivle(kayit, degisenler) {
+const arsivKuyruklari = new Map();
+function arsivSirala(kayit, fn) {
+  const anahtar = `${kayit.channelId || ""}/${kayit.id}`;
+  const onceki = arsivKuyruklari.get(anahtar) || Promise.resolve();
+  const simdiki = onceki.catch(() => {}).then(fn);
+  arsivKuyruklari.set(anahtar, simdiki);
+  const temizle = () => { if (arsivKuyruklari.get(anahtar) === simdiki) arsivKuyruklari.delete(anahtar); };
+  simdiki.then(temizle, temizle);
+  return simdiki;
+}
+
+export function arsivle(kayit, degisenler) {
+  if (!kayit || !Array.isArray(degisenler)) return Promise.resolve();
+  const snapshot = JSON.parse(JSON.stringify(kayit));
+  return arsivSirala(snapshot, () => arsivleSirali(snapshot, [...degisenler]));
+}
+
+async function arsivleSirali(kayit, degisenler) {
   if (!kayit || !Array.isArray(degisenler)) return;
   const bosMu = (v) => v == null || v === "" || (Array.isArray(v) && !v.length);
   // Klasör yeni sabitlendiyse (konu belirlendi) o ana kadar birikmiş her şey yeni klasöre
@@ -282,22 +333,37 @@ export async function arsivle(kayit, degisenler) {
   // bir klasörde kalırdı.
   const tamDokum = degisenler.includes("arsiv_klasor");
   const yazilacak = (tamDokum ? Object.keys(ARSIV) : degisenler).filter((a) => ARSIV[a] && !bosMu(kayit[a]));
-  const growthAlanlari = ["final_video", "durum", "youtube_video_id", "published_at"];
+  const growthAlanlari = [...Object.keys(ARSIV), "baslik", "gorsel_haric", "scene_plan", "render_motoru", "timing_kaynak", "timing_rev", "arsiv_klasor", "durum", "youtube_video_id", "published_at", "artifacts", "kod_plan", "kod_render", "video_tarama"];
   const growthYaz = kayit.durum === "TAMAM"
     && kayit.final_video
     && growthAlanlari.some((alan) => degisenler.includes(alan));
-  if (!yazilacak.length && !growthYaz) return;
+  const yayinYaz = kodKanali(kayit) && growthAlanlari.some((a) => degisenler.includes(a));
+  if (!yazilacak.length && !growthYaz && !yayinYaz) return;
   const klasor = isKlasorAdi(kayit);
+  const yayin = yayinYaz ? yayinDosyalari(kayit) : null;
+  const manifest = yayin ? yayinManifesti(kayit, yayin) : null;
+  let yazimTam = true;
+  if (manifest) {
+    // Önce yayın paketini kapat, en son bütün dosyalar yazılınca aç. Yarım yazım hazır görünmez.
+    const kapandi = await isKaydet(klasor, "09-yayin-manifest.json", JSON.stringify({ ...manifest, hazir: false, yaziliyor: true }, null, 2), kayit.channelId);
+    if (!kapandi) return;
+  }
   if (tamDokum && kayit.olusturuldu) {
     const gecici = isKlasorAdi({ olusturuldu: kayit.olusturuldu }); // "<tarih>_is"
     if (gecici !== klasor) await isKlasoruTasi(gecici, klasor, kayit.channelId || null);
   }
-  for (const alan of yazilacak) {
+  for (const alan of (yayinYaz ? Object.keys(ARSIV) : yazilacak)) {
     const { dosya, bicim } = ARSIV[alan];
-    await isKaydet(klasor, dosya, bicim(kayit[alan]), kayit.channelId || null);
+    if (!await isKaydet(klasor, dosya, bosMu(kayit[alan]) ? "" : bicim(kayit[alan]), kayit.channelId || null)) yazimTam = false;
   }
   if (growthYaz) {
-    await isKaydet(klasor, "07-growth-record.json", JSON.stringify(growthRecordOlustur(kayit), null, 2), kayit.channelId || null);
+    if (!await isKaydet(klasor, "07-growth-record.json", JSON.stringify(growthRecordOlustur(kayit), null, 2), kayit.channelId || null)) yazimTam = false;
+  }
+  if (manifest) {
+    for (const [dosya, metin] of Object.entries({ "09-yayin-altyazi.srt": yayin.altyazi, "09-yayin-bolumler.txt": yayin.bolumler, "09-yayin-aciklama.txt": yayin.aciklama })) {
+      if (!await isKaydet(klasor, dosya, metin, kayit.channelId)) yazimTam = false;
+    }
+    if (yazimTam) await isKaydet(klasor, "09-yayin-manifest.json", JSON.stringify(manifest, null, 2), kayit.channelId);
   }
   // meta.json her yazımda tazelenir: klasöre bakan kişi işin hangi aşamada olduğunu
   // dosya listesinden değil buradan okusun.
@@ -311,8 +377,15 @@ export async function arsivle(kayit, degisenler) {
   }, null, 2), kayit.channelId || null);
 }
 
-export async function growthAnalyticsArsivle(kayit, youtubeAnalyticsClient, secenekler = {}) {
+export function growthAnalyticsArsivle(kayit, youtubeAnalyticsClient, secenekler = {}) {
+  if (!kayit) return Promise.resolve(null);
+  const snapshot = JSON.parse(JSON.stringify(kayit));
+  return arsivSirala(snapshot, () => growthAnalyticsArsivleSirali(snapshot, youtubeAnalyticsClient, secenekler));
+}
+
+async function growthAnalyticsArsivleSirali(kayit, youtubeAnalyticsClient, secenekler = {}) {
   try {
+    kayit = (await state.bul(kayit.id)) || kayit;
     if (!kayit || kayit.durum !== "TAMAM" || !kayit.final_video) return null;
     const sonuc = await growthRecordJobdanAnalyticsGuncelle(kayit, youtubeAnalyticsClient, secenekler);
     if (!sonuc.changed && !secenekler.forceWrite) return sonuc;

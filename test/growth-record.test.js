@@ -123,4 +123,11 @@ export default async function growthRecordTestleri() {
     esit(r.retention.curve.points.length, 1);
     esit(r.retention.mappedMoments[0].type, "dip");
   });
+
+  await test("kod planinin sahne zaman cizelgesi retention eslemesi icin kayda girer", () => {
+    const r = growthRecordOlustur({ id: "kod_1", kod_plan: { taslak: { sahneler: [{ tip: "sokak", rol: "kahraman", varlik: "ana_ev" }, { tip: "kesit" }] },
+      ozet: { sinirlar: [{ i: 0, tip: "sokak", bas: 0, bit: 12 }, { i: 1, tip: "kesit", bas: 12, bit: 25 }] } } }, "2026-09-12T12:00:00.000Z");
+    esit(r.creative.sceneTimeline.length, 2);
+    esit([r.creative.sceneTimeline[0].type, r.creative.sceneTimeline[0].role, r.creative.sceneTimeline[0].asset], ["sokak", "kahraman", "ana_ev"]);
+  });
 }

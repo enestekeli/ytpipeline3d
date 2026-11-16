@@ -572,5 +572,25 @@ export default async function calistir() {
     dogru(t && /duraklatılmış/.test(t.sebep), JSON.stringify(sonuc.cevap && sonuc.cevap.is && { durum: sonuc.cevap.is.durum, takildi: t }));
   });
 
+  await test("kod render geri sarma ve iptal: yardımcı durmadan iş yeni tura geçmez", async () => {
+    const job = { ...montajJobu("job_kod_geri"), channelId: "kod", durum: "KOD_RENDER",
+      channelSnapshot: { workflow: { id: "kod", adimlar: ["audio", "sceneplan", "coderender", "videoqc"] } },
+      kod_plan: { taslak: { sahneler: [{}] } }, kod_render: { baslatildi: 1, asama: "render", revizyon: "eski" } };
+    await e.sifirla({ duraksatildi: true, jobs: [job] });
+    e.ag.yolla(/\/session$/, { ok: true, token: "t" });
+    let durdu = false;
+    e.ag.yolla(/\/uretici\/is\/job_kod_geri\/iptal$/, () => ({ ok: true, durdu }));
+    const red = await e.mesaj({ tip: "adimaDon", id: job.id, hedef: "KOD_RENDER" });
+    dogru(!red.ok && /durduğu doğrulanamadı/.test(red.hata), JSON.stringify(red));
+    esit((await e.job(job.id)).kod_render.revizyon, "eski");
+    durdu = true;
+    const kabul = await e.mesaj({ tip: "adimaDon", id: job.id, hedef: "KOD_RENDER" });
+    dogru(kabul.ok, JSON.stringify(kabul));
+    esit((await e.job(job.id)).kod_render, undefined);
+    const iptal = await e.mesaj({ tip: "renderIptal", id: job.id });
+    dogru(iptal.ok, JSON.stringify(iptal));
+    esit((await e.job(job.id)).durum, "HATA", "iptal edilen kod işi otomatik yeniden başlamaz");
+  });
+
   await e.sifirla();
 }

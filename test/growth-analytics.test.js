@@ -6,6 +6,8 @@ import {
   growthRecordJobdanAnalyticsGuncelle,
   olgunAnalyticsPencereleri,
   analyticsTaramaZamaniGeldiMi,
+  retentionAnlariniSahnelereEsle,
+  retentionOgrenimi,
 } from "../yt-extension/lib/growth-analytics.js";
 import fs from "node:fs";
 
@@ -114,6 +116,19 @@ export default async function growthAnalyticsTestleri() {
     esit(sonuc.record.retention.curve.pointCount, 3);
     esit(sonuc.record.retention.mappedMoments.map((m) => m.type), ["dip", "spike"]);
     esit(client.sorgular.length, 4);
+  });
+
+  await test("retention ani sahne tipine eslenir; ogrenme bes videodan once karar vermez", () => {
+    const timeline = [{ index: 0, type: "sokak", start: 0, end: 10 }, { index: 1, type: "kesit", start: 10, end: 20 }];
+    const moments = [{ type: "dip", elapsedVideoTimeRatio: 0.75, delta: -0.1 }];
+    const mapped = retentionAnlariniSahnelereEsle(moments, timeline);
+    esit([mapped[0].sceneType, mapped[0].sceneIndex, mapped[0].atSeconds, mapped[0].sceneTime], ["kesit", 1, 15, 5]);
+    const kayit = () => ({ creative: { sceneTimeline: timeline }, retention: { curve: { moments } } });
+    esit(retentionOgrenimi([kayit(), kayit(), kayit(), kayit()]).ready, false);
+    const o = retentionOgrenimi([kayit(), kayit(), kayit(), kayit(), kayit()]);
+    esit(o.ready, true);
+    esit(o.sceneTypes.find((x) => x.type === "kesit").dips, 5);
+    esit(o.recommendations.find((x) => x.sceneType === "kesit").action, "review_or_shorten");
   });
 
   await test("temel sorgu hata verse de retention cekilir; hatalar kaydedilir, firlatilmaz", async () => {

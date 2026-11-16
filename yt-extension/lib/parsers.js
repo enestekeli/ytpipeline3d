@@ -545,7 +545,7 @@ export function baslikOnerileriAyristir(metin) {
     // ayrıştıramamak, başlık önerilerinin boş gelmesi demek.
     const al = (et) => {
       for (const aday of [et, et.replace(/_KANAL$/, "_DE")]) {
-        const x = blok.match(new RegExp("^\\s*" + aday + "\\s*:\\s*(.+)$", "im"));
+        const x = blok.match(new RegExp("^[\\t ]*" + aday + "[\\t ]*:[\\t ]*([^\\r\\n]*)$", "im"));
         if (x) return baslikTemizle(x[1]);
       }
       return "";

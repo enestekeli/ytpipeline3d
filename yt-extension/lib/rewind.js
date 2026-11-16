@@ -137,6 +137,8 @@ export const REWIND_POLITIKASI = {
     maliyet: "tts",
     hazirla(job, artifact) {
       sesRuntimeTemizle(job);
+      // Yerel TTS aynı metin ve ses için hazır kaydı yeniden kullanır; "sesi yenile" yeni bir üretim ister.
+      job.yerel_tts_zorla = true;
       artifact.staleEt(job, "ses");
       artifact.invalidate(job, ["ses"]);
     }
@@ -162,8 +164,49 @@ export const REWIND_POLITIKASI = {
       delete job.gorsel_degistir_kuyruk;
       delete job.gorsel_degistir_istek;
     }
+  },
+
+  // --- Kod üretici kanalları ---------------------------------------------------------
+  // Planı yeniden yazdır. Elle verilmiş taslak (duzenle → sahne_plani) KORUNUR: adım onu modele
+  // göndermeden derler. Modelin kendi taslağı silinir, yenisi yazdırılır.
+  SAHNE_PLANI_YAZILIYOR: {
+    maliyet: "yok",
+    hazirla(job, artifact) {
+      if (!(job.kod_plan && job.kod_plan.elle)) delete job.kod_plan;
+      kodRenderTemizle(job);
+      delete job.kod_taslak_onayi;
+      if (job.artifacts?.sahnePlani) artifact.staleEt(job, "sahnePlani");
+    }
+  },
+
+  // Aynı planla yeniden render (plan düzeltildikten ya da kit güncellendikten sonra).
+  KOD_RENDER: {
+    maliyet: "yok",
+    hazirla(job) {
+      kodRenderTemizle(job);
+      // Elle aynı adıma dönüş yeni bir görsel QC turudur. Otomatik taslak→final geçişi
+      // rewind kullanmadığı için onayını korur; operatör dönüşünde eski taslak onayı taşınmaz.
+      delete job.kod_taslak_onayi;
+    }
+  },
+
+  ONAY_BEKLIYOR_TARAMA: {
+    maliyet: "yok",
+    hazirla(job) {
+      job.elleOnay = false;
+    }
   }
 };
+
+// Kod render çalışma zamanı: süren/biten render izi, tarama raporu ve eski video kaydı düşer.
+// Plan (kod_plan) burada SİLİNMEZ; onu yalnız plan adımına dönüş ya da ses değişimi düşürür.
+export function kodRenderTemizle(job) {
+  delete job.kod_render;
+  delete job.video_tarama;
+  delete job.storyboard_preflight;
+  job.final_video = null;
+  if (job.artifacts?.mp4) job.artifacts.mp4.stale = true;
+}
 
 // YENİ MONTAJ TURU. Revizyonu artırmakla render çalışma zamanını temizlemek AYRILAMAZ:
 // ikisi ayrı yazıldığında biri unutuluyor ve sonuç sessiz bir yanlış oluyor.
@@ -180,6 +223,9 @@ export function renderRuntimeTemizle(job) {
   delete job.render_asama;
   delete job.capcut_is_id;
   delete job.capcut_proje;
+  delete job.kod_render;
+  delete job.video_tarama;
+  delete job.storyboard_preflight;
   job.final_video = null;
   // invalid != deleted: eski mp4 duruyor ama artık ÖNCEKİ turun çıktısı. İşaretlenmezse
   // dashboard yeni tur bitene kadar eski damgayı (ör. motor: capcut) güncel sanır —
@@ -233,6 +279,11 @@ export function sesRuntimeTemizle(job) {
   delete job.altyazi_istendi;
   delete job.altyazi_son_istek;
   delete job.anlatim;
+  delete job.kelime_zamanlari;
+  delete job.yerel_tts;
+  delete job.yerel_ses;
+  // Sahne planı birim numaralarına (altyazı zamanlarına) bağlı: ses değişince geçersiz.
+  delete job.kod_plan;
   montajTuruYenile(job);
 }
 

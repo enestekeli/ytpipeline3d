@@ -45,6 +45,10 @@ export const KANONIK_ADIM_SIRASI = Object.freeze([
   "audio",
   "description",
   "render",
+  // Kod üretici kanalları: Flow/CapCut adımlarının (visual, media, render) yerine geçer.
+  "sceneplan",
+  "coderender",
+  "videoqc",
 ]);
 
 // Tanımı doğrula. Bulunan TÜM sorunları döndürür (ilkinde durmaz): bir kanal

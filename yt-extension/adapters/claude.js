@@ -9,6 +9,7 @@ import { scenePlanUret } from "../lib/sahneplan.js";
 import { formatOku } from "../lib/format.js";
 import * as content from "../lib/content-intelligence.js";
 import * as evidenceAcquisition from "../lib/evidence-acquisition.js";
+import * as kodPlan from "../lib/kod-plan.js";
 import { uzunSayfaIstegi, istekAnahtari } from "../lib/sayfa-istek.js";
 import { konuKapsami as konuKapsamiOrtak, fikirAyikla as fikirAyiklaOrtak, tamSayiDogrula as tamSayiDogrulaOrtak } from "../lib/konu-kapsami.js";
 
@@ -103,6 +104,28 @@ export async function narrativeHazirla(secim, research, ctx = null) {
   const istek = promptlar.doldur(await promptlar.al("narrative", ctx), { konuBasi, researchJson, outputContract });
   const r = await gonder(istek, null);
   return content.narrativeDogrula(content.jsonAyikla(r.metin, "narrative"), research);
+}
+
+// Kod üretici kanalları: anlatım birimleri → üreticinin kataloğundaki sahneler (taslak JSON).
+// Katalog üretici paketinden gelir; burası paketi bilmez. Derleyici taslağı reddettiyse
+// hata listesi ve önceki taslak aynı isteğe eklenir (yeni sohbet: önceki tur uzun, bağlam taşmasın).
+export async function kodPlanYaz({ katalog, birimler, baslik, oncekiTaslak = null, hatalar = [] } = {}, ctx = null) {
+  if (!String(katalog || "").trim()) throw new Error("kodPlan: üretici paketinin sahne kataloğu boş");
+  if (!Array.isArray(birimler) || !birimler.length) throw new Error("kodPlan: anlatım birimi yok");
+  const sure = birimler[birimler.length - 1].bit - birimler[0].bas;
+  const duzeltme = hatalar && hatalar.length && oncekiTaslak
+    ? `\nYOUR PREVIOUS DRAFT WAS REJECTED by the compiler. Fix every error below, keep everything that was not criticised, and return the COMPLETE corrected JSON object again.\nErrors:\n- ${hatalar.slice(0, 40).join("\n- ")}\n\nPrevious draft:\n${JSON.stringify(oncekiTaslak)}\n`
+    : "";
+  const istek = promptlar.doldur(await promptlar.al("kodPlan", ctx), {
+    katalog: String(katalog), birimler: kodPlan.birimMetni(birimler), baslik: String(baslik || ""),
+    birimSayisi: String(birimler.length), sureDk: (sure / 60).toFixed(1), duzeltme,
+  });
+  const r = await gonder(istek, null);
+  const taslak = content.jsonAyikla(r.metin, "kodPlan");
+  if (!taslak || typeof taslak !== "object" || !Array.isArray(taslak.sahneler) || !taslak.sahneler.length) {
+    throw new Error("kodPlan: model sahne listesi döndürmedi");
+  }
+  return taslak;
 }
 
 export async function senaryoYaz(secim, oturum, ctx = null, upstream = null) {

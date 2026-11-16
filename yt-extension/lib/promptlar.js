@@ -586,6 +586,33 @@ Produce a compact ResearchArtifact V2 that a scriptwriter can use. Separate fact
 {outputContract}`
   },
 
+  kodPlan: {
+    ad: "Sahne planı (kod üretici)",
+    sira: "5k",
+    nezaman: "Görüntüsü kodla üretilen kanallarda (workflow'da sceneplan adımı), seslendirme ve açıklamadan sonra çalışır.",
+    aciklama: "Seslendirmenin cümle birimlerini üretici paketinin sahne kataloğundaki sahnelere dağıtır. Çıktı tek JSON nesnesidir; yardımcıdaki derleyici doğrular, reddederse hata listesi {duzeltme} ile geri verilir. Katalog metni üretici paketinden gelir ({katalog}); bu şablon paketten bağımsızdır. {baslik}, {birimSayisi}, {sureDk}, {katalog}, {birimler}, {duzeltme}, {kanalStilBloku}, {visualStylePolicyBloku} kullanılabilir.",
+    yerTutucular: ["{baslik}", "{birimSayisi}", "{sureDk}", "{katalog}", "{birimler}", "{duzeltme}", "{kanalStilBloku}", "{visualStylePolicyBloku}"],
+    metin:
+`{kanalStilBloku}{visualStylePolicyBloku}You are the storyboard editor of a YouTube channel whose pictures are rendered by code, not drawn or generated. Below are (1) the scene catalog of the renderer and (2) the finished narration, split into numbered units with their spoken length. Your job is to decide which scene plays under which units.
+
+Video title: {baslik}
+Narration: {birimSayisi} units, about {sureDk} minutes.
+
+=== SCENE CATALOG (the only scenes that exist) ===
+{katalog}
+
+=== NARRATION UNITS ===
+{birimler}
+
+Rules that always apply, whatever the catalog says:
+- Use only what the catalog defines. Unknown scene types, fields, options and anchor names are rejected by the compiler.
+- Cover the whole narration: the first scene starts at unit 0, every later scene starts at a later unit, and each scene runs until the next one starts.
+- Read the narration first and find its structure (opening, question, sections, answer); then place the catalog's structural scenes on those sentences.
+- Text on screen comes from the narration: no new facts, figures, names or quotations.
+- Follow the catalog's output format exactly. Return ONLY the JSON object: no prose, no code fence, no comments.
+{duzeltme}`
+  },
+
   narrative: {
     ad: "Anlatı artifact'ı",
     sira: "2b",

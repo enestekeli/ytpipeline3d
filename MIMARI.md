@@ -537,10 +537,27 @@ Bu, stil tarifinin nereye yazılacağını belirliyor. Referans stil tarifi para
 
 ---
 
+## 12.4 Kod üretici kanalları
+
+Görüntüsü kodla üretilen kanallar (ilk örnek: `bina-sirlari`, Remotion bina kiti) Flow ve CapCut
+adımlarının yerine üç generic adım kullanır: `sceneplan` → `coderender` → `videoqc`
+(durumlar `SAHNE_PLANI_YAZILIYOR`, `KOD_RENDER`, `ONAY_BEKLIYOR_TARAMA`). Uzantı ve yardımcı
+motoru bilmez; kanalın `ayarlar.json → uretici.proje` alanı bir **üretici paketi**ni gösterir ve
+paketin `uretici.json` dosyası hangi komutun taslağı derlediğini, hangisinin render ettiğini söyler.
+Yardımcı (`ffmpeg-helper/uretici.js`) komutları çalıştırır, sesi birleştirir ve her videoyu tarar
+(ölçüm + kontak tabakaları). Sözleşme, uçlar, tarama ölçütleri ve MCP araçları: `URETICI.md`.
+
+## 12.5 Yerel TTS
+
+Kanal profili `yerelTts.etkin` ise seslendirme adımı GenAIPro yerine bu makinedeki Chatterbox
+kurulumunu kullanır (`ffmpeg-helper/yerel-tts.js` + `yerel_tts_uret.py`; uzantıda
+`steps/yerel-ses.js`). Çıktı GenAIPro'nun mikro-SRT'siyle aynı biçimdedir, bu yüzden altyazı,
+açıklama, sahne çapaları ve kod üretici sahne planı değişmeden çalışır. Ayrıntı: `kanallar/OKUBENI.md`.
+
 ## 13. Test
 
 ```bash
-npm test                 # 475 test, harici bağımlılık yok
+npm test                 # 1027 test, harici bağımlılık yok (üretici uçtan uca testi ffmpeg varsa koşar)
 npm run helper           # yardımcıyı başlat (ffmpeg-helper/server.js)
 npm run capcut-kurulum   # CapCut kurulum doktoru — yeni makinede İLK bu
 npm run capcut-e2e       # CapCut uçtan uca senaryosu (16 kontrol)

@@ -44,14 +44,18 @@ import gecmisTestleri from "./gecmis.test.js";
 import ifadeTaramaTestleri from "./ifade-tarama.test.js";
 import anahtarTestleri from "./anahtarlar.test.js";
 import analizTestleri from "./analiz.test.js";
+import ureticiTestleri from "./uretici.test.js";
+import yerelTtsTestleri from "./yerel-tts.test.js";
+import yayinTestleri from "./yayin.test.js";
 // Yaşam döngüsü testleri gerçek background.js'i çalıştırır; global chrome/fetch stub'larını
 // kendi kurduğu için EN SONA konur (diğer testlerin stub'larıyla sıra çakışmasın).
 import yasamTestleri from "./yasam.test.js";
 import { regresyonlar, gozlemciTestleri } from "./state.test.js";
 
-const hepsi = [sozlesmeTestleri, orkestraTestleri, artifactTestleri, gorseldbTestleri, rewindTestleri, stateTestleri, regresyonlar, gozlemciTestleri, ayarlarTestleri, sesTestleri, claudeTestleri, sunucuTestleri, guvenlikTestleri, ayristiriciTestleri, timingTestleri, paralelTestleri, saglayiciTestleri, capcutTestleri, kanalTestleri, workflowTestleri, contentIntelligenceTestleri, evidenceAcquisitionTestleri, youtubeOauthToolTestleri, youtubeAnalyticsTestleri, growthAnalyticsTestleri, growthRecordTestleri, baslikKontrolTestleri, gorselKontrolTestleri, kapakTestleri, shortsTestleri, nativeHostTestleri, kayitListesiTestleri, sayfaIstekTestleri, diskDuzenlemeTestleri, mcpKopruTestleri, zamanlamaTestleri, promptZenginlestirTestleri, essesliTestleri, telaffuzTestleri, gecmisTestleri, ifadeTaramaTestleri, anahtarTestleri, analizTestleri, yasamTestleri];
+const hepsi = [sozlesmeTestleri, orkestraTestleri, artifactTestleri, gorseldbTestleri, rewindTestleri, stateTestleri, regresyonlar, gozlemciTestleri, ayarlarTestleri, sesTestleri, claudeTestleri, sunucuTestleri, guvenlikTestleri, ayristiriciTestleri, timingTestleri, paralelTestleri, saglayiciTestleri, capcutTestleri, kanalTestleri, workflowTestleri, contentIntelligenceTestleri, evidenceAcquisitionTestleri, youtubeOauthToolTestleri, youtubeAnalyticsTestleri, growthAnalyticsTestleri, growthRecordTestleri, baslikKontrolTestleri, gorselKontrolTestleri, kapakTestleri, shortsTestleri, nativeHostTestleri, kayitListesiTestleri, sayfaIstekTestleri, diskDuzenlemeTestleri, mcpKopruTestleri, zamanlamaTestleri, promptZenginlestirTestleri, essesliTestleri, telaffuzTestleri, gecmisTestleri, ifadeTaramaTestleri, anahtarTestleri, analizTestleri, ureticiTestleri, yerelTtsTestleri, yasamTestleri];
 
 hepsi.splice(hepsi.indexOf(claudeTestleri) + 1, 0, flowTestleri);
+hepsi.splice(hepsi.indexOf(yasamTestleri), 0, yayinTestleri);
 for (const calistir of hepsi) await calistir();
 
 process.exit(ozet() ? 0 : 1);

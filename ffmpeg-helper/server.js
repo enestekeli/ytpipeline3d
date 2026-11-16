@@ -61,6 +61,10 @@ const INDIR = path.join(os.homedir(), "Downloads");
 const CIKTI_DIR = fs.existsSync(INDIR) ? path.join(INDIR, "yt-pipeline") : path.join(__dirname, "cikti");
 const VARSAYILAN_YUKLEME_DIR = process.platform === "win32" ? "C:\\ytp" : path.join(os.tmpdir(), "yt-pipeline");
 const YUKLEME_DIR = process.env.YUKLEME_DIR || VARSAYILAN_YUKLEME_DIR;
+// Kod tabanlı video üreticileri (Remotion / three.js / Blender paketleri): bkz. uretici.js
+const uretici = require("./uretici.js").olustur({ repoKok: REPO_KOK, yuklemeDir: YUKLEME_DIR, ciktiDir: CIKTI_DIR, ffmpeg: FFMPEG, ffprobe: FFPROBE });
+// Yerel TTS (bu makinedeki Chatterbox kurulumu; kanal ayarı yerelTts.etkin): bkz. yerel-tts.js
+const yerelTts = require("./yerel-tts.js").olustur({ repoKok: REPO_KOK, yuklemeDir: YUKLEME_DIR, ffmpeg: FFMPEG, ffprobe: FFPROBE });
 fs.mkdirSync(CIKTI_DIR, { recursive: true });
 fs.mkdirSync(YUKLEME_DIR, { recursive: true });
 
@@ -780,9 +784,11 @@ function eskiYuklemeleriTemizle() {
       const p = path.join(YUKLEME_DIR, ad);
       // tts/ ve ses-parca/ kapsayıcı klasörler: her yeni dosyayla mtime'ları tazelendiği için
       // 48 saat sınırına hiç düşmüyor, içleri birikiyordu. İçindekiler tek tek yaşlandırılır.
-      if (ad === "tts" || ad === "ses-parca") {
+      if (ad === "tts" || ad === "ses-parca" || ad === "uretici" || ad === "yerel-tts") {
         try {
           for (const alt of fs.readdirSync(p)) {
+            if (ad === "uretici" && uretici.aktifIsler().includes(alt)) continue;
+            if (ad === "yerel-tts" && yerelTts.aktifIsler().includes(alt)) continue;
             const q = path.join(p, alt);
             try { if (fs.statSync(q).mtimeMs < sinir) fs.rmSync(q, { recursive: true, force: true }); } catch (e) {}
           }
@@ -1359,6 +1365,71 @@ const sunucu = http.createServer(async (req, res) => {
       cevap(res, 200, { ok: true, duzenlemeler: kanal.duzenlemeleriListele(REPO_KOK, m[1]) });
       return;
     }
+    // Görsel içe aktarma: iş klasörünün ice-aktar/ alt klasöründen tek görsel (bkz. kanal.iceAktarOku).
+    m = url.match(/^\/kanal\/([a-z0-9][a-z0-9._-]{0,64})\/ice-aktar$/);
+    if (req.method === "POST" && m) {
+      if (!tokenGecerli(req)) { cevap(res, 401, { ok: false, hata: "yetkisiz" }); return; }
+      const veri = await jsonOku(req);
+      try { cevap(res, 200, { ok: true, ...kanal.iceAktarOku(REPO_KOK, m[1], veri.is, { no: veri.no, ad: veri.ad }) }); }
+      catch (e) { cevap(res, 400, { ok: false, hata: String((e && e.message) || e) }); }
+      return;
+    }
+    // Dışarıdan alınan seslendirme (2026-11-09): iş klasöründeki harici-ses.* dosyası senaryoya
+    // faster-whisper ile kelime kelime hizalanır (ses_hizala.py, ~/.ytp-whisper Python 3.12 ortamı).
+    // Dosya yoksa { yok: true }: seslendirme adımı normal GenAIPro yoluna devam eder.
+    // Hizalama ~10–20 dk sürebilir; sonuç harici-ses.srt olarak önbelleğe yazılır.
+    m = url.match(/^\/kanal\/([a-z0-9][a-z0-9._-]{0,64})\/harici-ses$/);
+    if (req.method === "POST" && m) {
+      if (!tokenGecerli(req)) { cevap(res, 401, { ok: false, hata: "yetkisiz" }); return; }
+      const veri = await jsonOku(req);
+      try {
+        const sesYolu = kanal.hariciSesYolu(REPO_KOK, m[1], veri.is);
+        if (!sesYolu) { cevap(res, 200, { ok: true, yok: true }); return; }
+        const metin = String(veri.metin || "").trim();
+        if (!metin) throw new Error("harici ses: senaryo metni boş");
+        const dil = /^[a-z]{2}$/.test(String(veri.dil || "")) ? veri.dil : "en";
+        const klasor = path.dirname(sesYolu);
+        const srtYolu = path.join(klasor, "harici-ses.srt");
+        const ozetYolu = path.join(klasor, "harici-ses.ozet.json");
+        const metinYolu = path.join(klasor, "harici-ses.metin.txt");
+        const metinAyni = fs.existsSync(metinYolu) && fs.readFileSync(metinYolu, "utf8") === metin;
+        const taze = metinAyni && fs.existsSync(srtYolu) && fs.existsSync(ozetYolu)
+          && fs.statSync(srtYolu).mtimeMs > fs.statSync(sesYolu).mtimeMs;
+        let ozet;
+        if (taze) ozet = JSON.parse(fs.readFileSync(ozetYolu, "utf8"));
+        else {
+          fs.writeFileSync(metinYolu, metin, "utf8");
+          const py = path.join(os.homedir(), ".ytp-whisper", "Scripts", "python.exe");
+          if (!fs.existsSync(py)) throw new Error("harici ses: " + py + " yok (Python 3.12 + faster-whisper ortamı)");
+          const cikti = await new Promise((resolve, reject) => {
+            const p = spawn(py, ["-I", path.join(__dirname, "ses_hizala.py"), sesYolu, metinYolu, srtYolu, dil, "small"], { windowsHide: true });
+            let out = "", err = "";
+            const z = setTimeout(() => { try { p.kill(); } catch (e) {} reject(new Error("harici ses: 40 dakikada bitmedi")); }, 40 * 60 * 1000);
+            p.stdout.on("data", (d) => { out += d; });
+            p.stderr.on("data", (d) => { err += d; });
+            p.on("error", (e) => { clearTimeout(z); reject(e); });
+            p.on("close", (kod) => { clearTimeout(z); kod === 0 ? resolve(out) : reject(new Error("harici ses: hizalama çıkış " + kod + " — " + (err || out).slice(-300))); });
+          });
+          const ham = String(cikti).trim();
+          ozet = JSON.parse(ham.slice(ham.lastIndexOf("{")));
+          if (!ozet.ok) throw new Error("harici ses: " + (ozet.hata || "hizalama başarısız"));
+          fs.writeFileSync(ozetYolu, JSON.stringify(ozet), "utf8");
+        }
+        // Montaj mp3 bekliyor; mp3 değilse çevir.
+        let mp3 = sesYolu;
+        if (!/\.(mp3|mpeg)$/i.test(sesYolu)) {
+          mp3 = path.join(klasor, "harici-ses.donusum.mp3");
+          await new Promise((resolve, reject) => {
+            const c = spawn("ffmpeg", ["-y", "-v", "error", "-i", sesYolu, "-codec:a", "libmp3lame", "-b:a", "192k", mp3], { windowsHide: true });
+            c.on("error", reject); c.on("close", (k) => (k === 0 ? resolve() : reject(new Error("harici ses: mp3 dönüşümü " + k))));
+          });
+        }
+        console.log("[harici-ses] " + m[1] + "/" + veri.is + " · " + ozet.kelime + " kelime · eşleşme " + ozet.eslesme + (taze ? " (önbellek)" : ""));
+        cevap(res, 200, { ok: true, sesB64: fs.readFileSync(mp3).toString("base64"), srt: fs.readFileSync(srtYolu, "utf8"),
+          sure: ozet.sure, kelime: ozet.kelime, eslesme: ozet.eslesme, dosya: path.basename(sesYolu) });
+      } catch (e) { cevap(res, 400, { ok: false, hata: String((e && e.message) || e) }); }
+      return;
+    }
     m = url.match(/^\/kanal\/([a-z0-9][a-z0-9._-]{0,64})\/duzenleme-sonuc$/);
     if (req.method === "POST" && m) {
       if (!tokenGecerli(req)) { cevap(res, 401, { ok: false, hata: "yetkisiz" }); return; }
@@ -1404,6 +1475,19 @@ const sunucu = http.createServer(async (req, res) => {
       if (!ref) { cevap(res, 200, { ok: true, var: false }); return; }
       cevap(res, 200, { ok: true, var: true, ...ref });
       return;
+    }
+
+    // Üretici uçları hem uzantıya (oturum anahtarı) hem Claude Code MCP sürecine (köprü anahtarı) açık.
+    {
+      const mcpMi = (q) => !q.headers.origin && mcpKopruModul.anahtarGecerli(q, MCP_ANAHTAR);
+      if (await uretici.rota(req, res, url, {
+        jsonOku, cevap, akisiDosyayaYaz, mcpMi,
+        yetkili: (q) => mcpMi(q) || (!(q.headers.origin && !origin) && tokenGecerli(q)),
+      })) return;
+      if (await yerelTts.rota(req, res, url, {
+        jsonOku, cevap,
+        yetkili: (q) => mcpMi(q) || (!(q.headers.origin && !origin) && tokenGecerli(q)),
+      })) return;
     }
 
     if (await mcpKopruModul.rota(req, res, url, {

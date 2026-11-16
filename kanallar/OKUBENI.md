@@ -105,6 +105,35 @@ dosyaları (04-gorsel-promptlar.txt vb.) kendiliğinden güncellenir.
 - Akış o an montaj yapıyorsa dosya diskte bekler ve akış boşalınca uygulanır.
 - İzinli alanlar: `yt-extension/lib/sozlesme.js` → `JOB_PATCH_ALANLARI`.
 
+### Sahne planı (kod üretici kanalları, 2026-11-11)
+
+Görüntüsü kodla üretilen kanalda (aşağıda "Kod üretici kanalları") görsel promptlarının yerini
+**sahne taslağı** alır. `duzenle.json` ya da MCP `duzenle`:
+- `{ "sahne_degistir": { "12": { "birim": 40, "tip": "kesit", "p": { … } }, "13": null } }`: tek
+  sahne (1'den başlar); `null` sahneyi siler.
+- `{ "sahne_plani": { "baslik": "…", "sahneler": [ … ] } }`: taslağın tamamı.
+- Taslak önce yardımcıdaki derleyiciden geçer; **derlenmezse hiçbir şey değişmez** ve hata listesi
+  döner (MCP'de `derleme_hatalari`). Kabul edilen taslak "elle" işaretlenir.
+- Video kendiliğinden yeniden üretilmez: `adima_don SAHNE_PLANI_YAZILIYOR` (elle taslak modele
+  gitmeden derlenir, sonra render). Render sürerken düzenleme bekler.
+- Taslağın biçimi ve sahne tipleri üretici paketinin kataloğundadır
+  (bina kiti: `pilot-animasyon/src/bina-kit/KATALOG.md`).
+
+### Elle üretilmiş görselleri içe aktarma (2026-11-06)
+
+Operatör bazı kareleri kendisi ürettiyse (Flow'da elle, başka yerde) pipeline onları yeniden üretmez:
+1. Görselleri iş klasöründe `ice-aktar/` alt klasörüne koy. Dosya adının BAŞINDAKİ sayı kare
+   numarasıdır: `001.jpg`, `7.png`, `12 - sahne.webp` (jpg/png/webp, en çok 25 MB, kanalın en-boyunda).
+2. `duzenle.json`: `{ "gorsel_ice_aktar": "1-60" }` (virgülle birden çok aralık: `"1-60,72"`) ya da
+   adla `{ "gorsel_ice_aktar": { "12": "benim-karem.jpg" } }`. Aynı dosyada `gorsel_promptlar` tam
+   listesi de verilebilir; numaralar o yeni listeye göredir.
+- Yalnız **prompt onayı, Flow üretimi ya da görsel onayı** sırasında. Flow x2 açıksa reddedilir.
+- Önce bütün dosyalar okunup doğrulanır (açılabiliyor mu, en-boy doğru mu); biri bile tutmazsa
+  hiçbiri yazılmaz. Kare "üretildi" sayılır, kredi harcanmaz.
+- Flow üretimi içe aktarılmış kareleri atlar ve kaldığı yerden devam eder. O karenin promptu
+  sonradan değişirse kare bayatlar ve yeniden üretilir.
+- MCP `duzenle` aracıyla yapılmaz (dosyalar diskten okunur); yalnız duzenle.json.
+
 ## Claude Code ile tam otomatik video (MCP köprüsü)
 
 Repo kökündeki `.mcp.json`, Claude Code'a `yt-pipeline` MCP sunucusunu tanıtır
@@ -179,6 +208,55 @@ varsa akış kaydına uyarı düşer ve `is_detay` içinde `aciklama_uyarisi` g�
 Claude'un yapamadıkları (operatörde kalır): iş/geçmiş silme, ayar ve kanal profili yazma, konu
 geçmişini sıfırlama. Claude'un yaptığı her şey dashboard düğmeleriyle aynı kurallardan geçer ve akış
 kaydına düşer.
+
+## Kod üretici kanalları (2026-11-11)
+
+Görüntüsü Flow + CapCut yerine **kodla** (Remotion, three.js, Blender…) üretilen kanal iki şeyle
+tanımlanır; ayrıntı ve paket sözleşmesi repo kökündeki `URETICI.md`:
+
+1. `ayarlar.json` → `"uretici": { "proje": "pilot-animasyon", "secenekler": { … } }`
+2. `workflow.json` → `[…, "audio", "description", "sceneplan", "coderender", "videoqc"]`
+   (`visual`, `media`, `render` yok: prompt/görsel/video onayı ve CapCut export açılmaz)
+
+Akış sesten sonra kendi ilerler: sahne planı (model yazar, derleyici doğrular) → kod render
+(yerel, kredisiz) → **tarama onayı**. Onaydan önce `isler/<iş>/kontrol/` altındaki `rapor.json`
+ve kontak tabakalarının (videonun tamamı, saniyede 3 kare) hepsine bakılır. Kurulumu MCP
+`uretici_kontrol` sınar; `video_tara` her mp4'ü (CapCut çıktısı dahil) tarar.
+
+## Yerel TTS (2026-11-11)
+
+Seslendirme GenAIPro yerine **bu makinedeki Chatterbox kurulumuyla** yapılabilir: kredi harcanmaz,
+ses `voices/` klasöründeki bir örnekten klonlanır. Kanal bazında açılır:
+
+```json
+"yerelTts": { "etkin": true, "ses": "erkek_tok", "dil": "en" }
+```
+
+| alan | anlamı |
+|---|---|
+| `etkin` | `true` ise seslendirme adımı yerel TTS'e gider (GenAIPro'ya hiç gidilmez) |
+| `ses` | TTS klasöründeki `voices/<ad>.wav` (yoksa motorun varsayılan sesi) |
+| `dil` | `en` (Turbo modeli) ya da `es`, `de`, `tr`… (Multilingual); verilmezse kanalın `format.dil`'inden |
+| `klasor` | TTS klasörü. Verilmezse `YEREL_TTS_DIR` ortam değişkeni, o da yoksa `Masaüstü\tts` |
+| `temperature`, `exaggeration`, `cfg`, `topP`, `repetitionPenalty` | motor ayarları (isteğe bağlı) |
+| `hizalama` | `"orantili"` Whisper'ı atlar (varsayılan: Whisper varsa kullanılır) |
+
+- TTS klasörü buraya kopyalanmaz ve ona hiçbir şey yazılmaz; yardımcı o klasörün `.venv`'indeki
+  Python'la `ffmpeg-helper/yerel_tts_uret.py` işçisini çalıştırır. Kurulum: TTS klasöründe `kurulum.bat`.
+- Çıktı iş klasörüne düşer: `yerel-ses.mp3`, `yerel-ses.srt` (kelime başına bir cue),
+  `yerel-ses.ozet.json` (süre, eşleşme, cihaz). Aynı metin + ses + ayar için hazır kayıt yeniden
+  kullanılır; `adima_don SESLENDIRME` ("sesi yenile") her zaman yeni üretim yapar.
+- Zamanlama: motor metni parçalara bölerek okur ve her parçanın başını/sonunu kesin bilir. Kelime
+  zamanları bu parça sınırlarına oturtulur; Whisper (`~/.ytp-whisper`, dış ses ile aynı ortam)
+  yalnız parçanın içini inceltir. Whisper yoksa ya da bir parçada saçmalarsa o parça orantılı kurulur.
+- Süre (RX 7700 XT): model yükleme ~85 sn, sonra ses süresinin ~0,7 katı; 77 sn'lik anlatım hizalama
+  dahil 104 sn sürdü. 20 dakikalık anlatım için ~15-20 dk + hizalama bekle.
+- Öncelik sırası: test işi (edge-tts) → iş klasöründeki `harici-ses.*` → yerel TTS → GenAIPro.
+- Telaffuz sözlüğü (`telaffuz.json`) yerel TTS'e giden metne de uygulanır; altyazı asıl yazımla kalır.
+- Akış akış freni çekiliyken de sürer (kredisiz). Aynı anda tek seslendirme çalışır.
+- Denetim: MCP `yerel_tts_kontrol` (`dene: true` kısa bir cümleyi gerçekten seslendirir).
+- Eşleşme yüzdesi Whisper'ın duyduğu kelimelerin senaryoyla örtüşmesidir. Whisper sayıları rakamla
+  yazdığı için sayı ağırlıklı metinde eksiksiz ses de %80-95 çıkar; %70'in altı sapma işaretidir.
 
 ## Karakter kartları (`karakterler.json`)
 

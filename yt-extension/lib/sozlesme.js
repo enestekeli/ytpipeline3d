@@ -35,7 +35,12 @@ export const AKIS_DURUMLARI = [
   // Eski BASLIK_PAKETI adımı (4b) buraya taşındı ve tek açıklamaya indi.
   "ACIKLAMA_YAZILIYOR",
   "ONAY_BEKLIYOR_VIDEO",
-  "FFMPEG_MONTAJ"
+  "FFMPEG_MONTAJ",
+  // Kod üretici kanalları (workflow: sceneplan → coderender → videoqc). Görüntü kodla üretilir;
+  // Flow ve CapCut durumları bu kanalların akışına hiç girmez.
+  "SAHNE_PLANI_YAZILIYOR",
+  "KOD_RENDER",
+  "ONAY_BEKLIYOR_TARAMA"
 ];
 
 // TEST MODU — yayınlanmayacak deneme videoları için atlanan adımlar.
@@ -101,7 +106,8 @@ export const ONAY_GIRDISI = {
   GEMINI_ONAY_BEKLIYOR: (job) => !!job.elleOnay,
   ONAY_BEKLIYOR_PROMPT: (job) => !!job.elleOnay,
   ONAY_BEKLIYOR_GORSEL: (job) => !!job.elleOnay,
-  ONAY_BEKLIYOR_VIDEO: (job) => !!job.elleOnay
+  ONAY_BEKLIYOR_VIDEO: (job) => !!job.elleOnay,
+  ONAY_BEKLIYOR_TARAMA: (job) => !!job.elleOnay
 };
 
 export const ONAY_DURUMLARI = new Set(Object.keys(ONAY_GIRDISI));
@@ -243,7 +249,8 @@ export const INVALIDASYON_DAG = {
   gorselPromptlar:  ["images", "mp4"],                       // images: tüm üretilmiş kareler
   images:           ["mp4"],
   ses:              ["altyazi", "mp4"],
-  altyazi:          ["mp4", "aciklama"],                     // bölümlendirme SRT'den türer
+  altyazi:          ["mp4", "aciklama", "sahnePlani"],       // bölümlendirme ve sahne zamanları SRT'den türer
+  sahnePlani:       ["mp4"],                                 // kod üretici kanalları
 
   // Terminaller (downstream yok)
   baslik:           [],
@@ -265,5 +272,6 @@ export const ARTIFACT_YENILE_DURUM = {
   gorselPromptlar: "GORSEL_PROMPT",
   ses:             "SESLENDIRME",
   aciklama:        "ACIKLAMA_YAZILIYOR",
+  sahnePlani:      "SAHNE_PLANI_YAZILIYOR",
   mp4:             "ONAY_BEKLIYOR_VIDEO",
 };

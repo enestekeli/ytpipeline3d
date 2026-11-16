@@ -25,6 +25,9 @@ export const DURUM_ADIMLARI = Object.freeze({
   ACIKLAMA_YAZILIYOR:   { adim: "description", islem: "uret" },
   ONAY_BEKLIYOR_VIDEO:  { adim: "render",      islem: "onayla" },
   FFMPEG_MONTAJ:        { adim: "render",      islem: "uret" },
+  SAHNE_PLANI_YAZILIYOR: { adim: "sceneplan",  islem: "uret" },
+  KOD_RENDER:           { adim: "coderender",  islem: "uret" },
+  ONAY_BEKLIYOR_TARAMA: { adim: "videoqc",     islem: "onayla" },
 });
 
 // Generic adımın eski durum makinesindeki giriş noktası. WorkflowEngine migration
@@ -41,6 +44,9 @@ export const ADIM_GIRIS_DURUMU = Object.freeze({
   audio: "SESLENDIRME",
   description: "ACIKLAMA_YAZILIYOR",
   render: "ONAY_BEKLIYOR_VIDEO",
+  sceneplan: "SAHNE_PLANI_YAZILIYOR",
+  coderender: "KOD_RENDER",
+  videoqc: "ONAY_BEKLIYOR_TARAMA",
 });
 
 // Tabloya GİRMEYEN akış durumları. Burada olmak "unutuldu" değil, "orkestratörün kendi

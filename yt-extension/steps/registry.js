@@ -24,6 +24,9 @@ import * as mediaStep from "./media-step.js";
 import * as audioStep from "./audio-step.js";
 import * as descriptionStep from "./description-step.js";
 import * as renderStep from "./render-step.js";
+import * as sceneplanStep from "./sceneplan-step.js";
+import * as coderenderStep from "./coderender-step.js";
+import * as videoqcStep from "./videoqc-step.js";
 
 // ucretliIslemBaslatabilir: adımın BAZI işlemleri dış dünyada ücret harcayabilir
 // (opBasla/opBitir izi tutulan yerler). "Her çalıştığında ücret harcar" DEMEK DEĞİL:
@@ -110,6 +113,32 @@ export const ADIMLAR = Object.freeze({
     ucretliIslemBaslatabilir: false,
     providerCapability: "scenePlan", // yalnızca `uret` (sahne planı); `onayla` gitmez
     islemler: { onayla: renderStep.videoOnayi, uret: renderStep.montajla },
+  },
+  // --- Kod üretici kanalları (görüntü Flow + CapCut yerine KODLA üretilir) ---------------
+  // Üç adım da üreticinin ne olduğunu bilmez (Remotion, three.js, Blender…): paket kanal
+  // profilinde (ayarlar.json → uretici) tanımlıdır, yardımcı çalıştırır (ffmpeg-helper/uretici.js).
+  sceneplan: {
+    id: "sceneplan",
+    ucretliIslemBaslatabilir: false,
+    providerCapability: "kodPlan",
+    inputArtifacts: ["altyazi"],
+    outputArtifacts: ["sahnePlani"],
+    islemler: { uret: sceneplanStep.calistir },
+  },
+  coderender: {
+    id: "coderender",
+    ucretliIslemBaslatabilir: false, // yerel render: kredi yok
+    providerCapability: null,
+    inputArtifacts: ["sahnePlani", "ses"],
+    outputArtifacts: ["mp4"],
+    islemler: { uret: coderenderStep.calistir },
+  },
+  videoqc: {
+    id: "videoqc",
+    ucretliIslemBaslatabilir: false,
+    providerCapability: null,
+    inputArtifacts: ["mp4"],
+    islemler: { onayla: videoqcStep.onayla },
   },
 });
 

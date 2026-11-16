@@ -19,6 +19,8 @@ const STEPS = [
   { key: "paket", label: "Yayın paketi", states: ["BASLIK_VE_PAKET", "ONAY_BEKLIYOR_BASLIK"] },
   { key: "gorsel", label: "Görseller", states: ["GORSEL_PROMPT", "ONAY_BEKLIYOR_PROMPT", "MEDYA_PLAN", "FLOW_URETIM", "ONAY_BEKLIYOR_GORSEL", "GORSEL_DEGISTIRME", "EK_GORSEL_YAZILIYOR"] },
   { key: "ses", label: "Ses", states: ["SESLENDIRME", "ACIKLAMA_YAZILIYOR", "ONAY_BEKLIYOR_VIDEO"] },
+  // Kod üretici kanalları (Flow/CapCut yerine): sahne planı → kod render → tarama onayı.
+  { key: "kod", label: "Kod render", states: ["SAHNE_PLANI_YAZILIYOR", "KOD_RENDER", "ONAY_BEKLIYOR_TARAMA"] },
   { key: "montaj", label: "Montaj", states: ["FFMPEG_MONTAJ", "TAMAM"] }
 ];
 
@@ -37,6 +39,10 @@ const ADIM_REWIND = {
   ],
   ses:     [{ hedef: "SESLENDIRME",   etiket: "↩ Sesi yenile ⚠" }],
   montaj:  [{ hedef: "FFMPEG_MONTAJ", etiket: "↩ Yeniden render" }],
+  kod:     [
+    { hedef: "SAHNE_PLANI_YAZILIYOR", etiket: "↩ Sahne planını yenile" },
+    { hedef: "KOD_RENDER",            etiket: "↩ Yeniden render" },
+  ],
 };
 
 const STATUS = {
@@ -54,6 +60,9 @@ const STATUS = {
   ONAY_BEKLIYOR_BASLIK: ["Başlık seçimi", "A/B testi için 3 başlık seç"],
   BASLIK_VE_PAKET: ["Başlık önerileri", "Claude 20 başlık + kapak yazısı hazırlıyor"],
   ACIKLAMA_YAZILIYOR: ["Açıklama yazılıyor", "Altyazıdan bölümlendirme çıkarılıyor"],
+  SAHNE_PLANI_YAZILIYOR: ["Sahne planı yazılıyor", "Anlatım üreticinin sahnelerine dağıtılıyor"],
+  KOD_RENDER: ["Kod render", "Video kodla üretiliyor, sonra taranıyor"],
+  ONAY_BEKLIYOR_TARAMA: ["Tarama onayı", "Rapor ve kontak tabakaları incelenecek"],
   GORSEL_PROMPT: ["Sahneler yazılıyor", "Storyboard promptları hazırlanıyor"], ONAY_BEKLIYOR_PROMPT: ["Prompt onayı", "Flow üretimi için onay bekliyor"],
   MEDYA_PLAN: ["Medya planı", "Sahne başına kaynak kararlaştırılıyor"],
   FLOW_URETIM: ["Görseller üretiliyor", "Flow kareleri sırayla hazırlıyor"], ONAY_BEKLIYOR_GORSEL: ["Görsel onayı", "Storyboard revizyonu bekliyor"], SESLENDIRME: ["Seslendiriliyor", "Anlatım ve altyazı hazırlanıyor"],
@@ -738,6 +747,7 @@ async function renderGeminiGate(job) {
 }
 
 async function renderDetails(job, montajDurum) {
+  $("kodRenderDurdur").hidden = job.durum !== "KOD_RENDER";
   const script = String(job.senaryo || "");
   const words = script.trim() ? script.trim().split(/\s+/).length : 0;
   $("scriptStat").textContent = words ? `${words.toLocaleString("tr-TR")} kelimelik anlatı` : "Henüz hazırlanmadı";
@@ -764,16 +774,25 @@ async function renderDetails(job, montajDurum) {
   if (renderProgressEl) renderProgressEl.hidden = !renderProg;
   if (renderBarFill && renderProg) renderBarFill.style.width = (m.yuzde ?? 0) + "%";
   await renderGeminiGate(job);
-  const approve = ["ONAY_BEKLIYOR_PROMPT", "ONAY_BEKLIYOR_GORSEL", "ONAY_BEKLIYOR_VIDEO"].includes(job.durum);
+  const approve = ["ONAY_BEKLIYOR_PROMPT", "ONAY_BEKLIYOR_GORSEL", "ONAY_BEKLIYOR_VIDEO", "ONAY_BEKLIYOR_TARAMA"].includes(job.durum);
   $("approvalGate").hidden = !approve;
   if (approve) {
     const promptOnayi = job.durum === "ONAY_BEKLIYOR_PROMPT";
     const gorselOnayi = job.durum === "ONAY_BEKLIYOR_GORSEL";
     const videoOnayi  = job.durum === "ONAY_BEKLIYOR_VIDEO";
+    // Kod üretici kanalı: video üretildi ve otomatik tarandı; onay = gözle inceleme yapıldı.
+    const taramaOnayi = job.durum === "ONAY_BEKLIYOR_TARAMA";
+    const tarama = taramaOnayi ? (job.video_tarama || {}) : null;
+    const renderProfil = tarama?.profil || job.kod_render?.profil || "final";
+    const taramaKritik = !!(tarama && (tarama.ok === false || tarama.tamamlandi !== true));
     const timingReview = videoOnayi && job.video_health && job.video_health.timing === "degraded";
-    $("approvalTitle").textContent = promptOnayi ? "Görsel promptlarını kontrol et" : gorselOnayi ? "Flow görsellerini kontrol et" : timingReview ? "Timing review gerekli" : "Storyboard montaja hazır";
+    $("approvalTitle").textContent = taramaOnayi ? (taramaKritik ? `${renderProfil} taramada kritik bulgu var` : renderProfil === "taslak" ? "Hızlı taslak hazır — görsel QC" : "Final video hazır — taramayı kontrol et") : promptOnayi ? "Görsel promptlarını kontrol et" : gorselOnayi ? "Flow görsellerini kontrol et" : timingReview ? "Timing review gerekli" : "Storyboard montaja hazır";
     const kontrol = promptOnayi && job.gorsel_kontrol;
-    $("approvalText").textContent = promptOnayi
+    $("approvalText").textContent = taramaOnayi
+      ? (taramaKritik ? "Kritik: " + (tarama.kritik || []).join(" · ") + ". " : "Otomatik tarama temiz. ")
+        + ((tarama.uyarilar || []).length ? "Uyarı: " + tarama.uyarilar.slice(0, 4).join(" · ") + ". " : "")
+        + `Kontak tabakaları (${tarama.tabaka_sayisi || 0} adet, videonun tamamı): ${tarama.kontrol_klasoru || "?"} — hepsine bak, sonra kabul et. ${renderProfil === "taslak" ? "Onaydan sonra 1080p final yalnız bir kez üretilecek." : "Sorun varsa sahne planını düzeltip yeniden render al."}`
+      : promptOnayi
       ? `Onay verdiğinde Flow ${(job.gorsel_promptlar || []).length} görseli üretmeye başlayacak${Number(job.flow_prompt_carpan) > 1 ? ` (her sahne x${Number(job.flow_prompt_carpan)} varyant)` : ""}.`
         + (kontrol ? (kontrol.sorunlu
           ? ` Kontrol: ${kontrol.sorunlu}/${kontrol.toplam} karede sorun — ` + Object.values(kontrol.ozet).map((k) => `${k.seviye === "yasak" ? "⛔" : "⚠"} ${k.mesaj}: ${k.adet}`).join(" · ")
@@ -784,7 +803,7 @@ async function renderDetails(job, montajDurum) {
         : timingReview
           ? "MP4 üretildi, fakat kanal timing policy bu zamanlamanın operatör tarafından kontrol edilmesini istiyor."
           : "Altyazı stilini seç; onaydan sonra MP4 render başlayacak.";
-    $("approveButton").textContent = promptOnayi ? "Promptları onayla ve üretime geç" : gorselOnayi ? "Görselleri onayla ve sese geç" : timingReview ? "Uyarıyı gördüm, MP4'ü kabul et" : "Onayla ve render al";
+    $("approveButton").textContent = taramaOnayi ? (taramaKritik ? "Bulguları gördüm, videoyu kabul et" : renderProfil === "taslak" ? "Taslağı onayla, finali üret" : "Videoyu kabul et") : promptOnayi ? "Promptları onayla ve üretime geç" : gorselOnayi ? "Görselleri onayla ve sese geç" : timingReview ? "Uyarıyı gördüm, MP4'ü kabul et" : "Onayla ve render al";
 
     const timingPanel = $("timingReview");
     if (timingPanel) {
@@ -1941,6 +1960,9 @@ $("flowGorselBagla").addEventListener("click", async () => {
   if (!window.confirm(`${hedef}\nProje: ${r.projectId}${aciklama}\n\nYeni üretim yapılmaz. Görsellerin doğru sahnelere ait olduğunu kontrol edin.`)) return;
   await action({ tip: "yenidenDene", id, flowUretilenMediaId: r.mediaId, flowUretilenOnayi: true },
     "Üretilmiş Flow görseli işe bağlandı; yeniden üretilmiyor.");
+});
+$("kodRenderDurdur").addEventListener("click", async () => {
+  if (selectedId) await action({ tip: "renderIptal", id: selectedId }, "Kod render durduruldu. Yeniden dene ile devam edebilirsin.");
 });
 $("remountJob").addEventListener("click", async () => {
   if (!selectedId) return;

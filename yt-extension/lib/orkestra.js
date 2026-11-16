@@ -33,7 +33,10 @@ const DESENLER = [
   // ücretlendirir → belirsizle aynı yol: dur, operatörü çağır.
   [SINIF.BELIRSIZ, /FLOW_BELIRSIZ|SES_BELIRSIZ|FLOW_EN_BOY/i],
   // CAPCUT_ENGEL: sürüm uyumsuzluğu gibi tekrar denemenin değiştirmeyeceği montaj engeli; hemen durur.
-  [SINIF.ENGEL, /FLOW_ENGEL|CAPCUT_ENGEL/i],
+  // URETICI_ENGEL: kod üretici kanalında derlenmeyen sahne planı, başarısız render, eksik paket.
+  // Yeniden denemek aynı sonucu verir (plan adımı zaten 3 kez yazdırdı); iş durur, plan düzeltilir.
+  // YEREL_TTS_ENGEL: yerel TTS kurulu değil ya da seslendirme başarısız; yeniden denemek aynı sonucu verir.
+  [SINIF.ENGEL, /FLOW_ENGEL|CAPCUT_ENGEL|URETICI_ENGEL|YEREL_TTS_ENGEL/i],
   [SINIF.SES_DURDUR, /SES_TASK_GECERSIZ|SES_ZAMAN_ASIMI|SES_ALTYAZI_YOK/i],
   [SINIF.OTURUM, /oturum/i],
   [SINIF.KOTA, /quota|exhausted|resource has been exhausted|rate.?limit/i]
@@ -63,6 +66,8 @@ export function hataMetni(mesaj) {
     .replace(/FLOW_EN_BOY:\s*/i, "")
     .replace(/(?:flow:\s*)?FLOW_ENGEL:\s*/i, "")
     .replace(/(?:capcut:\s*)?CAPCUT_ENGEL:\s*/i, "")
+    .replace(/URETICI_ENGEL:\s*/i, "")
+    .replace(/YEREL_TTS_ENGEL:\s*/i, "")
     .replace(/SES_(?:TASK_GECERSIZ|ZAMAN_ASIMI|ALTYAZI_YOK):\s*/i, "")
     .trim();
 }

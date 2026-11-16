@@ -11,6 +11,8 @@
 // chrome.storage okuması worker'ı uyanık tutar. Claude yokken döngü durur; dakikalık alarm
 // köprüyü yeniden yoklar — en kötü gecikme ~1 dk.
 
+import * as kodPlan from "./kod-plan.js";
+
 // Claude'un gönderebileceği mesajlar. Bilerek DIŞARIDA kalanlar: iş/geçmiş silme, ayar ve
 // kanal profili yazma, konu geçmişini sıfırlama, test/probe mesajları — bunlar operatörün.
 export const MCP_IZINLI_MESAJLAR = Object.freeze([
@@ -34,6 +36,9 @@ export function kararNoktasi(job) {
       // DEĞİL; onayla çağrılırsa stil farkında proje yeniden kurulur, bekleyen export çöpe gider.
       if (job.render_asama === "export_bekliyor" && job.capcut_is_id) return "capcut_export";
       return "video_onayi";
+    // Kod üretici kanalları: video üretildi, otomatik tarama raporu hazır; kontak tabakaları
+    // gözle incelenmeden onaylanmaz (rehber: video_tarama).
+    case "ONAY_BEKLIYOR_TARAMA": return "video_tarama";
     case "HATA": return "hata";
     case "TAMAM": return "tamam";
     case "IPTAL": return "iptal";
@@ -58,9 +63,14 @@ export function isOzeti(job) {
     // Flow'un reddettiği kare ve sebebi: duzenle ile promptu yumuşatıp yeniden_dene.
     flow_red: job.flow_red ? { kare: job.flow_red.kare, sebep: job.flow_red.sebep } : undefined,
     ses_model: job.ses_model || undefined,
+    // Yerel TTS kullanan kanalda seslendirme kredi harcamaz (MCP onayla kredi denetimini atlar).
+    ses_saglayici: job.channelSnapshot && job.channelSnapshot.yerelTts && job.channelSnapshot.yerelTts.etkin === true ? "yerel" : undefined,
+    ses: job.yerel_tts && job.yerel_tts.asama ? `yerel:${job.yerel_tts.asama}${job.yerel_tts.asama === "uretim" ? " %" + Math.round((Number(job.yerel_tts.ilerleme) || 0) * 100) : ""}` : undefined,
     test: job.test_modu ? true : undefined,
     gorsel: promptlar ? `${Math.min(Number(job.flow_index) || 0, promptlar)}/${promptlar}` : undefined,
-    render: job.render_motoru ? `${job.render_motoru}${job.render_asama ? ":" + job.render_asama : ""}` : undefined,
+    render: job.render_motoru ? `${job.render_motoru}${job.render_asama ? ":" + job.render_asama : ""}`
+      : job.kod_render && job.kod_render.asama ? `kod:${job.kod_render.asama}${job.kod_render.asama === "render" ? " %" + Math.round((Number(job.kod_render.ilerleme) || 0) * 100) : ""}` : undefined,
+    tarama: job.video_tarama ? (job.video_tarama.ok ? "temiz" : `${(job.video_tarama.kritik || []).length} kritik`) : undefined,
     final_video: job.final_video || undefined,
     guncellendi: job.guncellendi || null,
   };
@@ -117,6 +127,12 @@ export function isDetayi(job) {
     if (job.durum === "GORSEL_DEGISTIRME" && Array.isArray(job.gorsel_degistir_kuyruk)) d.son_yeniden_uretim.sirada = job.gorsel_degistir_kuyruk.map((i) => Number(i) + 1);
   }
   if (job.capcut_proje) d.capcut_proje = job.capcut_proje;
+  // Kod üretici kanalları: sahne planı, render durumu, tarama raporu. Anlatım birimleri yalnız
+  // plan üzerinde çalışılırken eklenir (uzun liste; sahne_plani yazmak/düzeltmek için gerekli).
+  if (job.kod_plan || job.kod_render || job.video_tarama) {
+    const planda = ["SAHNE_PLANI_YAZILIYOR", "KOD_RENDER", "ONAY_BEKLIYOR_TARAMA"];
+    Object.assign(d, kodPlan.detay(job, { birimlerDahil: planda.includes(job.durum) || (job.durum === "HATA" && planda.includes(job.hata_durum)) }));
+  }
   return d;
 }
 

@@ -1,3 +1,4 @@
+import { yayinDosyalari, yayinManifesti } from "./yayin.js";
 // Growth Record V1.
 //
 // Render sonrasi ogrenme katmaninin ilk kalici sozlesmesi. Bu modul saf tutulur:
@@ -37,6 +38,7 @@ function kelimeSay(metinDegeri) {
 }
 
 function aktifIndeksler(job) {
+  if (Array.isArray(job?.kod_plan?.taslak?.sahneler)) return job.kod_plan.taslak.sahneler.map((_, i) => i);
   const promptlar = Array.isArray(job && job.gorsel_promptlar) ? job.gorsel_promptlar : [];
   const haric = new Set((Array.isArray(job && job.gorsel_haric) ? job.gorsel_haric : []).map(Number));
   return promptlar.map((_, i) => i).filter((i) => !haric.has(i));
@@ -77,7 +79,7 @@ function srtCueMetinleri(srt) {
 }
 
 function ctaTimestamps(job) {
-  const cueListesi = srtCueMetinleri(job && job.altyazi_srt);
+  const cueListesi = srtCueMetinleri(job?.kod_plan ? yayinDosyalari(job).altyazi : job && job.altyazi_srt);
   // Ölçüldü 2026-10-15 (Havva işi): "like" tek başına "like a vessel on a wheel" gibi benzetmeleri
   // yakalıyordu, 19 kayıttan 15'i CTA değildi. Yalnız gerçek çağrı kalıpları (EN/ES/DE).
   const pattern = /\b(subscribe|subscribed|suscr[ií]b\w*|abonnier\w*|(?:leave|drop|write|post) (?:a |your )?comment|in the comments?|comments? (?:below|section)|tell (?:me|us) (?:in|below|what)|let (?:me|us) know|share (?:it|this|the video)|comparte|compártelo|en los comentarios|comenta|kommentar\w*|teil\w* (?:es|das|dieses)|hit (?:the )?(?:bell|like)|like button|thumbs up|give (?:it|this) a (?:like|thumbs)|type \S+ (?:in|below))\b/i;
@@ -88,9 +90,24 @@ function ctaTimestamps(job) {
 }
 
 function sceneCount(job) {
+  if (Array.isArray(job?.kod_plan?.taslak?.sahneler)) return job.kod_plan.taslak.sahneler.length;
   const plan = job && job.scene_plan && job.scene_plan.plan && job.scene_plan.plan.plan;
   if (Array.isArray(plan)) return plan.length;
   return aktifIndeksler(job).length;
+}
+
+function sceneTimeline(job) {
+  const sinirlar = job?.kod_plan?.ozet?.sinirlar;
+  if (!Array.isArray(sinirlar)) return [];
+  const taslak = Array.isArray(job?.kod_plan?.taslak?.sahneler) ? job.kod_plan.taslak.sahneler : [];
+  return sinirlar.map((s, i) => ({
+    index: Number.isInteger(s.i) ? s.i : i,
+    type: metin(s.tip) || metin(taslak[i]?.tip) || null,
+    start: Number(s.bas),
+    end: Number(s.bit),
+    role: metin(taslak[i]?.rol) || null,
+    asset: metin(taslak[i]?.varlik) || null,
+  })).filter((s) => s.type && Number.isFinite(s.start) && Number.isFinite(s.end) && s.end > s.start);
 }
 
 function narrativeSummary(job) {
@@ -133,10 +150,11 @@ export function growthRecordOlustur(job, simdi = new Date()) {
     pipeline: {
       workflowId: workflow ? metin(workflow.id) || null : null,
       finalState: metin(j.durum) || null,
-      renderEngine: metin(j.render_motoru) || null,
+      renderEngine: metin(j.render_motoru) || (j.kod_plan ? "kod" : null),
       timingSource: metin(j.timing_kaynak) || null,
       timingRevision: j.timing_rev == null ? null : j.timing_rev,
       mp4ArtifactRev: j.artifacts && j.artifacts.mp4 ? j.artifacts.mp4.rev || null : null,
+      publicationRevision: yayinManifesti(j).revizyon,
     },
     video: {
       youtubeVideoId: videoIdDogrula(j.youtube_video_id || j.youtubeVideoId),
@@ -152,6 +170,7 @@ export function growthRecordOlustur(job, simdi = new Date()) {
       scriptWordCount: kelimeSay(j.senaryo),
       sceneCount: sceneCount(j),
       activeSceneIndexes: aktifIndeksler(j),
+      sceneTimeline: sceneTimeline(j),
       hookType: null,
       thumbnailMode: null,
       ctaTimestamps: ctaTimestamps(j),

@@ -17,6 +17,8 @@ export const ADIMLAR = {
   kalite:    { ad: "Kalite kontrolü",  varsayilan: "claude", saglayicilar: ["claude"] },
   baslik:    { ad: "Başlık üretimi",   varsayilan: "claude", saglayicilar: ["claude"] },
   scenePlan: { ad: "Sahne planı",      varsayilan: "claude", saglayicilar: ["claude"] },
+  // Kod üretici kanalları: anlatımı üreticinin sahne kataloğuna dağıtan taslak (steps/sceneplan-step.js).
+  kodPlan:   { ad: "Sahne planı (kod üretici)", varsayilan: "claude", saglayicilar: ["claude"] },
   gorselPrompt: { ad: "Görsel promptları", varsayilan: "claude", saglayicilar: ["claude"] },
   aciklama:  { ad: "Video açıklaması", varsayilan: "claude", saglayicilar: ["claude"] },
   shorts:    { ad: "Shorts metinleri", varsayilan: "claude", saglayicilar: ["claude"] },
@@ -34,6 +36,7 @@ export const PROMPT_ADIM = {
   evidenceAcquisition: "research",
   research: "research",
   narrative: "narrative",
+  kodPlan: "kodPlan",
   senaryo: "senaryo",
   baslik: "baslik",
   gorsel: "gorselPrompt",

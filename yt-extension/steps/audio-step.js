@@ -10,6 +10,8 @@ import * as jobContext from "../lib/job-context.js";
 import * as stepRuntime from "../lib/step-runtime.js";
 import { ifadeUyarisiYaz } from "../lib/ifade-tarama.js";
 import * as telaffuz from "../lib/telaffuz.js";
+import * as kanalIstemci from "../lib/kanal-istemci.js";
+import * as yerelSes from "./yerel-ses.js";
 
 export async function seslendir(job, runtime) {
   const { state, opBasla, opBitir, blobIndir, sonrakiDurum, zamanlama } =
@@ -49,6 +51,56 @@ if (job.test_modu) {
   await log.basari("SESLENDIRME", `TEST — yerel TTS (${sesAdi}): ${Math.round(y.sure)}s, ${y.kelime} kelime, GenAIPro kredisi harcanmadı`, { jobId: job.id });
   artifact.uretildi(job, "ses", { senaryoRev: job.artifacts?.senaryo?.rev || 0 });
   job.durum = sonrakiDurum(job, "ACIKLAMA_YAZILIYOR");
+  return;
+}
+
+// YEREL TTS (2026-11-11): kanal profili yerelTts.etkin ise ses bu makinedeki Chatterbox kurulumuyla
+// üretilir (kredi yok). Süren yerel üretim varsa doğrudan onu yokla; yeni başlangıçta önce
+// dışarıdan ses (aşağıda) denenir: iş klasörüne elle konan harici-ses.* her zaman önceliklidir.
+const ctxYerel = await jobContext.olustur(job);
+const yerelEtkin = yerelSes.etkinMi(job, ctxYerel);
+if (yerelEtkin && job.yerel_tts && job.yerel_tts.baslatildi) {
+  await yerelSes.yerelSeslendir(job, ctxYerel, { state, sonrakiDurum });
+  return;
+}
+
+// DIŞARIDAN SES (2026-11-09): iş klasöründe harici-ses.* varsa GenAIPro'ya hiç gidilmez.
+// Helper sesi senaryoya kelime kelime hizalar (faster-whisper) ve GenAIPro mikro-SRT'siyle aynı
+// şekilde SRT döndürür; aşağıdaki ayrıştırma hattı aynen kullanılır. Telaffuz sözlüğü uygulanmaz
+// (ses zaten hazır). Dosya yoksa ya da helper ulaşılamazsa normal yola düşülür.
+if (!job.ses_task_id && !(Array.isArray(job.ses_parcalar) && job.ses_parcalar.length)) {
+  let harici = null;
+  try {
+    const ctxH = await jobContext.olustur(job);
+    const fH = await claude.formatOku(ctxH);
+    // Dil adı → kod tek yerde (yerel-ses.js): "İspanyolca" küçük harfe çevrilince noktalı i yüzünden
+    // "ispanyol" ile başlamıyor ve hizalama İngilizce yapılıyordu.
+    const dil = yerelSes.dilKodu(fH.dil);
+    if (ctxH.channelId) harici = await kanalIstemci.hariciSesAl(ctxH.channelId, kanalIstemci.isKlasorAdi(job), job.anlatim, dil);
+  } catch (e) {
+    await log.uyari("SESLENDIRME", "harici ses denetlenemedi, GenAIPro yoluna geçiliyor: " + (e && e.message ? e.message : e), { jobId: job.id });
+  }
+  if (harici) {
+    await gorseldb.sesEkle(job.id, harici.blob);
+    delete job.ses_url;
+    delete job.telaffuz_uygulanan;
+    const mikro = parsers.yapisikKelimeleriAyir(harici.srt, job.anlatim).srt;
+    const kelimeZ = parsers.kelimeZamanlariSrtden(mikro);
+    if (kelimeZ && kelimeZ.length) job.kelime_zamanlari = kelimeZ; else delete job.kelime_zamanlari;
+    job.altyazi_srt = parsers.mikroSrtToNormalSrt(mikro);
+    job.altyazi_kaynak_mod = "active_word";
+    job.harici_ses = { dosya: harici.dosya, eslesme: harici.eslesme, sure: harici.sure };
+    if (!parsers.srtCueSayisi(job.altyazi_srt)) throw new Error("SES_ALTYAZI_YOK: harici ses hizalaması geçerli SRT üretmedi");
+    await log.basari("SESLENDIRME", `DIŞARIDAN SES (${harici.dosya}): ${Math.round(harici.sure)} sn, ${harici.kelime} kelime, Whisper eşleşmesi %${Math.round((harici.eslesme || 0) * 100)} — GenAIPro kredisi harcanmadı`, { jobId: job.id });
+    if ((harici.eslesme || 0) < 0.8) await log.uyari("SESLENDIRME", "harici ses eşleşmesi %80'in altında — ses senaryodan sapıyor olabilir, draft_zamanlama'yı dikkatle kontrol et", { jobId: job.id });
+    artifact.uretildi(job, "ses", { senaryoRev: job.artifacts?.senaryo?.rev || 0 });
+    job.durum = sonrakiDurum(job, "ACIKLAMA_YAZILIYOR");
+    return;
+  }
+}
+
+if (yerelEtkin) {
+  await yerelSes.yerelSeslendir(job, ctxYerel, { state, sonrakiDurum });
   return;
 }
 
