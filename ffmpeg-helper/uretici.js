@@ -396,8 +396,15 @@ function olustur({ repoKok, yuklemeDir, ciktiDir, ffmpeg = "ffmpeg", ffprobe = "
     if (!paket.tanim.gorselSozluk) return "";
     const yol = path.resolve(paket.proje, paket.tanim.gorselSozluk);
     if (!yol.startsWith(path.resolve(paket.proje)) || !fs.existsSync(yol)) return "";
+    // Sözlüğün yanında denetim modülü varsa onun okuyucusu: elle yazılan sözlük + nesne kütüphanesinin
+    // kendi kelimeleri birleşik gelir (2026-11-16). Yoksa yalnız JSON.
     let s;
-    try { s = JSON.parse(fs.readFileSync(yol, "utf8")); } catch (e) { return ""; }
+    try {
+      const modul = path.join(path.dirname(yol), "gorsel-denetim.mjs");
+      s = fs.existsSync(modul) ? require(modul).sozlukOku(yol) : JSON.parse(fs.readFileSync(yol, "utf8"));
+    } catch (e) {
+      try { s = JSON.parse(fs.readFileSync(yol, "utf8")); } catch (e2) { return ""; }
+    }
     const satirlar = (s.nesneler || []).map((n) => `| ${(n.kelimeler || []).slice(0, 4).join(", ")} | ${(n.gosteren || []).join(" or ")} |`);
     const yok = (s.cizilemez || []).map((c) => (c.kelimeler || []).slice(0, 4).join(", "));
     const bas = [

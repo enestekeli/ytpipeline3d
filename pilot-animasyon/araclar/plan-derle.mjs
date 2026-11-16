@@ -16,9 +16,24 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {planDenetle, sozlukOku} from './gorsel-denetim.mjs';
+import {hedefDenetle, odaKur} from '../src/bina-kit/nesneler/yerlesim.mjs';
 
 const KOK = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SEMA = JSON.parse(fs.readFileSync(path.join(KOK, 'src/bina-kit/katalog.sema.json'), 'utf8'));
+/** Nesne kütüphanesi (tek kaynak): odaKesit'in nesne adları ve nesneye özgü durum alanları şemaya buradan girer. */
+export const NESNELER = JSON.parse(fs.readFileSync(path.join(KOK, 'src/bina-kit/nesneler/nesneler.json'), 'utf8')).nesneler;
+{
+	const alanlar = SEMA.tipler.odaKesit?.p?.odalar?.oge?.alanlar?.nesneler?.oge?.alanlar;
+	if (alanlar) {
+		alanlar.nesne.secenek = Object.keys(NESNELER);
+		for (const [ad, kat] of Object.entries(NESNELER))
+			for (const [alan, sema] of Object.entries(kat.durumlar ?? {})) {
+				const {aciklama, ...temiz} = sema;
+				if (alanlar[alan] && JSON.stringify(alanlar[alan]) !== JSON.stringify(temiz)) throw new Error(`nesneler.json: "${ad}.${alan}" başka bir nesnede farklı türle tanımlı`);
+				alanlar[alan] = temiz;
+			}
+	}
+}
 
 export const ORTUSME = {aydinger: 0.8};
 export const GIRIS = {aydinger: 0.5, beyaz: 0.45, kesme: 0.1};
@@ -122,7 +137,7 @@ const SAKIN_TIPLER = ['kapak', 'pafta', 'asBuilt', 'belge', 'grafikLevha', 'oran
 /** Kartın ekranda kalabileceği en uzun süre (sn): fazlası durgun ekran. */
 const KART_EN_COK = {pafta: 6.5, kapak: 7.5, asBuilt: 12};
 /** Tip başına en çok pay (varsayılan %30). */
-const CESIT_SINIR = {temelKesit: 0.5, tesisatKesit: 0.5, banyoElektrik: 0.65};
+const CESIT_SINIR = {temelKesit: 0.5, tesisatKesit: 0.5, banyoElektrik: 0.65, odaKesit: 0.65};
 const SOGUK_ACILIS_YASAK = new Set(['kapak', 'pafta', 'asBuilt', 'sayac', 'veriIzgara', 'grafikLevha', 'oranCubugu', 'zamanRayi', 'malzemeBloklari', 'belge']);
 
 function nesne(deger, alanlar, yol, b, hatalar) {
@@ -363,6 +378,95 @@ export function derle(taslak, zamanlama, secenekler = {}) {
 				if (e.n === 'kuvet-alani' && (!p.kuvetAlani || (p.kuvetAlani.oda ?? 0) !== (e.oda ?? 0))) hatalar.push(`${yol}.p.etiketler[${k}].n: "kuvet-alani" needs kuvetAlani on that room`);
 			}
 			for (const [k, y] of (p.yakin ?? []).entries()) odaVar(k, `yakin[${k}].oda`, y?.oda);
+			const ilk = Math.min(...p.odalar.map((o) => o?.t ?? 0));
+			if (ilk > 1.5) hatalar.push(`${yol}.p.odalar: the first room appears at ${yuvarla(ilk, 1)} s; it must draw within 1.5 s`);
+		}
+		if (s.tip === 'odaKesit' && p.odalar) {
+			const n = p.odalar.length;
+			const odaVar = (alan, v) => {
+				if (v !== undefined && (!Number.isInteger(v) || v >= n)) hatalar.push(`${yol}.p.${alan}: room ${v} does not exist; rooms are 0..${n - 1}`);
+			};
+			const kurulu = p.odalar.map((o, k) => {
+				if (!o) return null;
+				const ky = `${yol}.p.odalar[${k}].kapi`;
+				if (o.kapi !== undefined && o.kapi !== false) {
+					if (!o.kapi || typeof o.kapi !== 'object' || Array.isArray(o.kapi)) hatalar.push(`${ky}: expected false (no door) or {duvar, x | z, genislik, yukseklik}`);
+					else {
+						for (const a of Object.keys(o.kapi)) if (!['duvar', 'x', 'z', 'genislik', 'yukseklik'].includes(a)) hatalar.push(`${ky}.${a}: unknown field; allowed: duvar, x, z, genislik, yukseklik`);
+						if (o.kapi.duvar !== undefined && !['arka', 'sol', 'sag'].includes(o.kapi.duvar)) hatalar.push(`${ky}.duvar: use arka | sol | sag`);
+						for (const [a, lo, hi] of [['genislik', 0.6, 1.4], ['yukseklik', 1.8, 2.4], ['x', -2.5, 2.5], ['z', 0, 4]])
+							if (o.kapi[a] !== undefined && (typeof o.kapi[a] !== 'number' || o.kapi[a] < lo || o.kapi[a] > hi)) hatalar.push(`${ky}.${a}: expected a number ${lo}..${hi}`);
+					}
+				}
+				const r = odaKur(o, NESNELER, `${yol}.p.odalar[${k}]`);
+				hatalar.push(...r.hatalar);
+				const {G, D, H, kapi} = r.olcu;
+				if (kapi) {
+					const boy = kapi.duvar === 'arka' ? G : D;
+					const alt = kapi.duvar === 'arka' ? -G / 2 : 0;
+					if (kapi.u0 < alt + 0.05 || kapi.u1 > alt + boy - 0.05) hatalar.push(`${ky}: the door (${yuvarla(kapi.u0, 2)}..${yuvarla(kapi.u1, 2)} m) does not fit on the ${kapi.duvar} wall`);
+					if (kapi.h > H - 0.1) hatalar.push(`${ky}.yukseklik: the door is taller than the room`);
+				}
+				for (const pc of r.olcu.pencereler) {
+					const boy = pc.duvar === 'arka' ? G : D;
+					const alt = pc.duvar === 'arka' ? -G / 2 : 0;
+					if (pc.u0 < alt + 0.05 || pc.u1 > alt + boy - 0.05) hatalar.push(`${yol}.p.odalar[${k}].pencere: the window does not fit on the ${pc.duvar} wall`);
+					if (kapi && kapi.duvar === pc.duvar && pc.u0 < kapi.u1 && pc.u1 > kapi.u0) hatalar.push(`${yol}.p.odalar[${k}].pencere: the window overlaps the door`);
+				}
+				return r;
+			});
+			const hedefBak = (alan, ad, odaNo) => {
+				const o = kurulu[Math.min(n - 1, Math.max(0, odaNo ?? 0))];
+				if (!o || typeof ad !== 'string') return;
+				const h = hedefDenetle(ad, o, p);
+				if (h) hatalar.push(`${yol}.p.${alan}: "${ad}" — ${h}`);
+			};
+			const nesneBak = (alan, ad, odaNo) => {
+				if (typeof ad === 'string' && ad.includes('.')) return hatalar.push(`${yol}.p.${alan}: "${ad}" — give the object id only (no anchor)`);
+				hedefBak(alan, ad, odaNo);
+			};
+			for (const [k, x] of (p.isik ?? []).entries()) {
+				odaVar(`isik[${k}].oda`, x?.oda);
+				const o = kurulu[x?.oda ?? 0];
+				if (o && !o.nesneler.some((q) => q.kat.isikKaynagi)) uyarilar.push(`${etiket}: isik[${k}] lights room ${x?.oda ?? 0}, which has no light (add "tavan-lambasi")`);
+			}
+			odaVar('plan.oda', p.plan?.oda);
+			for (const [k, a] of (p.alanlar ?? []).entries()) {
+				if (!a) continue;
+				odaVar(`alanlar[${k}].oda`, a.oda);
+				nesneBak(`alanlar[${k}].nesne`, a.nesne, a.oda);
+			}
+			for (const [k, y] of (p.yaylar ?? []).entries()) {
+				if (!y) continue;
+				odaVar(`yaylar[${k}].oda`, y.oda);
+				hedefBak(`yaylar[${k}].merkez`, y.merkez, y.oda);
+			}
+			for (const [k, kb] of (p.kablolar ?? []).entries()) {
+				if (!kb) continue;
+				odaVar(`kablolar[${k}].oda`, kb.oda);
+				nesneBak(`kablolar[${k}].bas`, kb.bas, kb.oda);
+				nesneBak(`kablolar[${k}].bit`, kb.bit, kb.oda);
+			}
+			// etiket / yakın plan hedefi var mı; alan/yay etiketi o alan belirmeden gelmesin, başka odanın alanını göstermesin
+			const olayaBagli = (alan, e) => {
+				const m = /^(alan|yay)(\d+)$/.exec(e.n ?? '');
+				if (!m) return;
+				const o = (m[1] === 'alan' ? p.alanlar : p.yaylar)?.[Number(m[2])];
+				if (!o) return;
+				if ((o.oda ?? 0) !== (e.oda ?? 0)) hatalar.push(`${yol}.p.${alan}.n: "${e.n}" belongs to room ${o.oda ?? 0}; set oda: ${o.oda ?? 0}`);
+				if (typeof e.t === 'number' && typeof o.t === 'number' && e.t < o.t - 0.05) hatalar.push(`${yol}.p.${alan}.t: the label comes before ${e.n} appears (${yuvarla(o.t, 1)} s)`);
+			};
+			for (const [k, e] of (p.etiketler ?? []).entries()) {
+				if (!e) continue;
+				odaVar(`etiketler[${k}].oda`, e.oda);
+				hedefBak(`etiketler[${k}].n`, e.n, e.oda);
+				olayaBagli(`etiketler[${k}]`, e);
+			}
+			for (const [k, y] of (p.yakin ?? []).entries()) {
+				if (!y) continue;
+				odaVar(`yakin[${k}].oda`, y.oda);
+				if (y.n && y.n !== 'genel') hedefBak(`yakin[${k}].n`, y.n, y.oda);
+			}
 			const ilk = Math.min(...p.odalar.map((o) => o?.t ?? 0));
 			if (ilk > 1.5) hatalar.push(`${yol}.p.odalar: the first room appears at ${yuvarla(ilk, 1)} s; it must draw within 1.5 s`);
 		}

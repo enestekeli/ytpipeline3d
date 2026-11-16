@@ -1,0 +1,100 @@
+{
+  "_aciklama": "Nesne kütüphanesi kataloğu (2026-11-16, 1. aşama). TEK KAYNAK: bileşenler (nesneler/*.tsx) yerleşimi, derleyici (araclar/plan-derle.mjs) doğrulamayı ve çakışma denetimini, anlatım–görsel sözlüğü (araclar/gorsel-denetim.mjs) kelimeleri, KATALOG.md'nin nesne tablosu (araclar/nesne-katalog.mjs --yaz) buradan okur. Yerel eksenler: x nesnenin genişliği (sağa +), y yukarı, z duvardan odaya doğru (nesnenin önü +z). Duvar/zemin nesnesinde yerel z = 0 dayandığı duvarın yüzüdür; tavan nesnesinde yerel y = 0 tavanın alt yüzüdür (nesne -y'ye sarkar). 'kutu' yerel eksen hizalı sınır kutusu [x0,x1,y0,y1,z0,z1] (m); duvara olan 3–4 mm pay geometrinin içindedir. 'yer': zemin (duvara ya da serbest), duvar (duvara asılı), tavan. 'varsayilanY': yerleşimde y verilmezse yerel başlangıcın döşemeden yüksekliği. 'capalar': etiket/yakın plan noktaları (konumları bileşen dosyasında); ilki varsayılan çapadır. 'durumlar': plan JSON'unda nesneye yazılabilen alanlar. 'tepki': sahne olayına bağlı durum (isik → lamba yanar, düğme döner, ip çekilir). 'kelimeler': anlatımda bu nesneyi söyleyen İngilizce kelimeler (küçük harf).",
+  "surum": 1,
+  "nesneler": {
+    "kuvet": {
+      "en": "bathtub", "aile": "banyo", "sinif": "tesisat", "yer": "zemin",
+      "aciklama": "a 1.7 m bath with a tap at the right end",
+      "kutu": [-0.85, 0.85, 0, 0.75, 0, 0.75],
+      "varsayilanY": 0,
+      "kelimeler": ["bathtub", "tub", "bath tub", "the bath"],
+      "capalar": {"on": "front face of the bath", "ic": "inside the bath", "ust": "the rim, top centre", "erisim": "where a bather's shoulder is (centre of a reach arc)", "musluk": "the tap"},
+      "icKutu": [-0.77, 0.77, 0.11, 0.54, 0.084, 0.666],
+      "durumlar": {"su": {"tur": "sayi", "enAz": 0, "enCok": 1, "aciklama": "water level 0..1"}}
+    },
+    "lavabo": {
+      "en": "sink", "aile": "banyo", "sinif": "tesisat", "yer": "duvar",
+      "aciklama": "a wall-hung basin with a tap and the U-shaped trap under it",
+      "kutu": [-0.3, 0.3, 0.36, 1.03, 0, 0.48],
+      "varsayilanY": 0,
+      "kelimeler": ["sink", "basin", "washbasin", "wash basin"],
+      "capalar": {"on": "front of the basin", "ust": "the basin bowl", "musluk": "the tap", "sifon": "the trap under the basin"},
+      "durumlar": {"su": {"tur": "sayi", "enAz": 0, "enCok": 1, "aciklama": "water held in the trap 0..1 (default 1)"}}
+    },
+    "ayna": {
+      "en": "mirror", "aile": "banyo", "sinif": "mobilya", "yer": "duvar",
+      "aciklama": "a mirror on the wall; bugu: true fogs it over until the light is on",
+      "kutu": [-0.28, 0.28, -0.325, 0.325, 0, 0.05],
+      "varsayilanY": 1.525,
+      "kelimeler": ["mirror"],
+      "capalar": {"yuz": "the mirror glass", "merkez": "the mirror centre"},
+      "durumlar": {"bugu": {"tur": "mantik", "aciklama": "fogged mirror"}},
+      "durumSozlugu": [{"ad": "fogged mirror", "durum": "bugu", "deger": true}]
+    },
+    "klozet": {
+      "en": "toilet", "aile": "banyo", "sinif": "tesisat", "yer": "zemin",
+      "aciklama": "a toilet with its cistern against the wall",
+      "kutu": [-0.22, 0.22, 0, 0.84, 0, 0.64],
+      "varsayilanY": 0,
+      "kelimeler": ["toilet", "toilets", "wc", "lavatory"],
+      "capalar": {"on": "front of the bowl", "ust": "the seat", "rezervuar": "the cistern"},
+      "durumlar": {}
+    },
+    "cekme-ip": {
+      "en": "pull cord switch", "aile": "banyo", "sinif": "elektrik", "yer": "tavan",
+      "aciklama": "UK ceiling pull-cord switch: a small box on the ceiling, a cord hanging to about 1 m with a weight at the end; pulled when the light event comes",
+      "kutu": [-0.055, 0.055, -0.07, 0, -0.055, 0.055],
+      "sarkar": {"alan": "ipUcu", "varsayilan": 1.05},
+      "varsayilanY": 0,
+      "kelimeler": ["pull cord", "pull-cord", "cord", "ceiling switch"],
+      "capalar": {"ip": "the cord, half way down", "ip-ucu": "the weight at the end of the cord", "kutu": "the switch box on the ceiling", "dugme": "the switching parts in the box"},
+      "durumlar": {"ipUcu": {"tur": "sayi", "enAz": 0.6, "enCok": 1.8, "aciklama": "height of the cord end above the floor, m (default 1.05)"}},
+      "tepki": {"isik": "cek"}
+    },
+    "duvar-dugmesi": {
+      "en": "wall switch", "aile": "elektrik", "sinif": "elektrik", "yer": "duvar",
+      "aciklama": "a US plate light switch (toggle up = on); flips when the light event comes",
+      "kutu": [-0.05, 0.05, -0.075, 0.075, 0, 0.035],
+      "varsayilanY": 1.2,
+      "kelimeler": ["wall switch", "light switch", "plate switch", "switch by the door", "toggle switch"],
+      "capalar": {"dugme": "the toggle"},
+      "durumlar": {},
+      "tepki": {"isik": "acik"}
+    },
+    "gfci-priz": {
+      "en": "GFCI outlet", "aile": "elektrik", "sinif": "elektrik", "yer": "duvar",
+      "aciklama": "a US GFCI socket: two outlets and red TEST / black RESET buttons",
+      "kutu": [-0.037, 0.037, -0.06, 0.06, 0, 0.02],
+      "varsayilanY": 1.05,
+      "kelimeler": ["gfci", "outlet", "outlets", "test button", "reset button"],
+      "capalar": {"priz": "the socket face"},
+      "durumlar": {}
+    },
+    "tiras-prizi": {
+      "en": "shaver socket", "aile": "elektrik", "sinif": "elektrik", "yer": "duvar",
+      "aciklama": "a UK shaver-only socket (two round pins)",
+      "kutu": [-0.07, 0.07, -0.045, 0.045, 0, 0.019],
+      "varsayilanY": 1.45,
+      "kelimeler": ["shaver socket", "shaver point", "shaver-only", "shaver"],
+      "capalar": {"priz": "the socket face"},
+      "durumlar": {}
+    },
+    "tavan-lambasi": {
+      "en": "ceiling light", "aile": "elektrik", "sinif": "elektrik", "yer": "tavan",
+      "aciklama": "a flat round ceiling light; lights the room at the light event",
+      "kutu": [-0.2, 0.2, -0.065, 0, -0.2, 0.2],
+      "varsayilanY": 0,
+      "kelimeler": ["ceiling light", "light fitting", "ceiling fitting"],
+      "capalar": {"lamba": "the light", "merkez": "the light centre"},
+      "durumlar": {},
+      "tepki": {"isik": "acik"},
+      "isikKaynagi": true
+    }
+  },
+  "sahneSozlugu": [
+    {"ad": "floor plan", "gosteren": ["odaKesit:plan"]},
+    {"ad": "dashed line", "gosteren": ["odaKesit:kablolar", "odaKesit:yaylar"]},
+    {"ad": "zones", "kelimeler": ["zone 0", "zone 1", "zone 2", "zones", "bathroom zones"], "gosteren": ["odaKesit:alanlar", "banyoElektrik:bolgeler"]},
+    {"ad": "reach", "kelimeler": ["within reach", "out of reach", "arm's reach"], "gosteren": ["odaKesit:yaylar", "banyoElektrik:erisim"]}
+  ]
+}

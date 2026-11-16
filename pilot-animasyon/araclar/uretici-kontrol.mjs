@@ -15,6 +15,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {derle} from './plan-derle.mjs';
+import {katalogGuncelle} from './nesne-katalog.mjs';
 
 const KOK = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const hatalar = [];
@@ -38,6 +39,16 @@ for (const t of semada) if (!katalog.includes(`\`${t}\``)) hatalar.push(`KATALOG
 for (const [aile, tablo] of Object.entries({kesit: sema.capalar.kesit, oda: sema.capalar.oda, ev: sema.capalar.ev.kutu})) {
 	for (const ad of Object.keys(tablo)) if (!katalog.includes(ad)) uyarilar.push(`KATALOG.md çapayı anmıyor: ${aile}/${ad}`);
 }
+
+// 2b. nesne kütüphanesi: KATALOG.md'nin nesne tablosu nesneler.json'dan üretilmiş ve güncel mi
+const nesneKatalog = JSON.parse(oku('src/bina-kit/nesneler/nesneler.json'));
+try {
+	if (katalogGuncelle(katalog, nesneKatalog) !== katalog) hatalar.push('KATALOG.md nesne tablosu eski: node araclar/nesne-katalog.mjs --yaz');
+} catch (e) {
+	hatalar.push(`KATALOG.md nesne tablosu: ${e.message}`);
+}
+const nesneKaydi = oku('src/bina-kit/nesneler/banyo.tsx');
+for (const ad of Object.keys(nesneKatalog.nesneler)) if (!nesneKaydi.includes(`'${ad}': {Bilesen`) && !nesneKaydi.includes(`${ad}: {Bilesen`)) hatalar.push(`nesne kataloğunda var, bileşeni kayıtlı değil: ${ad}`);
 
 // 3
 const taslak = JSON.parse(oku('araclar/ornek/taslak.json'));

@@ -18,6 +18,7 @@ import {AbKiyas, Akis, Belge, GrafikLevha, IcMekan, OranCubugu, Sayac, ZamanRayi
 import {TemelKesit} from './sahneler-d';
 import {SifonDetay, TesisatKesit} from './sahneler-e';
 import {BanyoElektrik, DugmeDetay, KacakDetay} from './sahneler-g';
+import {OdaKesit} from './oda-kesit';
 import {DeneyDuzengi, PatlatilmisDuvar, RontgenDetay, TehlikeRotasi} from './sahneler-f';
 import {AsBuilt, AntetSeridi, Kase, KapakPaftasi, PaftaKarti, type PaftaBilgi, PaftaListesi, RevizyonNotu} from './pafta';
 import {AltyaziPayi, BolumEtiketi, type Anahtar, GorselDil, type GorselDilAyar, Kimlik, type KimlikTip, METIN, PAFTA, RenderKalitesi, type RenderKalite, SERIF, SahneSure, ara, yumusat} from './temel';
@@ -66,6 +67,8 @@ export const SAHNE_TIPLERI: Record<string, HerhangiSahne> = {
 	patlatilmisDuvar: PatlatilmisDuvar,
 	tehlikeRotasi: TehlikeRotasi,
 	deneyDuzengi: DeneyDuzengi,
+	// genel oda kesiti: nesne kütüphanesinden adla yerleşen nesneler (oda-kesit.tsx, nesneler/, NESNELER.md)
+	odaKesit: OdaKesit,
 };
 
 /** Çerçeve (kart) sahneleri: çizim evresi, antet şeridi yok; altyazı antet kutusunun üstünde. */

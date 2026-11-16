@@ -12,13 +12,51 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const KOK = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+export const NESNE_KATALOG_YOLU = path.join(KOK, 'src', 'bina-kit', 'nesneler', 'nesneler.json');
 
-export function sozlukOku(dosya = path.join(KOK, 'araclar', 'gorsel-sozluk.json')) {
+/**
+ * Elle yazılan sözlük + nesne kütüphanesinin kendi kelimeleri (src/bina-kit/nesneler/nesneler.json).
+ * Her nesne "odaKesit:nesne=<ad>" gösterenini getirir; durumSozlugu "odaKesit:<durum>=<değer>",
+ * sahneSozlugu odaKesit özelliklerini. Aynı adlı ya da ortak kelimeli el girdisine eklenir (kelime +
+ * gösteren birleşir), yoksa yeni girdi olur. Yeni nesne eklenince sözlüğe elle yazmak gerekmez.
+ */
+export function sozlukBirlestir(el, katalog) {
+	const out = {...el, nesneler: (el.nesneler ?? []).map((n) => ({...n, kelimeler: [...(n.kelimeler ?? [])], gosteren: [...(n.gosteren ?? [])]})), cizilemez: el.cizilemez ?? []};
+	const ekle = (ad, kelimeler, gosteren) => {
+		const kl = (kelimeler ?? []).map((k) => String(k).toLowerCase());
+		let hedef = out.nesneler.find((n) => n.ad === ad) ?? out.nesneler.find((n) => n.kelimeler.some((k) => kl.includes(k.toLowerCase())));
+		if (!hedef) {
+			if (!kl.length) return;
+			hedef = {ad, kelimeler: [], gosteren: [], kaynak: 'nesneler.json'};
+			out.nesneler.push(hedef);
+		}
+		for (const k of kl) if (!hedef.kelimeler.includes(k)) hedef.kelimeler.push(k);
+		for (const g of gosteren) if (!hedef.gosteren.includes(g)) hedef.gosteren.push(g);
+	};
+	for (const [ad, kat] of Object.entries(katalog?.nesneler ?? {})) {
+		ekle(kat.en ?? ad, kat.kelimeler, [`odaKesit:nesne=${ad}`]);
+		for (const d of kat.durumSozlugu ?? []) ekle(d.ad, d.kelimeler, [`odaKesit:${d.durum}=${d.deger}`]);
+	}
+	for (const s of katalog?.sahneSozlugu ?? []) ekle(s.ad, s.kelimeler, s.gosteren ?? []);
+	return out;
+}
+
+export function nesneKatalogOku(dosya = NESNE_KATALOG_YOLU) {
 	try {
 		return JSON.parse(fs.readFileSync(dosya, 'utf8'));
 	} catch {
-		return {nesneler: [], cizilemez: []};
+		return {nesneler: {}, sahneSozlugu: []};
 	}
+}
+
+export function sozlukOku(dosya = path.join(KOK, 'araclar', 'gorsel-sozluk.json'), nesneDosya = NESNE_KATALOG_YOLU) {
+	let el;
+	try {
+		el = JSON.parse(fs.readFileSync(dosya, 'utf8'));
+	} catch {
+		el = {nesneler: [], cizilemez: []};
+	}
+	return sozlukBirlestir(el, nesneKatalogOku(nesneDosya));
 }
 
 const kacis = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -99,7 +137,8 @@ export function planDenetle(sozluk, sahneler, birimler, enFazla = 10) {
 			const s = sahneler[a.i];
 			const ayniTip = gosterenler.filter((g) => g.tip === s.tip);
 			if (!ayniTip.length || ayniTip.some((g) => sahneGosterir(s, g))) continue;
-			yerel.push(`narration–picture: sahneler[${a.i}] (${s.tip}, b${s.birim}) says "${a.k}" but the scene does not show ${n.ad}; set ${ayniTip.map((g) => (g.deger !== undefined ? `${g.anahtar}: ${g.deger}` : g.anahtar)).join(' or ')}.`);
+			const oneri = ayniTip.map((g) => (g.anahtar === 'nesne' ? `add {"nesne": "${g.deger}"} to a room's nesneler` : g.deger !== undefined ? `set ${g.anahtar}: ${g.deger}` : `set ${g.anahtar}`));
+			yerel.push(`narration–picture: sahneler[${a.i}] (${s.tip}, b${s.birim}) says "${a.k}" but the scene does not show ${n.ad}; ${oneri.join(' or ')}.`);
 		}
 		uyarilar.push(...yerel);
 		// genel: planda bu nesneyi çizen hiçbir sahne yok ve yerel öneri de çıkmadı → sahne ekle ya da cümleyi değiştir
