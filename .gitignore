@@ -13,6 +13,8 @@ secrets/
 *.log
 *.tmp
 *.bak
+/yt-extension.pem
+/pilot-animasyon/.render-cache/
 
 # Common generated output
 node_modules/
@@ -62,3 +64,11 @@ ffmpeg-helper/native-host/com.ytpipeline.helper.json
 # API anahtarları: kanallar/<kanal>/secrets/anahtarlar.json. kanallar/* kuralı tek başına yeter;
 # ileride bir kanal klasörü istisnayla repoya alınırsa secrets/'i geri almasın diye EN SONDA durur.
 **/secrets/
+
+# 3B kod hattı (ytpipeline3d): büyük medya, pazar araştırması ve doğrulama kareleri repoya girmez
+/yt-extension.crx
+/kanalanalizleri/
+/pilot-animasyon/deneme-*/ses.wav
+/pilot-animasyon/deneme-*/ses/
+/pilot-animasyon/deneme-*/qc-*/
+/pilot-animasyon/public/buzdagi/
