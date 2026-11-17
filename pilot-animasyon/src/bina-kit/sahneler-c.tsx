@@ -334,6 +334,8 @@ export type AbKiyasP = {
 	sag: {ev: EvTip; baslik: string; deger?: string; t?: number; kar?: boolean; buz?: boolean};
 	/** Değerlerin belirme saniyesi. */
 	tDeger?: number;
+	/** Hangi tarafın değeri vurgu renginde (kırmızı) yazılır; varsayılan sag. Sorunlu taraf solda ise "sol". */
+	vurgu?: 'sol' | 'sag' | 'yok';
 };
 
 export const AbKiyas: SahneBilesen<AbKiyasP> = ({sn, p, kamera}) => {
@@ -378,7 +380,7 @@ export const AbKiyas: SahneBilesen<AbKiyasP> = ({sn, p, kamera}) => {
 								<span style={{fontFamily: MONO, fontSize: 30, color: renk, marginRight: 14}}>{i === 0 ? 'A' : 'B'}</span>
 								{s.baslik}
 							</div>
-							{s.deger ? <Sayi x={alt.x} y={alt.y + 44} deger={s.deger} op={dop} boy={48} renk={i === 1 ? renk : PAFTA.grafit} /> : null}
+							{s.deger ? <Sayi x={alt.x} y={alt.y + 44} deger={s.deger} op={dop} boy={48} renk={i === ({sol: 0, sag: 1, yok: -1} as const)[p.vurgu ?? 'sag'] ? renk : PAFTA.grafit} /> : null}
 						</React.Fragment>
 					);
 				});
