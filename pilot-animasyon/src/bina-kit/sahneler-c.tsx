@@ -67,7 +67,8 @@ export const IcMekan: SahneBilesen<IcMekanP> = ({sn, p, kamera}) => {
 					// kanepe arka duvarda, yüzü kameraya: oturan figür önden görünür (arkadan bakınca bacaklar kolçağa giriyor gibiydi)
 					{k: [-0.8, taban, -1.55] as V3, don: 0, poz: 'oturan' as const},
 					// ayakta figür kameraya üç çeyrek döner (tam profilde tek kollu, tek bacaklı görünüyordu)
-					{k: [2.4, taban, -0.5] as V3, don: 0.3, poz: 'ayakta' as const},
+					// pencerenin önünden çekildi: başı pencere işaretiyle (revizyon bulutu) üst üste biniyordu
+					{k: [2.7, taban, 0.9] as V3, don: 0.3, poz: 'ayakta' as const},
 				]
 			: [{k: [1.6, taban, 1.2] as V3, don: -Math.PI * 0.75, poz: 'ayakta' as const}]);
 	const etkinCapalar = Object.fromEntries((p.isaretler ?? []).flatMap((m, i) => m.etiket && yumusat(ara(sn, [m.t, m.t + 0.6], [0, 1])) > 0.5 ? [[`isaret-${i}`, m.n]] : [])) as Record<string, V3>;
@@ -86,7 +87,9 @@ export const IcMekan: SahneBilesen<IcMekanP> = ({sn, p, kamera}) => {
 					const s = izd(m.n);
 					const u = yumusat(ara(sn, [m.t, m.t + 0.6], [0, 1]));
 					const r = m.r ?? 44;
-					const yon = m.yon ?? (s.x > 960 ? 'sag' : 'sol');
+					// yazı sığdığı tarafa: sağ yarıdaki pencerenin etiketi sağa yazılınca kadrajdan taşıyordu
+					const gerek = (m.etiket?.length ?? 0) * 28 * 0.55 + 24 + 90 + 50 + r;
+					const yon = m.yon ?? (s.x + gerek > 1880 ? 'sol' : s.x - gerek < 40 ? 'sag' : s.x > 960 ? 'sag' : 'sol');
 					return (
 						<React.Fragment key={i}>
 							<Isaret x={s.x} y={s.y} r={r} u={u} n={i + 1} />

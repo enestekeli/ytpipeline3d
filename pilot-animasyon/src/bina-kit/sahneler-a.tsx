@@ -479,7 +479,8 @@ export const KatmanYakin: SahneBilesen<KatmanYakinP> = ({sn, p: p0, kamera}) => 
 						const y = 0.05 + ((yol < 0 ? yol + H : yol) * (H - 0.05)) / H;
 						const xx = bosluk.merkez + (d.x - 0.5) * bosluk.k * 0.7;
 						return (
-							<mesh key={i} position={[xx, y, -d.z * D]}>
+							// parçacık hacim değil akış işaretidir: geometri denetimi dışı (iki parçacık rastgele üst üste gelebiliyor)
+							<mesh key={i} position={[xx, y, -d.z * D]} userData={{denetim: {disi: true}}}>
 								<sphereGeometry args={[p.parcacik === 'su' ? 0.014 : 0.01, 8, 6]} />
 								<meshBasicMaterial color={p.parcacik === 'su' ? '#4f78c4' : '#8c8a86'} toneMapped={false} />
 							</mesh>
