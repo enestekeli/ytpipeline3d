@@ -363,7 +363,10 @@ export const AbKiyas: SahneBilesen<AbKiyasP> = ({sn, p, kamera}) => {
 			golgeAlan={22}
 			ust={(an, izd) => {
 				// iki başlık aynı satırda (perspektifte biri yukarı kaçmasın), antet şeridinin ve üst kenarın altında
-				const baslikY = Math.max(150, Math.min(...taraflar.map((s) => izd([s.x, EV_YUK[s.ev] + tablaH + 1.0, 0]).y)));
+				const hamY = Math.min(...taraflar.map((s) => izd([s.x, EV_YUK[s.ev] + tablaH + 1.0, 0]).y));
+				const baslikY = Math.max(150, hamY);
+				// kamera tek eve yakınken başlık 150 px'e sıkışıp çatının üstüne biniyordu: sıkışacağı yerde söner
+				const baslikGor = ara(hamY, [70, 140], [0, 1]);
 				return taraflar.map((s, i) => {
 					const ust = {...izd([s.x, EV_YUK[s.ev] + tablaH + 1.0, 0]), y: baslikY};
 					const alt = izd([s.x, 0, 4.8]);
@@ -371,7 +374,7 @@ export const AbKiyas: SahneBilesen<AbKiyasP> = ({sn, p, kamera}) => {
 					const dop = ara(sn, [p.tDeger ?? 2, (p.tDeger ?? 2) + 0.5], [0, 1]);
 					return (
 						<React.Fragment key={i}>
-							<div style={{position: 'absolute', left: ust.x - 300, width: 600, top: ust.y - 50, textAlign: 'center', fontFamily: yazi, fontWeight: 600, fontSize: 40, color: PAFTA.grafit, opacity: op}}>
+							<div style={{position: 'absolute', left: ust.x - 300, width: 600, top: ust.y - 50, textAlign: 'center', fontFamily: yazi, fontWeight: 600, fontSize: 40, color: PAFTA.grafit, opacity: op * baslikGor}}>
 								<span style={{fontFamily: MONO, fontSize: 30, color: renk, marginRight: 14}}>{i === 0 ? 'A' : 'B'}</span>
 								{s.baslik}
 							</div>

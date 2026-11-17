@@ -411,7 +411,8 @@ const KATMAN_SIRA = ['#c9a477', '#e9c46a', '#a7a39b', '#ecebe7', '#b4553c'];
 export const katmanRengi = (ad: string, i: number) => KATMAN_RENKLERI.find(([d]) => d.test(ad))?.[1] ?? KATMAN_SIRA[i % KATMAN_SIRA.length];
 
 export const KatmanYakin: SahneBilesen<KatmanYakinP> = ({sn, p: p0, kamera}) => {
-	const p = {...p0, katmanlar: p0.katmanlar.map((l, i) => (l.renk || !l.ad ? l : {...l, renk: katmanRengi(l.ad, i)}))};
+	// adında hava/boşluk geçen katman hava boşluğu olarak kalır ("2 in air space" etiketli boşluk)
+	const p = {...p0, katmanlar: p0.katmanlar.map((l, i) => (l.renk || !l.ad || /air|gap|space|cavity|vent/i.test(l.ad) ? l : {...l, renk: katmanRengi(l.ad, i)}))};
 	const H = p.yukseklik ?? 2.2;
 	const D = 1.4;
 	const acik = p.aralik ?? 0.22;
