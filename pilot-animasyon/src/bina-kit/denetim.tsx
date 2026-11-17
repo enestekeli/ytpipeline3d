@@ -50,7 +50,86 @@ const useDenetimSurumu = () =>
 		() => denetimSurumu,
 	);
 
-type Parca = {m: THREE.Mesh; obb: OBB; kutu: THREE.Box3; renk: string; veri: DenetimVeri; montaj?: THREE.Object3D};
+type Govde = {v: THREE.Vector3[]; n: THREE.Vector3[]; e: THREE.Vector3[]};
+type Parca = {m: THREE.Mesh; obb: OBB; kutu: THREE.Box3; renk: string; veri: DenetimVeri; montaj?: THREE.Object3D; govde?: Govde | null};
+
+/** İnce ayar: OBB kaba bir kutudur; üçgen prizma (beşik alın üçgeni) ya da koni gibi kutu olmayan bir parçanın
+ *  kutusu boş köşeleri de kapsar, üstüne oturan kar örtüsü "çarpışıyor" görünür. OBB'ler kesişince parçaların
+ *  dünya köşe noktaları üzerinde ayırma ekseni testi (SAT) yapılır. Aday eksenler: yüz normalleri ve kenar yönlerinin
+ *  çapraz çarpımları. Herhangi bir eksende izdüşümler ayrıksa köşe noktalarının dışbükey zarfları, dolayısıyla
+ *  parçalar da kesişmez (iç bükey bir parçada da doğru: zarf parçayı kapsar). Yani bu adım hiçbir gerçek çakışmayı
+ *  gizleyemez; yalnız kutu yaklaşımının sahte çakışmalarını eler. */
+const GOVDE_KOSE_SINIRI = 256;
+const yonEkle = (liste: THREE.Vector3[], d: THREE.Vector3) => {
+	const L = d.length();
+	if (L < 1e-9) return;
+	const u = d.clone().divideScalar(L);
+	for (const x of liste) if (Math.abs(x.dot(u)) > 0.9999) return;
+	liste.push(u);
+};
+const govdeAl = (p: Parca): Govde | null => {
+	if (p.govde !== undefined) return p.govde;
+	p.govde = null;
+	const g = p.m.geometry;
+	const pos = g.attributes.position as THREE.BufferAttribute | undefined;
+	if (!pos || pos.count > GOVDE_KOSE_SINIRI) return null;
+	const v: THREE.Vector3[] = [];
+	for (let i = 0; i < pos.count; i++) v.push(new THREE.Vector3().fromBufferAttribute(pos, i).applyMatrix4(p.m.matrixWorld));
+	const idx = g.index;
+	const ucgen = idx ? idx.count / 3 : pos.count / 3;
+	const n: THREE.Vector3[] = [];
+	const e: THREE.Vector3[] = [];
+	const ab = new THREE.Vector3();
+	const ac = new THREE.Vector3();
+	const bc = new THREE.Vector3();
+	for (let t = 0; t < ucgen; t++) {
+		const i0 = idx ? idx.getX(t * 3) : t * 3;
+		const i1 = idx ? idx.getX(t * 3 + 1) : t * 3 + 1;
+		const i2 = idx ? idx.getX(t * 3 + 2) : t * 3 + 2;
+		ab.subVectors(v[i1], v[i0]);
+		ac.subVectors(v[i2], v[i0]);
+		bc.subVectors(v[i2], v[i1]);
+		yonEkle(n, new THREE.Vector3().crossVectors(ab, ac));
+		yonEkle(e, ab);
+		yonEkle(e, ac);
+		yonEkle(e, bc);
+	}
+	if (!n.length) return null;
+	p.govde = {v, n, e};
+	return p.govde;
+};
+const izdusum = (v: THREE.Vector3[], ax: THREE.Vector3): [number, number] => {
+	let lo = Infinity;
+	let hi = -Infinity;
+	for (const q of v) {
+		const f = q.dot(ax);
+		if (f < lo) lo = f;
+		if (f > hi) hi = f;
+	}
+	return [lo, hi];
+};
+/** true: iki parça arasında ayırma ekseni var (kesişim yok ya da OBB küçültmesiyle aynı 2×4 mm temas payının altında). */
+const govdeAyrik = (a: Parca, b: Parca, pay = 0.008): boolean => {
+	const ga = govdeAl(a);
+	const gb = govdeAl(b);
+	if (!ga || !gb) return false;
+	const ayir = (ax: THREE.Vector3) => {
+		const [a0, a1] = izdusum(ga.v, ax);
+		const [b0, b1] = izdusum(gb.v, ax);
+		return Math.min(a1, b1) - Math.max(a0, b0) < pay;
+	};
+	for (const ax of ga.n) if (ayir(ax)) return true;
+	for (const ax of gb.n) if (ayir(ax)) return true;
+	const c = new THREE.Vector3();
+	for (const ea of ga.e)
+		for (const eb of gb.e) {
+			c.crossVectors(ea, eb);
+			const L = c.length();
+			if (L < 1e-6) continue;
+			if (ayir(c.divideScalar(L))) return true;
+		}
+	return false;
+};
 
 const denetimVerisi = (o: THREE.Object3D): DenetimVeri => {
 	const sonuc: DenetimVeri = {};
@@ -128,6 +207,7 @@ export const CarpismaDenetci: React.FC = () => {
 				if (izinliKesisim(a, b)) continue;
 				if (!a.kutu.intersectsBox(b.kutu)) continue;
 				if (!a.obb.intersectsOBB(b.obb)) continue;
+				if (govdeAyrik(a, b)) continue;
 				ara.copy(a.kutu).intersect(b.kutu);
 				const d = ara.getSize(new THREE.Vector3());
 				const derin = Math.min(d.x, d.y, d.z);

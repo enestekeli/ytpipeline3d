@@ -43,16 +43,28 @@ export const Kulube: React.FC<{k: V3; don?: number; kar?: boolean; buz?: boolean
 				{[1, -1].map((s) => (
 					<group key={s} position={[0, yc, (s * yarim) / 2]} rotation={[s * egim, 0, 0]}>
 						<Kutu b={[w + 0.5, 0.1, uz]} k={[0, -0.05, 0]} renk="#9a948c" cizgi={0.45} />
-						<Kutu b={[w + 0.46, 0.14, 0.05]} k={[0, -0.13, (s * uz) / 2]} renk={alin} cizgi={0.45} />
-						{kar ? <Kutu b={[w + 0.42, 0.11, uz - 0.06]} k={[0, 0.051, 0]} renk={KAR} cizgi={0.3} /> : null}
-						{buz ? <Kutu b={[w + 0.38, 0.2, 0.36]} k={[0, 0.051, s * (uz / 2 - 0.2)]} renk={BUZ} cizgi={0.35} /> : null}
+						{/* alın tahtası panelin ucunun hemen dışında (panelin içine girmez) */}
+						<Kutu b={[w + 0.46, 0.14, 0.05]} k={[0, -0.13, s * (uz / 2 + 0.027)]} renk={alin} cizgi={0.45} />
+						{/* kar ve buz yan yana (iç içe değil), kendi montajları: geometri denetimi tarar */}
+						{kar ? (() => {
+							const a = -uz / 2 + 0.12;
+							const b = uz / 2 - 0.03 - (buz ? 0.36 : 0);
+							return <Kutu b={[w + 0.42, 0.11, b - a]} k={[0, 0.051, (s * (a + b)) / 2]} renk={KAR} cizgi={0.3} denetim={{montaj: true, sinif: 'kar'}} />;
+						})() : null}
+						{buz ? <Kutu b={[w + 0.38, 0.2, 0.36 - 0.004]} k={[0, 0.051, s * (uz / 2 - 0.03 - 0.18)]} renk={BUZ} cizgi={0.35} denetim={{montaj: true, sinif: 'kar'}} /> : null}
 					</group>
 				))}
 				{buz
 					? [1, -1].map((s) => {
-							const y = yc - 0.13 * Math.cos(egim) - (uz / 2) * Math.sin(egim);
-							const z = s * (yarim - 0.13 * Math.sin(egim));
-							return <Sarkitlar key={s} a={[-(w + 0.3) / 2, y, z]} b={[(w + 0.3) / 2, y, z]} boy={0.4} tohum={s > 0 ? 13 : 17} />;
+							// alın tahtasının dış alt köşesi (en alçak noktası)
+							const L = uz / 2 + 0.052;
+							const y = yc - 0.13 * Math.cos(egim) - L * Math.sin(egim);
+							const z = s * (yarim + 0.052 * Math.cos(egim) - 0.13 * Math.sin(egim));
+							return (
+								<group key={s} userData={{denetim: {montaj: true, sinif: 'kar'}}}>
+									<Sarkitlar a={[-(w + 0.3) / 2, y - 0.008, z]} b={[(w + 0.3) / 2, y - 0.008, z]} boy={0.4} tohum={s > 0 ? 13 : 17} />
+								</group>
+							);
 						})
 					: null}
 			</group>

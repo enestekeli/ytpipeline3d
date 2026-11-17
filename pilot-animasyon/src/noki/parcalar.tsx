@@ -480,8 +480,14 @@ export const EskiEv: React.FC<{k: V3; w?: number; d?: number; tip?: 'kirma' | 'b
 								<Kutu b={[w + 0.8, 0.16, uz]} k={[0, -0.08, 0]} renk="#ffffff" map={tekrarliDoku('kiremit', (w + 0.8) / 3, uz / 3)} cizgi={0.45} />
 								<Kutu b={[w + 0.76, 0.22, 0.07]} k={[0, -0.2, (s * uz) / 2]} renk={T} cizgi={0.45} cizgiRenk={tc} />
 								{/* kar örtüsü: kiremidin üstünde; buz sırtı: saçak kenarında, karın içinden kalın çıkar */}
-								{kar ? <Kutu b={[w + 0.72, 0.13, uz - 0.08]} k={[0, 0.081, 0]} renk={KAR} cizgi={0.3} /> : null}
-								{buz ? <Kutu b={[w + 0.66, 0.24, 0.46]} k={[0, 0.081, s * (uz / 2 - 0.27)]} renk={BUZ} cizgi={0.35} /> : null}
+								{/* kar ve buz yan yana, iç içe değil: kar mahyadan 0,15 m sonra başlar (iki yamacın karı mahyada kesişmez),
+								    buz varsa saçaktaki 0,46 m'lik şerit buzundur. Kendi montajları: geometri denetimi bu parçaları da tarar. */}
+								{kar ? (() => {
+									const a = -uz / 2 + 0.15;
+									const b = uz / 2 - 0.04 - (buz ? 0.46 : 0);
+									return <Kutu b={[w + 0.72, 0.13, b - a]} k={[0, 0.081, (s * (a + b)) / 2]} renk={KAR} cizgi={0.3} denetim={{montaj: true, sinif: 'kar'}} />;
+								})() : null}
+								{buz ? <Kutu b={[w + 0.66, 0.24, 0.46 - 0.004]} k={[0, 0.081, s * (uz / 2 - 0.04 - 0.23)]} renk={BUZ} cizgi={0.35} denetim={{montaj: true, sinif: 'kar'}} /> : null}
 							</group>
 						);
 					})}
@@ -490,10 +496,16 @@ export const EskiEv: React.FC<{k: V3; w?: number; d?: number; tip?: 'kirma' | 'b
 								const yarim = d / 2 + o;
 								const uz = yarim / Math.cos(egim);
 								const yc = besik.yuk - (yarim / 2) * Math.tan(egim) + 0.1;
-								// alın tahtasının alt kenarı (panel çerçevesinden döndürülmüş): sarkıtlar buradan sarkar
-								const y = yc - 0.2 * Math.cos(egim) - (uz / 2) * Math.sin(egim);
-								const z = s * (yarim - 0.2 * Math.sin(egim));
-								return <Sarkitlar key={`s${s}`} a={[-(w + 0.6) / 2, y, z]} b={[(w + 0.6) / 2, y, z]} tohum={s > 0 ? 3 : 7} />;
+								// alın tahtasının DIŞ alt köşesi (panel çerçevesinden döndürülmüş; tahtanın en alçak noktası):
+								// sarkıtlar buradan sarkar. Tahtanın ortası alınırsa eğimden ötürü sarkıt ucu tahtanın içine girer.
+								const L = uz / 2 + 0.035;
+								const y = yc - 0.2 * Math.cos(egim) - L * Math.sin(egim);
+								const z = s * (yarim + 0.035 * Math.cos(egim) - 0.2 * Math.sin(egim));
+								return (
+									<group key={`s${s}`} userData={{denetim: {montaj: true, sinif: 'kar'}}}>
+										<Sarkitlar a={[-(w + 0.6) / 2, y - 0.008, z]} b={[(w + 0.6) / 2, y - 0.008, z]} tohum={s > 0 ? 3 : 7} />
+									</group>
+								);
 							})
 						: null}
 				</group>

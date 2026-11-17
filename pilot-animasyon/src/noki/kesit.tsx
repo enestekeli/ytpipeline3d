@@ -97,15 +97,32 @@ export const KesitEv: React.FC<{k: V3; sacak?: number; opak?: number; hayalet?: 
 			<group key={`ca${s}`} position={[s * (X - uzX / 2 + sacak), ortaY, z0]} rotation={[0, 0, -s * aci]}>
 				<K b={[L, 0.1, D + 0.02]} k={[0, 0, 0]} renk={AHSAP} ahsap />
 				<K b={[L + 0.04, 0.08, D + 0.06]} k={[0, 0.1, 0]} renk={CATI} />
-				{kar ? <K b={[L, 0.14, D]} k={[0, 0.181, 0]} renk={KAR} c={0.7} /> : null}
-				{buz ? <K b={[0.55, 0.26, D]} k={[s * (L / 2 - 0.3), 0.181, 0]} renk={BUZ} c={0.8} /> : null}
+				{/* kar ve buz yan yana: kar mahyadan 0,15 m sonra başlar, buz varsa saçaktaki 0,55 m'lik şerit buzdur; kendi montajları (denetlenir) */}
+				{kar ? (() => {
+					const a = -L / 2 + 0.15;
+					const b = L / 2 - 0.03 - (buz ? 0.55 : 0);
+					return (
+						<group userData={{denetim: {montaj: true, sinif: 'kar'}}}>
+							<K b={[b - a, 0.14, D]} k={[(s * (a + b)) / 2, 0.181, 0]} renk={KAR} c={0.7} />
+						</group>
+					);
+				})() : null}
+				{buz ? (
+					<group userData={{denetim: {montaj: true, sinif: 'kar'}}}>
+						<K b={[0.55 - 0.004, 0.26, D]} k={[s * (L / 2 - 0.03 - 0.275), 0.181, 0]} renk={BUZ} c={0.8} />
+					</group>
+				) : null}
 			</group>,
 		);
 		if (buz) {
 			// sarkıtlar: oluk varsa oluğun altından, yoksa çatı tahtasının ucundan (kesitte önden arkaya sıra)
 			const xu = s * uzX + (sacak > 0.15 ? s * 0.08 : 0);
 			const yu = ust + 0.05 - sacak * egim - (sacak > 0.15 ? 0.1 : 0.02);
-			parcalar.push(<Sarkitlar key={`sk${s}`} a={[xu, yu, -D + 0.15]} b={[xu, yu, -0.05]} tohum={s > 0 ? 5 : 11} />);
+			parcalar.push(
+				<group key={`sk${s}`} userData={{denetim: {montaj: true, sinif: 'kar'}}}>
+					<Sarkitlar a={[xu, yu - 0.004, -D + 0.15]} b={[xu, yu - 0.004, -0.05]} tohum={s > 0 ? 5 : 11} />
+				</group>,
+			);
 		}
 		// saçak ucu: alın tahtası + yağmur oluğu
 		if (sacak > 0.15) {
