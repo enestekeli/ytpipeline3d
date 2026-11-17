@@ -395,7 +395,23 @@ const DirsekEtiket: React.FC<{x: number; y: number; satir: number; hiza: number;
 	);
 };
 
-export const KatmanYakin: SahneBilesen<KatmanYakinP> = ({sn, p, kamera}) => {
+/** Adı olan ama rengi verilmemiş katmana adından renk (katalog: yalnız adı da rengi de olmayan katman hava boşluğudur;
+ *  kit eskiden rengi olmayan her katmanı boşluk sayıp çizmiyordu — çatı arası videosunda üç sahne boş kaldı). */
+const KATMAN_RENKLERI: [RegExp, string][] = [
+	[/shingle|tile|slate|roof cover|felt|membrane/i, '#6f6c68'],
+	[/deck|sheathing|board|plywood|osb|timber|wood|stud|rafter|joist/i, '#c9a477'],
+	[/insulation|wool|batt|foam|fiberglass|fibreglass/i, '#e9c46a'],
+	[/ceiling|drywall|plaster|gypsum/i, '#ecebe7'],
+	[/brick/i, '#b4553c'],
+	[/block|concrete|masonry|stone/i, '#a7a39b'],
+	[/vapou?r|barrier|wrap/i, '#8fb3d9'],
+	[/siding|cladding|render/i, '#e2ddd2'],
+];
+const KATMAN_SIRA = ['#c9a477', '#e9c46a', '#a7a39b', '#ecebe7', '#b4553c'];
+export const katmanRengi = (ad: string, i: number) => KATMAN_RENKLERI.find(([d]) => d.test(ad))?.[1] ?? KATMAN_SIRA[i % KATMAN_SIRA.length];
+
+export const KatmanYakin: SahneBilesen<KatmanYakinP> = ({sn, p: p0, kamera}) => {
+	const p = {...p0, katmanlar: p0.katmanlar.map((l, i) => (l.renk || !l.ad ? l : {...l, renk: katmanRengi(l.ad, i)}))};
 	const H = p.yukseklik ?? 2.2;
 	const D = 1.4;
 	const acik = p.aralik ?? 0.22;

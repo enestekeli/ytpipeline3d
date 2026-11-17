@@ -13,7 +13,7 @@ import {Delta, RevizyonBulutu} from './pafta';
 import {Etiket, Kimlik, KirmiziDaire, PAFTA, RENK, SERIF, Sahne3D, Sayi, TEKNIK, type V3, ara, tohumlu, useYazi, yumusat} from './temel';
 
 type EvTip = 'kutu' | 'egimli' | 'kirma' | 'besik';
-const Ev: React.FC<{tip: EvTip; k: V3; h?: number}> = ({tip, k, h}) =>
+const Ev: React.FC<{tip: EvTip; k: V3; h?: number; kar?: boolean; buz?: boolean}> = ({tip, k, h, kar, buz}) =>
 	tip === 'kutu' ? (
 		<KutuEv k={k} w={5.4} d={6.0} h={h ?? 5.8} />
 	) : tip === 'egimli' ? (
@@ -21,12 +21,15 @@ const Ev: React.FC<{tip: EvTip; k: V3; h?: number}> = ({tip, k, h}) =>
 	) : tip === 'kirma' ? (
 		<EskiEv k={k} w={6.6} d={6.2} />
 	) : (
-		<EskiEv k={k} w={6.6} d={6.2} tip="beşik" />
+		<EskiEv k={k} w={6.6} d={6.2} tip="beşik" kar={kar} buz={buz} />
 	);
 
 // ================================================================ 6. İŞARETLİ EV
 export type IsaretliEvP = {
 	ev?: EvTip;
+	/** Beşik çatıda kar örtüsü / saçakta buz sırtı + sarkıtlar. */
+	kar?: boolean;
+	buz?: boolean;
 	/** n: 3D nokta (ev merkezine göre), r: piksel yarıçap, etiket: yan yazı. */
 	isaretler: {t: number; n: V3; r?: number; etiket?: string; carpi?: boolean}[];
 };
@@ -150,7 +153,7 @@ export const IsaretliEv: SahneBilesen<IsaretliEvP> = ({sn, p, kamera}) => {
 				});
 			}}
 		>
-			<Ev tip={tip} k={[0, 0, 0]} />
+			<Ev tip={tip} k={[0, 0, 0]} kar={p.kar} buz={p.buz} />
 		</Sahne3D>
 	);
 };
@@ -622,6 +625,9 @@ export const Sokak: SahneBilesen<SokakP> = ({sn, p, kamera}) => {
 // ================================================================ 11. KESİT
 export type KesitSahneP = {
 	sacak?: number;
+	/** Çatıda kar örtüsü (kesitte kalınlığı görünür) / saçak ucunda buz sırtı + sarkıtlar. */
+	kar?: boolean;
+	buz?: boolean;
 	ikinci?: {sacak: number};
 	yagmur?: {t: number};
 	islak?: {t: number; kuru: number};
@@ -680,7 +686,7 @@ export const KesitSahne: SahneBilesen<KesitSahneP> = ({sn, p, kamera}) => {
 				);
 			}}
 		>
-			<KesitEv k={[solX, 0, 0]} sacak={sacak} />
+			<KesitEv k={[solX, 0, 0]} sacak={sacak} kar={p.kar} buz={p.buz} />
 			{p.ikinci ? <KesitEv k={[5.0, 0, 0]} sacak={p.ikinci.sacak} kutuTip={p.ikinci.sacak < 0.2} /> : null}
 			{isl > 0 && p.islak ? <IslakDuvar x={duvar - 0.012} y0={0.5} y1={KESIT.ust} D={KESIT.D} kuru={p.islak.kuru} opak={isl} /> : null}
 			{yag > 0 ? <Yagmur sn={sn} opak={yag} alan={[-24, 14, 0, 13, -7, 2.5]} /> : null}

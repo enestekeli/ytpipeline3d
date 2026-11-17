@@ -4,7 +4,7 @@
  */
 import React, {useMemo} from 'react';
 import * as THREE from 'three';
-import {Kenarli, Kutu, P, tekrarliDoku} from './parcalar';
+import {BUZ, KAR, Kenarli, Kutu, P, Sarkitlar, tekrarliDoku} from './parcalar';
 
 type V3 = [number, number, number];
 
@@ -17,13 +17,16 @@ const CATI = '#b9b6b1';
 
 export const KESIT = {W: 7.2, D: 4.0, t: 0.18, ust: 6.15, egim: 0.4};
 
-/** Önü kesik iki katlı ev. sacak: çatı taşma (m). hayalet: blueprint görünümü. */
-export const KesitEv: React.FC<{k: V3; sacak?: number; opak?: number; hayalet?: boolean; kutuTip?: boolean}> = ({
+/** Önü kesik iki katlı ev. sacak: çatı taşma (m). hayalet: blueprint görünümü.
+ *  kar: çatıda kar örtüsü (kesitte kalınlığı görünür); buz: saçak ucunda buz sırtı + oluktan sarkıtlar. */
+export const KesitEv: React.FC<{k: V3; sacak?: number; opak?: number; hayalet?: boolean; kutuTip?: boolean; kar?: boolean; buz?: boolean}> = ({
 	k,
 	sacak = 0.6,
 	opak = 1,
 	hayalet = false,
 	kutuTip = false,
+	kar = false,
+	buz = false,
 }) => {
 	const {W, D, t, ust, egim} = KESIT;
 	const X = W / 2;
@@ -94,8 +97,16 @@ export const KesitEv: React.FC<{k: V3; sacak?: number; opak?: number; hayalet?: 
 			<group key={`ca${s}`} position={[s * (X - uzX / 2 + sacak), ortaY, z0]} rotation={[0, 0, -s * aci]}>
 				<K b={[L, 0.1, D + 0.02]} k={[0, 0, 0]} renk={AHSAP} ahsap />
 				<K b={[L + 0.04, 0.08, D + 0.06]} k={[0, 0.1, 0]} renk={CATI} />
+				{kar ? <K b={[L, 0.14, D]} k={[0, 0.181, 0]} renk={KAR} c={0.7} /> : null}
+				{buz ? <K b={[0.55, 0.26, D]} k={[s * (L / 2 - 0.3), 0.181, 0]} renk={BUZ} c={0.8} /> : null}
 			</group>,
 		);
+		if (buz) {
+			// sarkıtlar: oluk varsa oluğun altından, yoksa çatı tahtasının ucundan (kesitte önden arkaya sıra)
+			const xu = s * uzX + (sacak > 0.15 ? s * 0.08 : 0);
+			const yu = ust + 0.05 - sacak * egim - (sacak > 0.15 ? 0.1 : 0.02);
+			parcalar.push(<Sarkitlar key={`sk${s}`} a={[xu, yu, -D + 0.15]} b={[xu, yu, -0.05]} tohum={s > 0 ? 5 : 11} />);
+		}
 		// saçak ucu: alın tahtası + yağmur oluğu
 		if (sacak > 0.15) {
 			const xu = s * uzX;

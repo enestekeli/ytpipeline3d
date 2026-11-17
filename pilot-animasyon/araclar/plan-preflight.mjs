@@ -115,9 +115,12 @@ try {
 		if (kuralAcik('capa_gorunurlugu')) for (const x of sonCapaDurumu.values()) if (x && x.gorunur === false) {
 			// Örtülü/kadraj dışı çapa kabul edilmez; fakat etiketi ortak katman gerçekten gizlediyse
 			// ekranda asılı bir kılavuz kalmaz. hamOp görünmek istediğini, op son görünürlüğü taşır.
+			// Kadraj dışı + gizli etiket serbest (yakın planda başka nesneye bakılırken etiket söner, tasarım gereği).
+			// ÖRTÜLÜ çapa ise serbest değil: anlatım etiketi isterken ekranda hiçbir şey olmuyor. Çatı arası videosunda
+			// (2026-11-17) çatı çapaları çatı levhasının içinde kaldı; etiketler ve hava yolları gizlendi, preflight temiz dedi.
 			const bagli = [...tumEtiketKayitlari].reverse().find((e) => e.capaId === x.ad && Number(e.hamOp ?? e.op) > 0.5);
-			const guvenleGizli = !!bagli && Number(bagli.op) <= 0.5;
-			if (!guvenleGizli) sorun.push({tur: x.ortulu ? 'capa_ortulu' : 'capa_kadraj_disinda', metin: x.ad});
+			const guvenleGizli = !!bagli && Number(bagli.op) <= 0.5 && !x.ortulu;
+			if (!guvenleGizli) sorun.push({tur: x.ortulu ? (bagli ? 'etiket_gizlendi_capa_ortulu' : 'capa_ortulu') : 'capa_kadraj_disinda', metin: bagli?.metin ?? x.ad});
 		}
 		const kameraIcinde = ucD.reduce((n, x) => n + (Array.isArray(x?.kameraIcinde) ? x.kameraIcinde.length : 0), 0);
 		if (kuralAcik('kamera_geometrisi') && kameraIcinde) sorun.push({tur: 'kamera_geometri_icinde', adet: kameraIcinde});

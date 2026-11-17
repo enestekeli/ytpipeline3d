@@ -273,6 +273,32 @@ export const Pencere: React.FC<{w: number; h: number; k: V3; eski?: boolean; don
 	);
 };
 
+// ---------------------------------------------------------------- kış: kar örtüsü, buz sırtı, sarkıtlar (2026-11-17)
+export const KAR = '#fbfbf8';
+export const BUZ = '#cfe6f2';
+/** Saçak altından sarkan buz sarkıtları: üst uçları a→b doğrusu boyunca, sivri uç aşağı. Tohumlu: her karede aynı. */
+export const Sarkitlar: React.FC<{a: V3; b: V3; aralik?: number; boy?: number; tohum?: number}> = ({a, b, aralik = 0.3, boy = 0.55, tohum = 3}) => {
+	const geo = useMemo(() => new THREE.ConeGeometry(0.045, 1, 7), []);
+	const uz = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+	const n = Math.max(2, Math.floor(uz / aralik));
+	let s = tohum * 9301 + 49297;
+	const r = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
+	return (
+		<group>
+			{Array.from({length: n}, (_, i) => {
+				const u = (i + 0.5) / n;
+				const h = boy * (0.35 + 0.65 * r());
+				const p: V3 = [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u];
+				return (
+					<mesh key={i} geometry={geo} position={[p[0], p[1] - h / 2, p[2]]} rotation={[Math.PI, 0, 0]} scale={[1, h, 1]}>
+						<meshStandardMaterial color={BUZ} roughness={0.25} />
+					</mesh>
+				);
+			})}
+		</group>
+	);
+};
+
 // ---------------------------------------------------------------- yeni kutu ev
 export const KutuEv: React.FC<{k: V3; w?: number; h?: number; d?: number; don?: number}> = ({k, w = 6.2, h = 6.0, d = 6.4, don = 0}) => {
 	const duvar = tekrarliDoku('siding', w / 2.4, h / 2.4);
@@ -387,12 +413,15 @@ const kirmaCatiGeo = (W: number, D: number, o: number, egim: number) => {
 	return {g, yuk, x0, z0};
 };
 
-export const EskiEv: React.FC<{k: V3; w?: number; d?: number; tip?: 'kirma' | 'beşik'; don?: number; saydam?: number}> = ({
+/** kar: çatıda kar örtüsü; buz: saçak kenarında buz sırtı + sarkıtlar (yalnız beşik çatı; kırma çatıda yok sayılır). */
+export const EskiEv: React.FC<{k: V3; w?: number; d?: number; tip?: 'kirma' | 'beşik'; don?: number; saydam?: number; kar?: boolean; buz?: boolean}> = ({
 	k,
 	w = 7.6,
 	d = 6.8,
 	tip = 'kirma',
 	don = 0,
+	kar = false,
+	buz = false,
 }) => {
 	const H = 5.7;
 	const o = 0.9;
@@ -450,9 +479,23 @@ export const EskiEv: React.FC<{k: V3; w?: number; d?: number; tip?: 'kirma' | 'b
 							<group key={s} position={[0, besik.yuk - (yarim / 2) * Math.tan(egim) + 0.1, (s * yarim) / 2]} rotation={[s * egim, 0, 0]}>
 								<Kutu b={[w + 0.8, 0.16, uz]} k={[0, -0.08, 0]} renk="#ffffff" map={tekrarliDoku('kiremit', (w + 0.8) / 3, uz / 3)} cizgi={0.45} />
 								<Kutu b={[w + 0.76, 0.22, 0.07]} k={[0, -0.2, (s * uz) / 2]} renk={T} cizgi={0.45} cizgiRenk={tc} />
+								{/* kar örtüsü: kiremidin üstünde; buz sırtı: saçak kenarında, karın içinden kalın çıkar */}
+								{kar ? <Kutu b={[w + 0.72, 0.13, uz - 0.08]} k={[0, 0.081, 0]} renk={KAR} cizgi={0.3} /> : null}
+								{buz ? <Kutu b={[w + 0.66, 0.24, 0.46]} k={[0, 0.081, s * (uz / 2 - 0.27)]} renk={BUZ} cizgi={0.35} /> : null}
 							</group>
 						);
 					})}
+					{buz
+						? [1, -1].map((s) => {
+								const yarim = d / 2 + o;
+								const uz = yarim / Math.cos(egim);
+								const yc = besik.yuk - (yarim / 2) * Math.tan(egim) + 0.1;
+								// alın tahtasının alt kenarı (panel çerçevesinden döndürülmüş): sarkıtlar buradan sarkar
+								const y = yc - 0.2 * Math.cos(egim) - (uz / 2) * Math.sin(egim);
+								const z = s * (yarim - 0.2 * Math.sin(egim));
+								return <Sarkitlar key={`s${s}`} a={[-(w + 0.6) / 2, y, z]} b={[(w + 0.6) / 2, y, z]} tohum={s > 0 ? 3 : 7} />;
+							})
+						: null}
 				</group>
 			)}
 			{/* pencereler (turuncu çerçeve) */}

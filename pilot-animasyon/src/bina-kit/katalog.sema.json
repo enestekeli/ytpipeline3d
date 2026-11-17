@@ -41,7 +41,7 @@
         "vurgu": { "tur": "secenek", "secenek": ["turuncu", "kirmizi", "x", "soru"] }, "t": { "tur": "zaman" } } } },
       "etiket": { "tur": "metin", "enFazla": 28 }, "iptal": { "tur": "zaman" } } },
     "isaretliEv": { "enAzSure": 4, "p": {
-      "ev": { "tur": "secenek", "secenek": ["kutu", "egimli", "kirma", "besik"] },
+      "ev": { "tur": "secenek", "secenek": ["kutu", "egimli", "kirma", "besik"] }, "kar": { "tur": "mantik" }, "buz": { "tur": "mantik" },
       "isaretler": { "tur": "dizi", "zorunlu": true, "enAzOge": 1, "enFazlaOge": 4, "oge": { "tur": "nesne", "alanlar": {
         "t": { "tur": "zaman", "zorunlu": true }, "n": { "tur": "nokta", "zorunlu": true, "capa": "ev" }, "r": { "tur": "sayi", "enAz": 24, "enCok": 70 },
         "etiket": { "tur": "metin", "enFazla": 26 }, "carpi": { "tur": "mantik" } } } } } },
@@ -158,7 +158,7 @@
       "katmanlar": { "tur": "dizi", "enAzOge": 2, "enFazlaOge": 6, "oge": { "tur": "nesne", "alanlar": {
         "ad": { "tur": "metin", "enFazla": 18 }, "renk": { "tur": "renk", "zorunlu": true } } } } } },
     "kesit": { "enAzSure": 4, "p": {
-      "sacak": { "tur": "sayi", "enAz": 0, "enCok": 1.2 }, "ikinci": { "tur": "nesne", "alanlar": { "sacak": { "tur": "sayi", "zorunlu": true } } },
+      "sacak": { "tur": "sayi", "enAz": 0, "enCok": 1.2 }, "kar": { "tur": "mantik" }, "buz": { "tur": "mantik" }, "ikinci": { "tur": "nesne", "alanlar": { "sacak": { "tur": "sayi", "zorunlu": true } } },
       "yagmur": { "tur": "nesne", "alanlar": { "t": { "tur": "zaman", "zorunlu": true } } },
       "islak": { "tur": "nesne", "alanlar": { "t": { "tur": "zaman", "zorunlu": true }, "kuru": { "tur": "sayi", "zorunlu": true } } },
       "olcu": { "tur": "nesne", "alanlar": { "t": { "tur": "zaman", "zorunlu": true }, "metin": { "tur": "metin", "zorunlu": true, "enFazla": 10 } } },
@@ -201,7 +201,7 @@
         "t": { "tur": "zaman", "zorunlu": true }, "n": { "tur": "nokta", "zorunlu": true, "capa": "oda" }, "r": { "tur": "sayi", "enAz": 24, "enCok": 70 },
         "etiket": { "tur": "metin", "enFazla": 22 }, "yon": { "tur": "secenek", "secenek": ["sol", "sag", "ust"] } } } } } },
     "akis": { "enAzSure": 5, "p": {
-      "kesit": { "tur": "mantik" },
+      "kesit": { "tur": "mantik" }, "kar": { "tur": "mantik" }, "buz": { "tur": "mantik" },
       "yollar": { "tur": "dizi", "zorunlu": true, "enAzOge": 1, "enFazlaOge": 4, "oge": { "tur": "nesne", "alanlar": {
         "noktalar": { "tur": "dizi", "zorunlu": true, "enAzOge": 2, "enFazlaOge": 10, "oge": { "tur": "nokta", "capa": "kesit" } },
         "tur": { "tur": "secenek", "secenek": ["su", "isi", "hava"] }, "boru": { "tur": "mantik" }, "t": { "tur": "zaman" },
@@ -210,10 +210,10 @@
       "yil": { "tur": "metin", "zorunlu": true, "enFazla": 10 }, "baslik": { "tur": "metin", "zorunlu": true, "enFazla": 40 },
       "alinti": { "tur": "metin", "zorunlu": true, "enFazla": 58 }, "kaynak": { "tur": "metin", "enFazla": 60 }, "t": { "tur": "zaman" }, "satir": { "tur": "sayi", "enAz": 2, "enCok": 12 } } },
     "abKiyas": { "enAzSure": 6, "p": {
-      "sol": { "tur": "nesne", "zorunlu": true, "alanlar": { "ev": { "tur": "secenek", "zorunlu": true, "secenek": ["kutu", "egimli", "kirma", "besik", "teras"] },
-        "baslik": { "tur": "metin", "zorunlu": true, "enFazla": 20 }, "deger": { "tur": "metin", "enFazla": 14 }, "t": { "tur": "zaman" } } },
-      "sag": { "tur": "nesne", "zorunlu": true, "alanlar": { "ev": { "tur": "secenek", "zorunlu": true, "secenek": ["kutu", "egimli", "kirma", "besik", "teras"] },
-        "baslik": { "tur": "metin", "zorunlu": true, "enFazla": 20 }, "deger": { "tur": "metin", "enFazla": 14 }, "t": { "tur": "zaman" } } },
+      "sol": { "tur": "nesne", "zorunlu": true, "alanlar": { "ev": { "tur": "secenek", "zorunlu": true, "secenek": ["kutu", "egimli", "kirma", "besik", "teras", "kulube"] },
+        "baslik": { "tur": "metin", "zorunlu": true, "enFazla": 20 }, "deger": { "tur": "metin", "enFazla": 14 }, "t": { "tur": "zaman" }, "kar": { "tur": "mantik" }, "buz": { "tur": "mantik" } } },
+      "sag": { "tur": "nesne", "zorunlu": true, "alanlar": { "ev": { "tur": "secenek", "zorunlu": true, "secenek": ["kutu", "egimli", "kirma", "besik", "teras", "kulube"] },
+        "baslik": { "tur": "metin", "zorunlu": true, "enFazla": 20 }, "deger": { "tur": "metin", "enFazla": 14 }, "t": { "tur": "zaman" }, "kar": { "tur": "mantik" }, "buz": { "tur": "mantik" } } },
       "tDeger": { "tur": "zaman" } } },
     "oranCubugu": { "enAzSure": 6, "p": {
       "ev": { "tur": "secenek", "secenek": ["kutu", "egimli", "kirma", "besik"] }, "baslik": { "tur": "metin", "enFazla": 40 },
@@ -289,8 +289,8 @@
     "kesit": {
       "dis-duvar-sol": [-3.62, 3.4, -1.0], "dis-duvar-sag": [3.62, 3.4, -1.0], "ic-duvar-sol": [-3.4, 4.6, -1.0], "ic-duvar-sag": [3.4, 4.6, -1.0],
       "arka-duvar-ust": [1.2, 4.6, -3.95], "arka-duvar-alt": [1.2, 1.9, -3.95], "zemin-kat": [0, 0.68, -1.5], "ust-kat": [0, 3.37, -1.5],
-      "tavan": [0, 5.8, -1.5], "cati-sol": [-2.0, 6.9, -1.0], "cati-sag": [2.0, 6.9, -1.0], "mahya": [0, 7.7, -1.0],
-      "sacak-ucu-sol": [-4.2, 5.95, -1.0], "sacak-ucu-sag": [4.2, 5.95, -1.0], "temel": [0, 0.2, -0.15]
+      "tavan": [0.25, 5.7, -0.6], "cati-sol": [-2, 6.72, -0.6], "cati-sag": [2, 6.72, -0.6], "mahya": [0.3, 7.42, -0.6],
+      "sacak-ucu-sol": [-3.95, 5.96, -0.6], "sacak-ucu-sag": [3.95, 5.96, -0.6], "temel": [0, 0.2, -0.15]
     },
     "oda": {
       "tv": [-2.9, 1.15, 0], "kanepe": [0.9, 0.9, 0], "pencere": [1.6, 1.85, -2.35], "lamba": [-2.8, 1.5, -1.8], "arka-duvar": [-0.6, 1.9, -2.4],

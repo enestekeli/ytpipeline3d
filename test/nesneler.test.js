@@ -203,4 +203,19 @@ export default async function nesneTestleri() {
     dogru(s.dosyalar.odaKesit.includes("src/bina-kit/nesneler/gltf.tsx"));
     dogru(!s.dosyalar.banyoElektrik.some((d) => d.endsWith(".glb")), "banyoElektrik model kullanmaz");
   });
+
+  await test("kış: kar/buz yalnız beşik çatı ve kulübede; kulübe abKiyas'ta; kesit çatı çapaları çatı levhasının altında", () => {
+    const taslak = ornek("taslak.json"), zaman = ornek("zamanlama.json");
+    const sahne = (p) => { const t = kopya(taslak); t.sahneler[5] = { ...t.sahneler[5], tip: "abKiyas", p }; return derle(t, zaman, {}); };
+    const iyi = sahne({ sol: { ev: "besik", baslik: "House", t: 0.3, kar: true, buz: true }, sag: { ev: "kulube", baslik: "Shed", t: "b13+0.5", kar: true }, tDeger: "b15" });
+    esit(iyi.ok, true, iyi.hatalar.join(" | "));
+    const kotu = sahne({ sol: { ev: "kirma", baslik: "House", t: 0.3, kar: true }, sag: { ev: "kulube", baslik: "Shed", t: "b13+0.5" }, tDeger: "b15" });
+    dogru(!kotu.ok && kotu.hatalar.some((h) => /snow and ice.*only on "besik".*"kirma" has none/.test(h)), kotu.hatalar.join(" | "));
+    const sema = JSON.parse(fs.readFileSync(path.join(KIT, "katalog.sema.json"), "utf8"));
+    // çatı çizgisi y = 6.2 + (3.6 - |x|) * 0.4; çapa çatı tahtasının altında (levhanın içinde değil) ve kesit yüzüne yakın
+    for (const ad of ["cati-sol", "cati-sag", "mahya", "sacak-ucu-sol", "sacak-ucu-sag"]) {
+      const [x, y, z] = sema.capalar.kesit[ad];
+      dogru(y < 6.2 + (3.6 - Math.abs(x)) * 0.4 - 0.05 && z > -1, ad + " çatı tahtasının altında, önde: " + JSON.stringify([x, y, z]));
+    }
+  });
 }

@@ -497,6 +497,14 @@ export function derle(taslak, zamanlama, secenekler = {}) {
 			for (const [k, kol] of p.kolonlar.entries()) if (kol?.merdiven && kol.tip !== 'bodrum') hatalar.push(`${yol}.p.kolonlar[${k}].merdiven: stairs only go into a "bodrum"`);
 			if (n === 3 && (p.etiketler ?? []).filter((e) => (e?.kolon ?? 0) === 1).length > 1) hatalar.push(`${yol}.p.etiketler: the middle of three columns has room for one label only`);
 		}
+		// kar örtüsü / buz sırtı yalnız beşik çatıda ve kulübede çizilir (kırma ve düz çatıda geometri yok)
+		const karli = (ev) => ev === 'besik' || ev === 'kulube';
+		if (s.tip === 'abKiyas')
+			for (const yan of ['sol', 'sag']) {
+				const e = p[yan];
+				if (e && (e.kar || e.buz) && !karli(e.ev)) hatalar.push(`${yol}.p.${yan}: snow and ice (kar / buz) are drawn only on "besik" (gable house) and "kulube" (small shed) roofs; "${e.ev}" has none`);
+			}
+		if (s.tip === 'isaretliEv' && (p.kar || p.buz) && (p.ev ?? 'kutu') !== 'besik') hatalar.push(`${yol}.p: snow and ice (kar / buz) are drawn only on the "besik" (gable) house; set ev: "besik"`);
 		if (s.tip === 'oranCubugu' && p.parcalar) {
 			const t = p.parcalar.reduce((n, x) => n + (x?.oran ?? 0), 0);
 			if (Math.abs(t - 100) > 1.5) hatalar.push(`${yol}.p.parcalar: shares add up to ${t}, they must add up to 100`);
