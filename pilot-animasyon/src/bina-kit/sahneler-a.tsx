@@ -459,7 +459,8 @@ export const KatmanYakin: SahneBilesen<KatmanYakinP> = ({sn, p, kamera}) => {
 			{bosluk && p.parcacik
 				? parcalar.map((d, i) => {
 						const yol = (d.y * H + sn * d.v * (p.parcacik === 'su' ? -1.1 : 0.7)) % H;
-						const y = yol < 0 ? yol + H : yol;
+						// parçacık alttaki tablanın (üstü y = 0,03) üstünde akar: tablaya gömülüyordu (preflight geometri kesişmesi)
+						const y = 0.05 + ((yol < 0 ? yol + H : yol) * (H - 0.05)) / H;
 						const xx = bosluk.merkez + (d.x - 0.5) * bosluk.k * 0.7;
 						return (
 							<mesh key={i} position={[xx, y, -d.z * D]}>

@@ -58,6 +58,8 @@ type Kutu2 = {x0: number; x1: number; y0: number; y1: number};
 export type EtiketYeri = {e: DisEtiketGirdi; x: number; y: number; yon: 'sol' | 'sag' | 'ust' | 'alt'};
 // etiket yazısı 36 px (2026-11-13: 28 px telefonda okunmuyordu)
 export const ETIKET_BOY = 36;
+/** Sol üst antet şeridi (pafta kimliği; preflight güvenli alanı x < 0,32·1920, y < 0,12·1080). Etiket kutusu buraya girmez. */
+export const ANTET = {x1: 615, y1: 130};
 export const kenarYerlesim = (etiketler: DisEtiketGirdi[], kutu: Kutu2, boy = ETIKET_BOY, ustPay = 0, altY?: number, yasakY: number[] = [], engeller: Kutu2[] = []): EtiketYeri[] => {
 	const orta = (kutu.x0 + kutu.x1) / 2;
 	const yer: {e: DisEtiketGirdi; x: number; y: number; yon: 'sol' | 'sag' | 'ust' | 'alt'}[] = [];
@@ -83,7 +85,9 @@ export const kenarYerlesim = (etiketler: DisEtiketGirdi[], kutu: Kutu2, boy = ET
 	for (const e of ust) {
 		const x = Math.max(e.ax, sonX + 420);
 		sonX = x;
-		yer.push({e, x, y: Math.max(130, kutu.y0 - 46 - ustPay), yon: 'ust'});
+		// üst etiket antetin altında kalırsa (kutusunun solu antet genişliğinde) antetin altına iner
+		const ustEn = x - genis(e.genMetin ?? e.metin, e.renk) / 2 < ANTET.x1 ? ANTET.y1 + boy * 0.85 + 8 : 130;
+		yer.push({e, x, y: Math.max(ustEn, kutu.y0 - 46 - ustPay), yon: 'ust'});
 	}
 	// alt sıra: içeriğin (toprak bloğunun) altında; kılavuz yukarı, yalnız arka plandan geçer
 	const alt = etiketler.filter((e) => taraf(e) === 'alt').sort((a, b) => a.ax - b.ax);
@@ -102,7 +106,9 @@ export const kenarYerlesim = (etiketler: DisEtiketGirdi[], kutu: Kutu2, boy = ET
 		// satırlar çapa yüksekliğinde, en az 62 px aralıklı; alt sınırı (altyazı bandı) aşan grup bütün
 		// olarak yukarı kayar (tek tek sıkıştırılınca alttaki satırlar üst üste biniyordu)
 		const ys: number[] = [];
-		let son = 150 - 62;
+		// ilk satır: sol sütun antet şeridinin altından başlar (150'de kutunun üstü 119 px'e, antede biniyordu)
+		const ilkY = yon === 'sol' ? Math.max(150, Math.ceil(ANTET.y1 + boy * 0.85 + 8)) : 150;
+		let son = ilkY - 62;
 		// engeller (ağaç, insan): satır kutusu bunlara binmez — nesne yerinde kalır, etiket yol verir
 		const xa = yon === 'sol' ? x - 24 - enGenis : x;
 		const xb = yon === 'sol' ? x : x + 24 + enGenis;
@@ -123,7 +129,7 @@ export const kenarYerlesim = (etiketler: DisEtiketGirdi[], kutu: Kutu2, boy = ET
 		const tasma = ys.length ? Math.max(0, ys[ys.length - 1] - 800) : 0;
 		// yukarı kaydırma çizgi kaçınmasını bozabilir: son konumda çizgiye değen satır çizginin ÜSTÜNE alınır,
 		// üstündeki satırlar 62 px aralığı koruyacak kadar yukarı itilir
-		const sonY = ys.map((y, k) => Math.max(150 + k * 62, y - tasma));
+		const sonY = ys.map((y, k) => Math.max(ilkY + k * 62, y - tasma));
 		for (let k = sonY.length - 1; k >= 0; k--) {
 			for (const c of yasakY) if (sonY[k] - boy * 0.85 < c + 10 && sonY[k] + boy * 0.45 + 6 > c - 10) sonY[k] = c - boy * 0.45 - 20;
 			if (k < sonY.length - 1 && sonY[k] > sonY[k + 1] - 62) sonY[k] = sonY[k + 1] - 62;
@@ -193,7 +199,7 @@ export const kenarYerlesim = (etiketler: DisEtiketGirdi[], kutu: Kutu2, boy = ET
 			for (let k = 1; k < sonY.length; k++) sonY[k] = Math.max(sonY[k], sonY[k - 1] + 62);
 			const tas2 = sonY.length ? Math.max(0, sonY[sonY.length - 1] - 800) : 0;
 			for (let k = 0; k < sonY.length; k++) sonY[k] -= tas2;
-			for (let k = 0; k < sonY.length; k++) sonY[k] = Math.max(sonY[k], 150 + k * 62);
+			for (let k = 0; k < sonY.length; k++) sonY[k] = Math.max(sonY[k], ilkY + k * 62);
 		}
 		grup.forEach((e, k) => {
 			// kayan çapa: çizginin sütuna en yakın noktası (sütunun 40 px içi), çizgi sınırları içinde

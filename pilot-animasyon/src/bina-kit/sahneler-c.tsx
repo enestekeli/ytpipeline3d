@@ -98,10 +98,16 @@ export const IcMekan: SahneBilesen<IcMekanP> = ({sn, p, kamera}) => {
 			<Kutu b={[w, taban, d]} renk="#dcd6cb" cizgi={0.45} />
 			<Kutu b={[w, h, duvar]} k={[0, taban, -d / 2 + duvar / 2]} renk="#efebe3" cizgi={0.4} />
 			<Kutu b={[duvar, h, d - duvar]} k={[-w / 2 + duvar / 2, taban, duvar / 2]} renk="#ebe6dd" cizgi={0.4} />
-			{p.pencere !== false ? <Pencere w={1.6} h={1.1} k={[oda === 'oturma' ? 1.6 : 0.6, taban + 1.0, -d / 2 + duvar]} /> : null}
+			{/* çerçeve camın kenarını tutar (iç içe, tasarım gereği): pencere tek doğrulanmış montaj */}
+			{p.pencere !== false ? (
+				<group userData={{denetim: {montaj: true, sinif: 'yapi'}}}>
+					<Pencere w={1.6} h={1.1} k={[oda === 'oturma' ? 1.6 : 0.6, taban + 1.0, -d / 2 + duvar]} />
+				</group>
+			) : null}
 			{oda === 'oturma' ? (
 				<>
-					<Mobilya tip="hali" k={[-1.0, taban, 0]} />
+					{/* halı oturan figürün ayaklarının önünde başlar (z ≥ −0,8): ayaklar halıya 1 cm gömülüyordu */}
+					<Mobilya tip="hali" k={[-1.0, taban, 0.12]} />
 					<Mobilya tip="kanepe" k={[-0.8, taban, -1.5]} don={0} />
 					<Mobilya tip="tv" k={[-3.0, taban, 0.6]} don={Math.PI / 2} />
 					<Mobilya tip="lamba" k={[-2.8, taban, -1.8]} />
@@ -371,10 +377,13 @@ export const AbKiyas: SahneBilesen<AbKiyasP> = ({sn, p, kamera}) => {
 				const tu = yumusat(ara(sn, [(s.t ?? 0) - 0.4, s.t ?? 0], [0, 1]));
 				return (
 					<group key={i}>
-						{tu > 0.01 ? <Kutu b={[9.4, tablaH * tu, 9.0]} k={[s.x, 0, 0]} renk="#e2ddd2" cizgi={0.4} /> : null}
+						{/* kaide zemin yerine geçer: evin yerin altında kalan tabanı (3–17 cm) kaideye gömülüdür, sokaktaki zemin gibi */}
+						{tu > 0.01 ? <Kutu b={[9.4, tablaH * tu, 9.0]} k={[s.x, 0, 0]} renk="#e2ddd2" cizgi={0.4} denetim={{sinif: 'zemin', icineGirebilir: ['ev']}} /> : null}
 						{u > 0.01 ? (
 							<group position={[0, (1 - u) * -0.001, 0]} scale={[1, Math.max(0.001, u), 1]}>
-								<Ev tip={s.ev} k={[s.x, tablaH, 0]} />
+								<group userData={{denetim: {sinif: 'ev'}}}>
+									<Ev tip={s.ev} k={[s.x, tablaH, 0]} />
+								</group>
 							</group>
 						) : null}
 					</group>
