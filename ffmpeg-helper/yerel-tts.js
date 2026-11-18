@@ -10,7 +10,12 @@
 // Kanal ayarı (kanallar/<kanal>/ayarlar.json):
 //   "yerelTts": { "etkin": true, "ses": "erkek_tok", "dil": "en",
 //                 "klasor": "C:\\Users\\...\\Desktop\\tts",        // ops.; yoksa YEREL_TTS_DIR, o da yoksa Masaüstü\tts
-//                 "temperature": 0.8, "exaggeration": 0.5, "cfg": 0.5, "hizalama": "whisper" | "orantili" }
+//                 "temperature": 0.8, "exaggeration": 0.5, "cfg": 0.5, "hizalama": "whisper" | "orantili",
+//                 "izgaraSn": 0.2 }   // ops.; parça başlangıç ızgarası (0 = sabit 0,25 sn ara). Bkz. yerel_tts_uret.py
+//
+// PARÇA ÖNBELLEĞİ (<yükleme>/yerel-tts/<iş>/parca-onbellek): her 1-2 cümlelik parçanın sesi (.flac) ve
+// Whisper'dan gelen kelime zamanları (.zaman.json). Senaryoda birkaç cümle değişip ses yeniden istenince
+// yalnız o parçalar üretilir; gerisi sesiyle ve zamanıyla aynen gelir.
 //
 // Uçlar (uzantının oturum anahtarı ya da MCP anahtarı):
 //   GET  /yerel-tts/kanal/<kanal>             kurulum durumu (klasör, Python, sesler, Whisper)
@@ -106,20 +111,30 @@ function srtKelimeleri(srt) {
 // Whisper'ın kelime zamanları parçanın içinde güvenilirse korunur, değilse (parça dışına taşan,
 // tek noktaya yığılan zamanlar) parçanın süresi kelimelere karakter uzunluğuyla orantılı dağıtılır.
 // whisperSrt null ise bütün parçalar orantılı kurulur. Çıktı: asıl senaryonun kelimesi başına bir cue.
-function parcaliMikroSrt(parcalar, asilMetin, whisperSrt = null) {
+// kayitli[parça no] = {kelimeler, zaman: [[bas, bit] parça başına göre]}: parçanın daha önce hesaplanmış kelime
+// zamanları (parça önbelleği). Kelimeleri tutuyorsa Whisper'a bakılmaz: aynı parça her çalıştırmada aynı zamanı
+// verir, böylece değişmeyen cümlelerin sahneleri derleyiciden birebir aynı çıkar (render önbelleği tutar).
+function parcaliMikroSrt(parcalar, asilMetin, whisperSrt = null, kayitli = null) {
   const kelimeler = kelimelereBol(asilMetin);
   if (!kelimeler.length || !(parcalar || []).length) return { srt: "", kelime: 0, orantiliParca: 0, parca: 0 };
   const parcaNo = kelimeParcalari(parcalar, kelimeler);
   let w = whisperSrt ? srtKelimeleri(whisperSrt) : null;
   if (w && w.length !== kelimeler.length) w = null; // hizalayıcı senaryo kelimesi başına bir cue yazar; tutmuyorsa güvenme
   const zaman = new Array(kelimeler.length);
+  const r3 = (x) => Math.round(x * 1000) / 1000;
+  const parcaZaman = [];
+  let kayittan = 0;
   let orantiliParca = 0, i = 0;
   while (i < kelimeler.length) {
     let son = i;
     while (son + 1 < kelimeler.length && parcaNo[son + 1] === parcaNo[i]) son++;
     const p = parcalar[parcaNo[i]];
     const adet = son - i + 1;
-    let gecerli = !!w && p.bit > p.bas;
+    const kelimeAnahtari = kelimeler.slice(i, son + 1).map(normKelime).join(" ");
+    const kay = kayitli && kayitli[parcaNo[i]];
+    const kayitGecerli = !!(kay && kay.kelimeler === kelimeAnahtari && Array.isArray(kay.zaman) && kay.zaman.length === adet
+      && kay.zaman.every((z) => Array.isArray(z) && z[0] >= -0.3 && z[1] >= z[0] && z[1] <= p.bit - p.bas + 0.4));
+    let gecerli = !kayitGecerli && !!w && p.bit > p.bas;
     if (gecerli) {
       let artan = 0;
       for (let k = i; k <= son; k++) {
@@ -128,7 +143,12 @@ function parcaliMikroSrt(parcalar, asilMetin, whisperSrt = null) {
       }
       if (gecerli && adet > 1 && artan < Math.floor((adet - 1) * 0.8)) gecerli = false;
     }
-    if (gecerli) {
+    let kaynak = "orantili";
+    if (kayitGecerli) {
+      for (let k = i; k <= son; k++) zaman[k] = [r3(p.bas + kay.zaman[k - i][0]), r3(p.bas + kay.zaman[k - i][1])];
+      kaynak = "kayit"; kayittan++;
+    } else if (gecerli) {
+      kaynak = "whisper";
       let onceki = p.bas;
       for (let k = i; k <= son; k++) {
         const t0 = Math.min(Math.max(w[k].t0, onceki), p.bit - 0.02);
@@ -146,10 +166,11 @@ function parcaliMikroSrt(parcalar, asilMetin, whisperSrt = null) {
         t = bit;
       }
     }
+    parcaZaman.push({ parca: parcaNo[i], kelimeler: kelimeAnahtari, kaynak, zaman: zaman.slice(i, son + 1).map(([a, b]) => [r3(a - p.bas), r3(b - p.bas)]) });
     i = son + 1;
   }
   const srt = kelimeler.map((k, n) => `${n + 1}\n${srtZaman(zaman[n][0])} --> ${srtZaman(zaman[n][1])}\n${k}\n`).join("\n");
-  return { srt, kelime: kelimeler.length, orantiliParca, parca: new Set(parcaNo).size };
+  return { srt, kelime: kelimeler.length, orantiliParca, parca: new Set(parcaNo).size, kayittan, parcaZaman };
 }
 
 function imzaHesapla(parcalar) {
@@ -240,8 +261,12 @@ function olustur({ repoKok, yuklemeDir, ffmpeg = "ffmpeg", ffprobe = "ffprobe", 
   }
 
   // İşçiyi çalıştırır: metin → wav + parça zamanları.
-  async function sentezle({ klasor, a, metinYolu, wav, parcalarYolu, dil, isId = null, ilerleme = null }) {
+  async function sentezle({ klasor, a, metinYolu, wav, parcalarYolu, dil, isId = null, ilerleme = null, onbellek = null }) {
     const args = [isci, "--tts-klasor", klasor, "--metin", metinYolu, "--cikti", wav, "--parcalar", parcalarYolu, "--dil", dil];
+    if (onbellek) {
+      args.push("--onbellek", onbellek);
+      if (Number.isFinite(Number(a.izgaraSn)) && a.izgaraSn !== null && a.izgaraSn !== "") args.push("--izgara", String(Number(a.izgaraSn)));
+    }
     if (a.ses) args.push("--ses", String(a.ses));
     for (const [bayrak, alan] of [["--temperature", "temperature"], ["--exaggeration", "exaggeration"], ["--cfg", "cfg"], ["--top-p", "topP"], ["--repetition-penalty", "repetitionPenalty"]]) {
       if (Number.isFinite(Number(a[alan])) && a[alan] !== null && a[alan] !== "") args.push(bayrak, String(Number(a[alan])));
@@ -288,12 +313,18 @@ function olustur({ repoKok, yuklemeDir, ffmpeg = "ffmpeg", ffprobe = "ffprobe", 
         return;
       }
       for (const ad of ["yerel-ses.mp3", "yerel-ses.srt", "yerel-ses.whisper.srt", "yerel-ses.ozet.json", "yerel-ses.wav", "yerel-ses.parcalar.json"]) { try { fs.rmSync(y(ad), { force: true }); } catch (e) {} }
+      // PARÇA ÖNBELLEĞİ: senaryoda birkaç cümle değişince yalnız o parçalar üretilir (ölçüldü 2026-11-18:
+      // 103 parçalık anlatım her seferinde baştan ~11 dk; bir videoda ses 4 kez alındı). İş klasörüne değil
+      // yardımcının çalışma klasörüne yazılır. Metin ve ayarlar AYNIYKEN "zorla" = kullanıcı başka bir okuma
+      // istiyor: önbellek boşaltılır, hepsi yeniden üretilir.
+      const parcaOnbellek = path.join(kokDizin, isId, "parca-onbellek");
+      if (zorla && eski && eski.imza === imza) { try { fs.rmSync(parcaOnbellek, { recursive: true, force: true }); } catch (e) {} }
       fs.writeFileSync(y("yerel-ses.metin.txt"), metin, "utf8");
       fs.writeFileSync(y("yerel-ses.asil.txt"), hizalamaMetni, "utf8");
 
       // 1. sentez
       let sonYazim = 0;
-      const s = await sentezle({ klasor, a, metinYolu: y("yerel-ses.metin.txt"), wav: y("yerel-ses.wav"), parcalarYolu: y("yerel-ses.parcalar.json"), dil: hedefDil, isId,
+      const s = await sentezle({ klasor, a, metinYolu: y("yerel-ses.metin.txt"), wav: y("yerel-ses.wav"), parcalarYolu: y("yerel-ses.parcalar.json"), dil: hedefDil, isId, onbellek: parcaOnbellek,
         ilerleme: (i, n) => { if (Date.now() - sonYazim > 3000) { sonYazim = Date.now(); durumYaz(isId, { ilerleme: +(i / n).toFixed(3), parca: `${i}/${n}` }); } } });
       iptalMi();
 
@@ -308,7 +339,13 @@ function olustur({ repoKok, yuklemeDir, ffmpeg = "ffmpeg", ffprobe = "ffprobe", 
       durumYaz(isId, { asama: "hizalama" });
       const parcalar = oku(y("yerel-ses.parcalar.json"), []) || [];
       let hizalama = "orantili", eslesme = null, uyari = null, whisperSrt = null;
-      if (k.hizalama === "whisper") {
+      // Parçaların kayıtlı kelime zamanları (önceki çalıştırmadan). Hepsi kayıtlıysa Whisper hiç çalışmaz.
+      const zamanYolu = (p) => (p && /^[0-9a-f]{16,64}$/.test(String(p.anahtar || "")) ? path.join(parcaOnbellek, p.anahtar + ".zaman.json") : null);
+      const kayitli = parcalar.map((p) => { const yz = zamanYolu(p); return yz ? oku(yz) : null; });
+      const on = parcaliMikroSrt(parcalar, hizalamaMetni, null, kayitli);
+      const hepsiKayitli = on.kelime > 0 && on.kayittan === on.parca;
+      if (hepsiKayitli) { hizalama = "onbellek"; eslesme = eski && Number.isFinite(eski.eslesme) ? eski.eslesme : null; }
+      else if (k.hizalama === "whisper") {
         const h = await calistir(whisperPython, ["-I", hizalayici, y("yerel-ses.mp3"), y("yerel-ses.asil.txt"), y("yerel-ses.whisper.srt"), hedefDil, String(a.whisperModel || "small")], { sinirMs: 60 * 60 * 1000, isId });
         let ho = null;
         try { const ham = String(h.stdout).trim(); ho = JSON.parse(ham.slice(ham.lastIndexOf("{"))); } catch (e) {}
@@ -317,15 +354,21 @@ function olustur({ repoKok, yuklemeDir, ffmpeg = "ffmpeg", ffprobe = "ffprobe", 
       }
       iptalMi();
       // Kelime zamanları motorun kesin parça sınırlarına oturtulur; Whisper yalnız parça İÇİNİ inceltir.
-      const o = parcaliMikroSrt(parcalar, hizalamaMetni, whisperSrt);
+      const o = parcaliMikroSrt(parcalar, hizalamaMetni, whisperSrt, kayitli);
+      for (const z of o.parcaZaman) {
+        const yz = z.kaynak === "whisper" ? zamanYolu(parcalar[z.parca]) : null;
+        if (yz) { try { fs.writeFileSync(yz, JSON.stringify({ kelimeler: z.kelimeler, zaman: z.zaman })); } catch (e) {} }
+      }
       if (!o.kelime) throw new Error("yerel TTS: altyazı zamanları kurulamadı (parça listesi boş)");
       fs.writeFileSync(y("yerel-ses.srt"), o.srt, "utf8");
       const kelime = o.kelime;
       const ozet = { imza, sure: s.sure, kelime, eslesme, hizalama, orantiliParca: o.orantiliParca, uyari, ses: a.ses || null, dil: hedefDil, cihaz: s.cihaz, parca: s.parca,
-        uretimSn: s.uretim_sn, toplamSn: Math.round((Date.now() - t0) / 1000), tarih: new Date().toISOString() };
+        uretimSn: s.uretim_sn, toplamSn: Math.round((Date.now() - t0) / 1000), tarih: new Date().toISOString(),
+        onbellekten: s.onbellekten ?? null, uretilen: s.uretilen ?? null, zamanKayittan: o.kayittan };
       fs.writeFileSync(y("yerel-ses.ozet.json"), JSON.stringify(ozet, null, 1), "utf8");
       durumYaz(isId, { asama: "bitti", ilerleme: 1, onbellek: false, ozet, bitis: Date.now() });
-      gunluk(`[yerel-tts] ${isId}: ${Math.round(s.sure)} sn ses, ${ozet.toplamSn} sn'de (${s.cihaz}, hizalama: ${hizalama})`);
+      gunluk(`[yerel-tts] ${isId}: ${Math.round(s.sure)} sn ses, ${ozet.toplamSn} sn'de (${s.cihaz}, hizalama: ${hizalama}`
+        + (s.onbellekten != null ? `, ${s.uretilen} parça üretildi, ${s.onbellekten} önbellekten` : "") + ")");
     } catch (e) {
       durumYaz(isId, { asama: kayit.iptal ? "iptal" : "hata", hata: String((e && e.message) || e), bitis: Date.now() });
       gunluk(`[yerel-tts] ${isId}: ${kayit.iptal ? "iptal" : "HATA"} — ${e.message}`);

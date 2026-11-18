@@ -47,7 +47,9 @@ const SENARYO_ORTAK_KONTROL = `Mutlaka bak:
 - KALIP CÜMLE: aynı ya da neredeyse aynı cümlenin tekrarı ("Here is the short answer", "The short version", "In one line" gibi özet kalıpları), aynı kalıpla açılan cümleler. YouTube bunu "tekrar eden içerik" sayabilir; her birini farklı söyle ya da çıkar.
 - META CÜMLE: videonun kendi kaynaklarından, araştırmasından, sınırlarından söz eden cümleler ("The sources behind this video…", "One honest limit…"). Çıkar ya da içeriğe çevir.
 - TERS KÖŞE / SÜRPRİZ: videonun en şaşırtıcı bilgisi ne ve kaçıncı dakikada geliyor? İlk dakikada bir tohum cümlesiyle ima ediliyor mu, kapanışta tekrar ediliyor mu? Değilse öner.
-- KURU BLOK: art arda yönetmelik/kurum/tarih künyesi (kısaltma çorbası). Tek cümleye indir.
+- KURU BLOK: art arda yönetmelik/kurum/tarih künyesi (kısaltma çorbası). Tek cümleye indir. Kurum adı cümleyi AÇMASIN: önce iddia, sonra kısa kaynak ("…, say Minnesota's extension researchers"); kurum ekranda kaşe olarak zaten görünür. (Kanal verisi: izleyici düşüşleri art arda kurum/yönetmelik künyesine denk geliyor.)
+- DUYURU CÜMLESİ: "The second sheet is…", "Let's look at sheet three", "drawn at 1 to 100" gibi pafta/ölçek duyuruları. Pafta değişimi ekranda antet şeridinde görünür; anlatımda duyurulmaz. Çıkar. (Kanal verisi: en sert düşüş bir pafta duyurusu + kurum künyesinde.)
+- CEVAPTAN SONRA: başlıktaki soru ilk dakikada cevaplanıyorsa hemen ardından izleyiciyi tutan ikinci bir soru geliyor mu? Gelmiyorsa öner.
 - GÖRÜNTÜ VAADİ: anlatım ekranda olacağını varsaydığı ama kodla çizilmesi zor şeyleri söylüyor mu (buhar, insan, el, kalabalık sokak)? Söylüyorsa ya çıkar ya da çizilebilir bir nesneye bağla.`;
 
 function senaryoElestirel(g) {
@@ -60,7 +62,11 @@ Okunacaklar:
 
 Ek olarak bak (eleştirel göz):
 - DOĞRULUK: uzman bir izleyicinin yorumda "aslında…" diye düzelteceği iddialar. Kanıt paketinde karşılığı olmayan sayı, yaygınlık ("most", "millions") ve nedensellik iddiaları. Kendi bilginden bir düzeltme önerirsen "pakette yok, doğrulanmalı" diye işaretle.
-- KRONOLOJİ: tarihler ve sürümler okuyucunun kafasında doğru sırada mı?
+- KRONOLOJİ: tarihler ve sürümler okuyucunun kafasında doğru sırada mı? "Even earlier", "later", "by then" gibi bağlaçlar kanıt paketindeki yıllarla tutuyor mu?
+- SAYI VE BENZETME: her sayıyı ve ona takılan benzetmeyi hesapla (70 inç kare ≈ 24 cm çaplı daire: "dinner plate", "side plate" değil; "twice", "half", "most" paketteki sayılardan çıkıyor mu?).
+- FİZİK VE NEDENSELLİK: her "çünkü / demek ki" cümlesinde neden ile sonuç doğru yerde mi? (Saçaktaki buz, ısının SAÇAĞA değil odaların üstündeki çatıya ulaştığını gösterir.) Soru ile onu cevaplayan kanıt aynı şeyi mi ölçüyor ("daha çok menfez işe yarar mı?" sorusuna "menfezli / menfezsiz" testi cevap değildir)?
+- KESİNLİK: "never", "barely", "always", "soaked right through" gibi kesin ya da abartılı ifadeler kaynağın söylediğinden güçlü mü?
+Bunlar ses alındıktan sonra bulunursa seslendirme baştan yapılır; şimdi yakala.
 ${SENARYO_ORTAK_KONTROL}
 ${gorselSatiri(g)}
 ${SENARYO_CIKTI}`;

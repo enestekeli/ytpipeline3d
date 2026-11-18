@@ -41,7 +41,12 @@ export const GIRIS = {aydinger: 0.5, beyaz: 0.45, kesme: 0.1};
 const KALIPLAR = ['supheliler', 'takip', 'zaman', 'sokum', 'ikiBina', 'olcek'];
 const ALTYAZI_UST = 822; // altyazı bandının üst sınırı (px); yazılar/kaşeler bunun altına inmez
 
-const yuvarla = (x, n = 3) => Math.round(x * 10 ** n) / 10 ** n;
+// Yarım değerler hep yukarı yuvarlanır (+1e-6): 0,085 gibi bir fark kayan nokta gürültüsüyle bazen 0,08 bazen
+// 0,09 çıkıyordu; ses yeniden alınıp bütün zamanlar aynı miktarda kayınca sahnenin kendi zamanları değişmediği
+// hâlde derlenen sahne farklı görünüyor, render önbelleği ıskalıyordu (ölçüldü 2026-11-18: 46 sahnede 2).
+const yuvarla = (x, n = 3) => Math.round(x * 10 ** n + 1e-6) / 10 ** n;
+/** Süreler aşağı yuvarlanır: yukarı yuvarlanmış başlangıç + yukarı yuvarlanmış süre sahne sonunu aşmasın. */
+const asagi = (x, n = 2) => Math.floor(x * 10 ** n + 1e-6) / 10 ** n;
 
 /** "b7", "b7+0.5", "son", "son-1" ya da sayı → sahne içi saniye. */
 function zamanCoz(deger, yol, b, hatalar) {
@@ -629,7 +634,8 @@ export function derle(taslak, zamanlama, secenekler = {}) {
 			const t = Math.max(0, t0 - sahne._bas);
 			const bit = Math.min(kaydir(c.bit - 0.02) + 0.17, sahne._bas + sahne._gorunur) - sahne._bas;
 			if (bit - t < 0.25) continue;
-			(sahne.altyazi ??= []).push({t: yuvarla(t, 2), sure: yuvarla(bit - t, 2), metin: c.metin});
+			const tY = yuvarla(t, 2);
+			(sahne.altyazi ??= []).push({t: tY, sure: asagi(bit - tY), metin: c.metin});
 		}
 	}
 	// Çok kısa satır ("Sheet one." 0,4 sn) okunmadan geçmesin: sonraki satıra ya da sahne sonuna kadar,
@@ -639,7 +645,7 @@ export function derle(taslak, zamanlama, secenekler = {}) {
 		satirlar.forEach((a, k) => {
 			if (a.sure >= 1.4) return;
 			const sinir = k + 1 < satirlar.length ? satirlar[k + 1].t - 0.04 : s._gorunur;
-			a.sure = yuvarla(Math.max(a.sure, Math.min(1.4, sinir - a.t)), 2);
+			a.sure = asagi(Math.max(a.sure, Math.min(1.4, sinir - a.t)));
 		});
 	}
 	const sinirlar = cikti.map((s, i) => ({i, tip: s.tip, bas: yuvarla(s._bas, 2), bit: yuvarla(s._bas + s._gorunur, 2)}));

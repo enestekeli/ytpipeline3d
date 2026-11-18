@@ -143,3 +143,86 @@ export function detay(job, { birimlerDahil = false } = {}) {
   }
   return d;
 }
+
+// ---- Taslağı yeni sese taşıma --------------------------------------------------------------
+// Sahne taslağı birim numaralarına ("birim": 12, "b12+0.5") bağlıdır. Ses yeniden alınınca birimler
+// kayar: cümle eklenir/silinir, kısa bir cümle komşusuna yapışır ya da ondan ayrılır ("Right?" ayrı
+// birim oldu, 148 → 149; ölçüldü 2026-11-18). Eskiden plan silinip modele baştan yazdırılıyor, elle
+// düzeltilmiş plan da elle kaydırılıyordu. Burada eski ve yeni birim METİNLERİ kelime kelime
+// hizalanır (en uzun ortak altdizi); her eski birim, kelimelerinin çoğunun düştüğü yeni birime taşınır.
+const kelimeNorm = (k) => String(k).normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+function birimKelimeleri(metinler) {
+  const k = [], b = [];
+  (metinler || []).forEach((m, i) => { for (const w of String(m || "").split(/\s+/)) { const n = kelimeNorm(w); if (n) { k.push(n); b.push(i); } } });
+  return { k, b };
+}
+
+// Dönen: { ok, harita[eskiBirim] = yeniBirim, oran (ortak kelime payı), silinen: [eski birimler] }
+export function birimEslestir(eskiMetinler, yeniMetinler) {
+  const E = birimKelimeleri(eskiMetinler), Y = birimKelimeleri(yeniMetinler);
+  const n = E.k.length, m = Y.k.length;
+  if (!n || !m) return { ok: false, sebep: "birim listesi boş" };
+  if (n * m > 30e6) return { ok: false, sebep: "anlatım hizalanamayacak kadar uzun" };
+  const W = m + 1;
+  const T = new Uint16Array((n + 1) * W);
+  for (let i = n - 1; i >= 0; i--) {
+    for (let j = m - 1; j >= 0; j--) T[i * W + j] = E.k[i] === Y.k[j] ? T[(i + 1) * W + j + 1] + 1 : Math.max(T[(i + 1) * W + j], T[i * W + j + 1]);
+  }
+  const dusen = eskiMetinler.map(() => new Map()); // eski birim → (yeni birim → ortak kelime sayısı)
+  let i = 0, j = 0, ortak = 0;
+  while (i < n && j < m) {
+    if (E.k[i] === Y.k[j]) { const d = dusen[E.b[i]]; d.set(Y.b[j], (d.get(Y.b[j]) || 0) + 1); ortak++; i++; j++; }
+    else if (T[(i + 1) * W + j] >= T[i * W + j + 1]) i++;
+    else j++;
+  }
+  const say = eskiMetinler.map(() => 0);
+  for (const u of E.b) say[u]++;
+  const harita = new Array(eskiMetinler.length).fill(null);
+  for (let u = 0; u < harita.length; u++) {
+    let en = -1, enS = 0, toplam = 0;
+    for (const [v, c] of dusen[u]) { toplam += c; if (c > enS || (c === enS && v < en)) { en = v; enS = c; } }
+    if (en >= 0 && toplam >= Math.max(1, Math.ceil(say[u] * 0.34))) harita[u] = en;
+  }
+  // Karşılığı kalmayan (silinen ya da baştan yazılan) eski birimler: iki çapa arasında, hiçbir eski
+  // birimin düşmediği yeni birimlerle sırayla eşlenir (aynı yere yeni cümle yazılmıştır); yeni birim
+  // kalmadıysa sonraki çapaya taşınır (cümle silinmiştir; sahne bir sonraki cümlede başlar).
+  const hedef = new Set(harita.filter((v) => v !== null));
+  const silinen = [];
+  for (let u = 0; u < harita.length; u++) {
+    if (harita[u] !== null) continue;
+    let son = u;
+    while (son + 1 < harita.length && harita[son + 1] === null) son++;
+    const once = u > 0 ? harita[u - 1] : -1;
+    const sonra = son + 1 < harita.length ? harita[son + 1] : yeniMetinler.length;
+    const bos = [];
+    for (let v = once + 1; v < sonra; v++) if (!hedef.has(v)) bos.push(v);
+    for (let k = u; k <= son; k++) {
+      const v = bos[k - u];
+      if (v !== undefined) harita[k] = v;
+      else { harita[k] = Math.min(sonra, yeniMetinler.length - 1); silinen.push(k); }
+    }
+    u = son;
+  }
+  for (let u = 1; u < harita.length; u++) if (harita[u] < harita[u - 1]) harita[u] = harita[u - 1]; // sıra geri gitmez
+  return { ok: true, harita, oran: ortak / Math.max(n, m), silinen };
+}
+
+// Taslağı eski birimlerden yeni birimlere taşır. Yalnız birim atıfları değişir ("birim" ve tam olarak
+// "bN" / "bN+1.5" biçimindeki zamanlar); sahne içi saniyeler olduğu gibi kalır. Bütün cümleleri silinen
+// sahne düşer. Dönen taslak DERLENMELİDİR: derleyici reddederse çağıran modele (ya da kullanıcıya) döner.
+export function taslakTasi(taslak, eskiMetinler, yeniMetinler) {
+  if (!taslak || !Array.isArray(taslak.sahneler) || !taslak.sahneler.length) return { ok: false, sebep: "taslak boş" };
+  const e = birimEslestir(eskiMetinler, yeniMetinler);
+  if (!e.ok) return e;
+  if (e.oran < 0.6) return { ok: false, sebep: `anlatımın yalnız %${Math.round(e.oran * 100)}'i aynı kaldı`, oran: e.oran };
+  const h = (n) => e.harita[Math.min(Math.max(0, Math.round(Number(n) || 0)), e.harita.length - 1)];
+  const gez = (v) => typeof v === "string" ? v.replace(/^b(\d+)((?:[+-]\d+(?:\.\d+)?)?)$/, (_, n, ek) => "b" + h(n) + ek)
+    : Array.isArray(v) ? v.map(gez)
+    : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, gez(x)])) : v;
+  let sahneler = taslak.sahneler.map((s) => ({ ...gez(s), birim: h(s.birim) }));
+  const once = sahneler.length;
+  // Aynı birime düşen ardışık sahnelerden ÖNCEKİ düşer: cümleleri silinmiş, ekranda kalacak süresi yok.
+  sahneler = sahneler.filter((s, i) => i === sahneler.length - 1 || sahneler[i + 1].birim > s.birim);
+  const degisti = e.harita.some((v, i) => v !== i) || eskiMetinler.length !== yeniMetinler.length;
+  return { ok: true, taslak: { ...taslak, sahneler }, oran: e.oran, silinenBirim: e.silinen.length, dusenSahne: once - sahneler.length, degisti };
+}

@@ -88,7 +88,7 @@ export async function yerelSeslendir(job, ctx, { state, sonrakiDurum }) {
     const sure = y.baslatildi ? Date.now() - y.baslatildi : 0;
     delete job.yerel_tts;
     await log.basari("SESLENDIRME", `YEREL TTS (${s.ses || "varsayılan ses"}${s.onbellek ? ", hazır kayıt" : ""}): ${Math.round(s.sure)} sn, ${s.kelime} kelime, `
-      + (s.hizalama === "whisper" ? `Whisper eşleşmesi %${Math.round((s.eslesme || 0) * 100)}` : "orantılı zamanlama") + " — kredi harcanmadı", { jobId: job.id, sure });
+      + (s.hizalama === "whisper" ? `Whisper eşleşmesi %${Math.round((s.eslesme || 0) * 100)}` : s.hizalama === "onbellek" ? "zamanlar önbellekten" : "orantılı zamanlama") + " — kredi harcanmadı", { jobId: job.id, sure });
     if (s.uyari) await log.uyari("SESLENDIRME", s.uyari, { jobId: job.id });
     // Eşik %70: Whisper sayıları rakamla yazdığı için ("nineteen seventy three" → "1973") sayı ağırlıklı
     // metinde eksiksiz ses de %80-85 eşleşir.

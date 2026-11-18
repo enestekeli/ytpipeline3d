@@ -50,13 +50,36 @@ export async function calistir(job, runtime) {
   let { zamanlama, derleme } = await hazirla(job, kanalAd, taslak);
   let hatalar = derleme && !derleme.ok ? derleme.hatalar || [] : [];
 
+  // SES YENİDEN ALINDIYSA önceki plan (elle düzeltilmiş ya da modelin yazdığı) yeni birimlere taşınır;
+  // derlenirse model hiç çağrılmaz. Derlenmezse taşınmış taslak ve hataları modele "önceki taslak" olarak gider.
+  let tasindi = false;
+  const onceki = job.kod_plan_onceki;
+  if (!elle && onceki && onceki.taslak && Array.isArray(onceki.birimMetin)) {
+    const t = kodPlan.taslakTasi(onceki.taslak, onceki.birimMetin, zamanlama.birimler.map((b) => b.metin));
+    if (t.ok) {
+      const d = await uretici.derle(job, kanalAd, t.taslak, zamanlama);
+      taslak = t.taslak;
+      if (d.ok) {
+        derleme = d; tasindi = true; hatalar = [];
+        await log.basari(DURUM, `önceki sahne planı yeni sese taşındı (anlatımın %${Math.round(t.oran * 100)}'i aynı`
+          + (t.silinenBirim ? `, ${t.silinenBirim} cümle silinmiş` : "") + (t.dusenSahne ? `, ${t.dusenSahne} sahne düştü` : "") + "); model çağrılmadı", { jobId: job.id });
+      } else {
+        hatalar = d.hatalar || [];
+        await log.uyari(DURUM, `önceki plan yeni sese taşındı ama derlenmedi (${hatalar.length} hata): ` + hatalar.slice(0, 3).join(" · ") + " — modele önceki taslak olarak veriliyor", { jobId: job.id });
+      }
+    } else {
+      await log.bilgi(DURUM, "önceki plan taşınamadı (" + (t.sebep || "?") + "); plan baştan yazdırılıyor", { jobId: job.id });
+    }
+  }
+  const planElle = elle || (tasindi && !!onceki.elle);
+
   if (elle) {
     if (!derleme.ok) {
       job.kod_plan = { ...job.kod_plan, hatalar, uyarilar: derleme.uyarilar || [] };
       await state.kaydet(job);
       throw new Error("URETICI_ENGEL: KOD_PLAN_RED: elle verilen sahne planı derlenmedi — " + hatalar.slice(0, 6).join(" · "));
     }
-  } else {
+  } else if (!tasindi) {
     await log.bilgi(DURUM, `${paket.ad || "üretici"}: ${zamanlama.birimler.length} anlatım birimi için sahne planı isteniyor`, { jobId: job.id });
     for (let deneme = 1; deneme <= DENEME; deneme++) {
       const onceki = taslak, oncekiHatalar = hatalar;
@@ -75,7 +98,9 @@ export async function calistir(job, runtime) {
   }
 
   job.kod_plan = {
-    uretici: paket.ad || "", motor: paket.motor || "", taslak, elle,
+    uretici: paket.ad || "", motor: paket.motor || "", taslak, elle: planElle,
+    // Birim metinleri planla birlikte saklanır: ses yeniden alınırsa plan bu metinlerle yeni birimlere taşınır.
+    birimMetin: zamanlama.birimler.map((b) => b.metin),
     ozet: ozetKisalt(derleme && derleme.ozet), uyarilar: (derleme && derleme.uyarilar) || [],
     hatalar: derleme && derleme.ok ? [] : hatalar, birim: zamanlama.birimler.length, tarih: new Date().toISOString(),
   };
@@ -84,11 +109,12 @@ export async function calistir(job, runtime) {
     throw new Error(`URETICI_ENGEL: KOD_PLAN_RED: sahne planı ${DENEME} denemede derlenemedi — ` + hatalar.slice(0, 6).join(" · ")
       + " (is_detay hataları ve anlatım birimlerini verir; duzenle ile sahne_plani gönderilebilir)");
   }
+  delete job.kod_plan_onceki;
   delete job.kod_render;
   delete job.video_tarama;
   delete job.storyboard_preflight;
   job.final_video = null;
-  artifact.uretildi(job, "sahnePlani", { altyaziRev: job.artifacts?.altyazi?.rev || 0, uretici: paket.ad || "", elle });
+  artifact.uretildi(job, "sahnePlani", { altyaziRev: job.artifacts?.altyazi?.rev || 0, uretici: paket.ad || "", elle: planElle });
   const o = job.kod_plan.ozet || {};
   await log.basari(DURUM, `sahne planı hazır: ${o.sahne || "?"} sahne, ${o.tipSayisi || "?"} tip, ${Math.round(o.sure || 0)} sn`
     + (job.kod_plan.uyarilar.length ? ` · ${job.kod_plan.uyarilar.length} uyarı` : ""), { jobId: job.id });

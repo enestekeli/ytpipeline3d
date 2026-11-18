@@ -462,6 +462,45 @@ export default async function calistir() {
     esit(kodPlan.birimMetni(c), "b0 [4.4s] This side window looks out at exactly one thing.\nb1 [2.1s] The wall next door.");
   });
 
+  await test("ses yeniden alınınca plan yeni birimlere taşınır: bölünen, silinen, eklenen ve baştan yazılan cümle", () => {
+    const eski = ["Snow settles on two roofs.", "Right? Today the code asks for twice that.", "Write it on the sheet.", "This one will be cut.", "Two attics sit side by side.", "The end."];
+    const taslak = { baslik: "x", sahneler: [
+      { birim: 0, tip: "a", p: { t: "b0+0.5", metin: "b2b sales", deger: "b12 x" } },
+      { birim: 1, tip: "b", p: { tSag: "b1+3", liste: [{ t: "b2" }, { t: 1.5 }] } },
+      { birim: 3, tip: "c", p: { t: "b3+1" } },
+      { birim: 4, tip: "d", p: { t: "b5-0.5" } },
+    ] };
+    // "Right?" ayrı birim oldu (+1), 3. cümle silindi (−1), sona yeni cümle eklendi
+    const yeni = ["Snow settles on two roofs.", "Right?", "Today the code asks for twice that.", "Write it on the sheet.", "Two attics sit side by side.", "The end.", "Thanks for watching."];
+    const e = kodPlan.birimEslestir(eski, yeni);
+    esit(e.harita, [0, 2, 3, 4, 4, 5], "bölünen cümle kelimelerinin çoğunun düştüğü birime, silinen cümle sonrakine gider");
+    esit(e.silinen, [3]);
+    const t = kodPlan.taslakTasi(taslak, eski, yeni);
+    dogru(t.ok && t.degisti && t.dusenSahne === 1, "bütün cümlesi silinen sahne düşer");
+    esit(t.taslak.sahneler.map((s) => s.birim), [0, 2, 4]);
+    esit(t.taslak.sahneler[1].p, { tSag: "b2+3", liste: [{ t: "b3" }, { t: 1.5 }] }, "yalnız bN atıfları kayar; sahne içi saniye aynı kalır");
+    esit(t.taslak.sahneler[0].p, { t: "b0+0.5", metin: "b2b sales", deger: "b12 x" }, "birim atfı olmayan metne dokunulmaz");
+    esit(t.taslak.sahneler[2].p.t, "b5-0.5");
+    // aynı yerde baştan yazılan cümle: karşılığı olmayan eski birim, karşılığı olmayan yeni birimle eşlenir
+    esit(kodPlan.birimEslestir(["One two three.", "Completely different words here.", "Seven eight nine."], ["One two three.", "Another sentence entirely.", "Seven eight nine."]).harita, [0, 1, 2]);
+    // senaryo baştan yazıldıysa taşınmaz
+    const baska = kodPlan.taslakTasi(taslak, eski, ["An entirely new script about something else.", "Nothing in common at all with it."]);
+    dogru(!baska.ok && /aynı kaldı/.test(baska.sebep), "ortak kelime payı düşükse plan taşınmaz, baştan yazdırılır");
+    dogru(!kodPlan.taslakTasi({ sahneler: [] }, eski, yeni).ok);
+  });
+
+  await test("ses geri sarılınca plan atılmaz: birim metinleriyle saklanır; metni olmayan eski plan saklanamaz", () => {
+    const j = { kod_plan: { taslak: { sahneler: [{ birim: 0, tip: "a" }] }, birimMetin: ["One.", "Two."], elle: true }, altyazi_srt: "x" };
+    rewind.sesRuntimeTemizle(j);
+    dogru(!j.kod_plan && !j.altyazi_srt);
+    esit(j.kod_plan_onceki, { taslak: { sahneler: [{ birim: 0, tip: "a" }] }, birimMetin: ["One.", "Two."], elle: true });
+    rewind.sesRuntimeTemizle(j); // ikinci geri sarma saklananı silmez
+    dogru(!!j.kod_plan_onceki);
+    const eskiIs = { kod_plan: { taslak: { sahneler: [{ birim: 0, tip: "a" }] } } };
+    rewind.sesRuntimeTemizle(eskiIs);
+    dogru(!eskiIs.kod_plan && !eskiIs.kod_plan_onceki);
+  });
+
   grup("kod üretici — sahne planı düzenleme (duzenle.json / MCP duzenle)");
 
   await test("sahne_plani tam taslağı, sahne_degistir tek sahneyi çözer; null siler; biçim hatası reddedilir", () => {
@@ -747,6 +786,35 @@ export default async function calistir() {
       const job2 = kodIs({ durum: "SAHNE_PLANI_YAZILIYOR", altyazi_srt: SRT_ORNEK, kod_plan: { taslak: elle, elle: true } });
       await patlar(() => sceneplanStep.calistir(job2, rt), /KOD_PLAN_RED: elle verilen sahne planı derlenmedi — bozuk/);
       esit([rt.modelCagrisi, job2.kod_plan.taslak.sahneler[0].tip, job2.kod_plan.hatalar], [0, "kesit", ["bozuk"]]);
+    } finally { y.kapat(); depo(); }
+  });
+
+  await test("ses yeniden alındıysa önceki plan taşınır ve model çağrılmaz; derlenmezse modele önceki taslak olarak gider", async () => {
+    chromeKur();
+    const depo = sahteSesDeposu(sesKaydi);
+    const yeniBirimler = kodPlan.zamanlamaKur(SRT_ORNEK, null, 0).birimler.map((b) => b.metin);
+    // eski seste başta fazladan bir cümle vardı: bütün birimler bir kayık
+    const onceki = () => ({ taslak: { sahneler: [{ birim: 0, tip: "kapak" }, { birim: 1, tip: "sokak", p: { t: "b1+0.5" } }, { birim: 2, tip: "kesit", p: { t: "b2" } }] },
+      birimMetin: ["A sentence that was cut from the script.", ...yeniBirimler], elle: true });
+    let derlenir = true;
+    const y = sahteYardimci({ "/uretici/kanal/kod-kanal": paketCevabi, "/ses": { ok: true, sure: 7.4 },
+      "/derle": () => ({ ok: true, derleme: derlenir ? { ok: true, hatalar: [], uyarilar: [], ozet: { sure: 8, sahne: 2, tipSayisi: 2 } } : { ok: false, hatalar: ["kayık"], uyarilar: [] } }) });
+    try {
+      const rt = planRuntime([]);
+      const job = kodIs({ durum: "SAHNE_PLANI_YAZILIYOR", altyazi_srt: SRT_ORNEK, kod_plan_onceki: onceki() });
+      await sceneplanStep.calistir(job, rt);
+      esit([rt.modelCagrisi, job.durum, job.kod_plan.elle, job.kod_plan_onceki], [0, "KOD_RENDER", true, undefined], "taşınan plan derlendi: model yok, elle işareti korunur");
+      esit(job.kod_plan.taslak.sahneler, [{ birim: 0, tip: "sokak", p: { t: "b0+0.5" } }, { birim: 1, tip: "kesit", p: { t: "b1" } }], "cümlesi silinen sahne düşer, atıflar kayar");
+      esit(job.kod_plan.birimMetin, yeniBirimler, "yeni birim metinleri planla saklanır");
+      derlenir = false;
+      const rt2 = planRuntime([{ sahneler: [{ birim: 0, tip: "sokak" }] }]);
+      const gidenOnceki = [];
+      const asil = rt2.adimiCalistir;
+      rt2.adimiCalistir = async (...a) => { derlenir = true; return asil(...a); };
+      const job2 = kodIs({ durum: "SAHNE_PLANI_YAZILIYOR", altyazi_srt: SRT_ORNEK, kod_plan_onceki: onceki() });
+      await sceneplanStep.calistir(job2, rt2);
+      esit([rt2.modelCagrisi, job2.durum, job2.kod_plan.elle, job2.kod_plan_onceki], [1, "KOD_RENDER", false, undefined], "taşınan plan derlenmedi: model bir kez çağrıldı");
+      void gidenOnceki;
     } finally { y.kapat(); depo(); }
   });
 

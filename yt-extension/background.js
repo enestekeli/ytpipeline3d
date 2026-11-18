@@ -884,8 +884,9 @@ async function sahnePlaniUygula(j, taslak) {
   const kanalAd = state.jobKanalId(j);
   if (!kanalAd) return { ok: false, hata: "iş bir kanala bağlı değil" };
   let derleme;
+  const zamanlama = kodPlan.zamanlamaKur(j.altyazi_srt, j.kelime_zamanlari, 0);
   try {
-    derleme = await uretici.derle(j, kanalAd, taslak, kodPlan.zamanlamaKur(j.altyazi_srt, j.kelime_zamanlari, 0));
+    derleme = await uretici.derle(j, kanalAd, taslak, zamanlama);
   } catch (e) {
     return { ok: false, hata: "sahne planı derlenemedi: " + String((e && e.message) || e) };
   }
@@ -897,10 +898,12 @@ async function sahnePlaniUygula(j, taslak) {
   j.kod_plan = {
     ...(j.kod_plan && typeof j.kod_plan === "object" ? j.kod_plan : {}),
     taslak, elle: true, hatalar: [], uyarilar: derleme.uyarilar || [],
+    birimMetin: zamanlama.birimler.map((b) => b.metin), // ses yeniden alınırsa plan bu metinlerle taşınır
     ozet: { sure: o.sure, kare: o.kare, fps: o.fps, sahne: o.sahne, tipSayisi: o.tipSayisi, sesGecikme: o.sesGecikme },
     tarih: new Date().toISOString(),
   };
   artifact.uretildi(j, "sahnePlani", { altyaziRev: j.artifacts?.altyazi?.rev || 0, elle: true });
+  delete j.kod_plan_onceki;
   kodRenderTemizle(j);
   j.elleOnay = false;
   j.onayIstendi = false;

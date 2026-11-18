@@ -134,6 +134,28 @@ export default async function calistir() {
     dogru(parsers.srtCueSayisi(parsers.mikroSrtToNormalSrt(mikro)) >= 2);
   });
 
+  await test("parçanın kayıtlı kelime zamanları Whisper'ın yerine geçer: aynı parça kayınca aynı göreli zamanı verir", () => {
+    const p1 = [{ bas: 0.1, bit: 1.6, metin: "One two three." }, { bas: 2.0, bit: 3.6, metin: "Four five six." }];
+    const metin = "One two three. Four five six.";
+    const ilk = yerelTts.parcaliMikroSrt(p1, metin, mikroSrt(metin.split(" "), 0.1, 0.5));
+    esit([ilk.kayittan, ilk.parcaZaman.map((z) => z.kaynak)], [0, ["whisper", "orantili"]], "ikinci parçanın Whisper zamanı parça dışında: orantılı");
+    esit(ilk.parcaZaman[0].kelimeler, "one two three");
+    // kayıt: ilk parçanın zamanları; parça 1,4 sn kaydı (başa cümle eklendi), Whisper bu kez başka zaman veriyor
+    const kayitli = [{ kelimeler: ilk.parcaZaman[0].kelimeler, zaman: ilk.parcaZaman[0].zaman }, null];
+    const p2 = p1.map((p) => ({ ...p, bas: +(p.bas + 1.4).toFixed(3), bit: +(p.bit + 1.4).toFixed(3) }));
+    const sonra = yerelTts.parcaliMikroSrt(p2, metin, mikroSrt(metin.split(" "), 1.57, 0.47), kayitli);
+    esit([sonra.kayittan, sonra.parcaZaman[0].kaynak], [1, "kayit"]);
+    esit(sonra.parcaZaman[0].zaman, ilk.parcaZaman[0].zaman, "parça başına göre zamanlar birebir aynı");
+    const w1 = yerelTts.srtKelimeleri(ilk.srt), w2 = yerelTts.srtKelimeleri(sonra.srt);
+    esit(w2.slice(0, 3).map((x) => +(x.t0 - 1.4).toFixed(3)), w1.slice(0, 3).map((x) => x.t0), "mutlak zaman tam kayma kadar ötelenir");
+    // kelimeleri tutmayan ya da parça dışına taşan kayıt kullanılmaz
+    esit(yerelTts.parcaliMikroSrt(p2, metin, null, [{ kelimeler: "one two tree", zaman: kayitli[0].zaman }, null]).kayittan, 0);
+    esit(yerelTts.parcaliMikroSrt(p2, metin, null, [{ kelimeler: kayitli[0].kelimeler, zaman: [[0, 0.2], [0.3, 0.5], [0.6, 9]] }, null]).kayittan, 0);
+    // hepsi kayıtlıysa Whisper'sız kurulur
+    const hepsi = yerelTts.parcaliMikroSrt(p1, metin, null, ilk.parcaZaman.map((z) => ({ kelimeler: z.kelimeler, zaman: z.zaman })));
+    esit([hepsi.kayittan, hepsi.parca, hepsi.orantiliParca], [2, 2, 0]);
+  });
+
   grup("yerel TTS — kurulum denetimi (yardımcı)");
 
   const gecici = fs.mkdtempSync(path.join(os.tmpdir(), "ytp yerel-tts-"));

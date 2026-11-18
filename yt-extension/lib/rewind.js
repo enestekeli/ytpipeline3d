@@ -282,7 +282,12 @@ export function sesRuntimeTemizle(job) {
   delete job.kelime_zamanlari;
   delete job.yerel_tts;
   delete job.yerel_ses;
-  // Sahne planı birim numaralarına (altyazı zamanlarına) bağlı: ses değişince geçersiz.
+  // Sahne planı birim numaralarına (altyazı zamanlarına) bağlı: ses değişince geçersiz. Ama atılmaz:
+  // birim metinleriyle saklanır, plan adımı onu yeni sesin birimlerine taşır (kod-plan.js → taslakTasi).
+  // Eskiden plan modele baştan yazdırılıyor, elle düzeltilmiş plan da elle kaydırılıyordu.
+  if (job.kod_plan && job.kod_plan.taslak && Array.isArray(job.kod_plan.birimMetin)) {
+    job.kod_plan_onceki = { taslak: job.kod_plan.taslak, birimMetin: job.kod_plan.birimMetin, elle: !!job.kod_plan.elle };
+  }
   delete job.kod_plan;
   montajTuruYenile(job);
 }
