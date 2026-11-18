@@ -290,7 +290,7 @@ export default async function calistir() {
     `);
     fs.writeFileSync(path.join(paket, "kontrol.cjs"), `console.log("SONUC " + JSON.stringify({ ok: true, hatalar: [], uyarilar: [], ozet: { tip: 1 } }));`);
 
-    const u = uretici.olustur({ repoKok: repo, yuklemeDir: path.join(gecici, "yukleme"), ciktiDir: path.join(gecici, "cikti"), gunluk: () => {} });
+    const u = uretici.olustur({ repoKok: repo, yuklemeDir: path.join(gecici, "yukleme"), ciktiDir: path.join(gecici, "cikti"), gunluk: (s) => { if (process.env.YTP_TEST_GUNLUK) console.log(s); } });
     const ISID = "job_sahte_1";
 
     await test("paket çözülür: katalog okunur; üreticisiz ve eksik paketli kanal açık hata verir", async () => {
@@ -366,6 +366,48 @@ export default async function calistir() {
       u._test.aktif.set(ISID, { calisiyor: true, iptal: false, surec: null });
       await u._test.uret(ISID, u.paketCoz("kod-kanal"), { dosyaAdi: "Deneme Video: 1", isKlasor: "2026-11-11-deneme" });
       esit(u.durumGorunumu(ISID).cacheKullanildi, true, "aynı plan/profilde sessiz render tam önbellekten kullanılır");
+    });
+
+    await test("final ön ısıtması: taslak temiz bitince final arkada çizilir, onayda tam önbellekten gelir; plan değişince durur", async () => {
+      // ikinci kanal: aynı sahte paket + taslak/final profilleri (taslak bitince final ön ısıtılır)
+      const paket2 = path.join(repo, "paket2");
+      fs.cpSync(paket, paket2, { recursive: true });
+      const tanim2 = JSON.parse(fs.readFileSync(path.join(paket, "uretici.json"), "utf8"));
+      tanim2.renderProfilleri = { taslak: { sonraOnIsit: "final" }, final: {} };
+      fs.writeFileSync(path.join(paket2, "uretici.json"), JSON.stringify(tanim2));
+      const kanal2 = path.join(repo, "kanallar", "kod-kanal-2");
+      fs.mkdirSync(kanal2, { recursive: true });
+      fs.writeFileSync(path.join(kanal2, "ayarlar.json"), JSON.stringify({ ad: "Kod Kanal 2", uretici: { proje: "paket2" } }));
+      const ID2 = "job_sahte_2", p2 = () => u.paketCoz("kod-kanal-2");
+      // plan ilk kanalın testindekinden farklı olmalı: aynı plan + aynı paket kaynağı aynı önbellek anahtarını verir
+      const taslak1 = { sahneler: [{ birim: 0, tip: "renk" }, { birim: 1, tip: "renk", not: "ön ısıtma" }] };
+      esit((await u.derle(ID2, p2(), { taslak: taslak1, zamanlama })).ok, true);
+      u._test.aktif.set(ID2, { calisiyor: true, iptal: false, surec: null });
+      await u._test.uret(ID2, p2(), { dosyaAdi: "On Isitma", profil: "taslak" });
+      esit([u.durumGorunumu(ID2).asama, u.durumGorunumu(ID2).profil], ["bitti", "taslak"]);
+      // taslak bitti → ön ısıtma kendiliğinden başlar (iş kaydı kapandıktan sonra)
+      let on = null;
+      for (let i = 0; i < 400 && !on; i++) { on = u._test.onIsitma.get(ID2); if (!on) await new Promise((r) => setTimeout(r, 15)); }
+      dogru(!!on && on.profil === "final", "taslak bitince final ön ısıtması başladı");
+      esit(u.durumGorunumu(ID2).asama, "bitti", "ön ısıtma işin durumunu değiştirmez");
+      esit(await on.soz, true, "ön ısıtma sessiz final videosunu önbelleğe yazdı");
+      esit(u.onIsitmaIsleri(), []);
+      dogru(!fs.existsSync(path.join(u._test.dizin(ID2), "onisitma")), "çalışma klasörü temizlenir");
+      // onay: final adımı render almaz, sessiz videoyu önbellekte bulur
+      u._test.aktif.set(ID2, { calisiyor: true, iptal: false, surec: null });
+      await u._test.uret(ID2, p2(), { dosyaAdi: "On Isitma", profil: "final" });
+      const d = u.durumGorunumu(ID2);
+      esit([d.asama, d.profil, d.cacheKullanildi], ["bitti", "final", true]);
+      esit(u._test.onIsitma.size, 0, "final bitince yeniden ön ısıtma başlamaz (final profilinde sonraOnIsit yok)");
+      // plan değişirse süren ön ısıtma durur; aynı plan yeniden derlenirse sürer
+      const sahte = () => { const k = { iptal: false, surec: null, anahtar: "x", planHash: "eski-plan", profil: "final" }; u._test.onIsitma.set(ID2, k); return k; };
+      const k1 = sahte();
+      esit((await u.derle(ID2, p2(), { taslak: { sahneler: [{ birim: 0, tip: "renk" }, { birim: 1, tip: "renk" }, { birim: 2, tip: "renk" }] }, zamanlama })).ok, true);
+      esit([k1.iptal, u._test.onIsitma.size], [true, 0], "plan değişti: ön ısıtma durdu");
+      // yeni ses başlarken (yerel TTS kancası) hepsi durur
+      const k2 = sahte();
+      esit(u.onIsitmaDurdur(), 1);
+      esit([k2.iptal, u.onIsitmaIsleri()], [true, []]);
     });
 
     await test("yardımcı yeniden başladıysa süren render 'kesildi' görünür (durum dosyası yalan söylemez)", () => {

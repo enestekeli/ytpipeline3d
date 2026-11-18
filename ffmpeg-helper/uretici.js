@@ -35,6 +35,7 @@
 //   POST /uretici/tara                       {video, cikti?, beklenen?}  herhangi bir video dosyası (yalnız MCP)
 
 const fs = require("fs");
+const os = require("os");
 const path = require("path");
 const { spawn } = require("child_process");
 const { AsyncLocalStorage } = require("async_hooks");
@@ -112,6 +113,8 @@ function renderProfili(paket, ad = "final") {
     crf: Math.min(40, Math.max(0, Number(secilen.crf) || 18)),
     es: Math.max(0, Math.round(Number(secilen.es) || 0)),
     sesli: secilen.sesli === undefined ? !!taban.sesli : !!secilen.sesli,
+    // Bu profil temiz bitince arkada çizilmeye başlanacak profil (taslak → "final"). Bkz. onIsit.
+    sonraOnIsit: typeof secilen.sonraOnIsit === "string" && secilen.sonraOnIsit ? secilen.sonraOnIsit : null,
     tarama: Object.assign({}, tanim.tarama || {}, paketProfil.tarama || {}, kanalSecenek.tarama || {}, kanalProfil.tarama || {}),
   };
 }
@@ -416,7 +419,7 @@ function olustur({ repoKok, yuklemeDir, ciktiDir, ffmpeg = "ffmpeg", ffprobe = "
     return [...bas, ...satirlar, ...son, ""].join("\n");
   }
 
-  function komutCalistir(paket, ad, degiskenler, { sinirMs = 5 * 60 * 1000, satir = null, isId = null } = {}) {
+  function komutCalistir(paket, ad, degiskenler, { sinirMs = 5 * 60 * 1000, satir = null, isId = null, surecAl = null } = {}) {
     return new Promise((resolve, reject) => {
       const kalip = paket.tanim.komutlar[ad];
       if (!kalip) { reject(new Error(`üretici paketinde "${ad}" komutu yok`)); return; }
@@ -428,6 +431,7 @@ function olustur({ repoKok, yuklemeDir, ciktiDir, ffmpeg = "ffmpeg", ffprobe = "
           env: Object.assign({}, process.env, { URETICI_KANAL: paket.kanal }) });
       } catch (e) { reject(new Error(`"${ad}" komutu başlatılamadı: ${e.message}`)); return; }
       if (isId) aktif.set(isId, Object.assign(aktif.get(isId) || {}, { surec: p }));
+      if (surecAl) { try { surecAl(p); } catch (e) {} }
       let stdout = "", stderr = "", yarim = "", bitti = false;
       const zaman = setTimeout(() => { surecOldur(p); stderr += `\n[süre sınırı ${Math.round(sinirMs / 60000)} dk aşıldı]`; }, sinirMs);
       p.stdout.on("data", (v) => {
@@ -603,6 +607,80 @@ function olustur({ repoKok, yuklemeDir, ciktiDir, ffmpeg = "ffmpeg", ffprobe = "
     if (r.kod !== 0 || !fs.existsSync(cikti)) throw new Error("ses birleştirilemedi: " + r.stderr.slice(-400).replace(/\s+/g, " "));
   }
 
+  // ---------------------------------------------------------------- final ön ısıtması
+  // Taslak render temiz bitince final profili ARKADA, düşük öncelikle çizilmeye başlar (profil.sonraOnIsit).
+  // İnceleme (ajanlar, kullanıcı) sürerken final hazırlanır: onay verilince final adımı sessiz videoyu
+  // önbellekte bulur, yalnız ses ve tarama kalır (ölçüldü 2026-11-18: 9 dk'lık video için final ~15 dk).
+  // Plan değişirse ön ısıtma durur; biten sahneler paketin kendi sahne önbelleğinde kaldığı için yeni
+  // planın final'i yalnız değişen sahneleri çizer. Durumu durum.json'a YAZMAZ: uzantı onu görmez.
+  const onIsitma = new Map(); // isId → { iptal, surec, anahtar, planHash, profil, ilerleme, soz }
+  function onIsitmaDurdur(isId = null, haric = null) {
+    let durdu = 0;
+    for (const [id, a] of [...onIsitma]) {
+      if ((isId && id !== isId) || a === haric) continue;
+      a.iptal = true;
+      surecOldur(a.surec);
+      onIsitma.delete(id);
+      durdu++;
+      gunluk(`[uretici] ${id}: ${a.profil} ön ısıtması durduruldu`);
+    }
+    return durdu;
+  }
+  async function onIsit(isId, paket, profilAdi) {
+    if (onIsitma.size || aktif.size) return { basladi: false, sebep: "meşgul" };
+    if ((paket.secenekler || {}).onIsitma === false) return { basladi: false, sebep: "kanalda kapalı" };
+    let profil;
+    try { profil = renderProfili(paket, profilAdi); } catch (e) { return { basladi: false, sebep: e.message }; }
+    const d = dizin(isId);
+    const planAsil = path.join(d, "plan.json");
+    if (!fs.existsSync(planAsil)) return { basladi: false, sebep: "plan yok" };
+    const anahtar = sessizRenderCacheAnahtari(planAsil, paket, profil);
+    const cacheVideo = path.join(renderCacheDizini, anahtar + ".mp4");
+    if (await cacheVideoGecerliMi(cacheVideo, profil)) return { basladi: false, sebep: "hazır" };
+    // Planın KOPYASI çizilir: sonradan gelen derleme plan.json'ı silip yeniden yazar.
+    const calisma = path.join(d, "onisitma");
+    try { fs.rmSync(calisma, { recursive: true, force: true }); } catch (e) {}
+    fs.mkdirSync(calisma, { recursive: true });
+    fs.copyFileSync(planAsil, path.join(calisma, "plan.json"));
+    const kayit = { iptal: false, surec: null, anahtar, planHash: videoPlanHash(planAsil), profil: profil.ad, ilerleme: 0, baslangic: Date.now(), soz: null };
+    onIsitma.set(isId, kayit);
+    const ozet = (jsonOkuDosya(path.join(d, "derleme.json"), {}) || {}).ozet || {};
+    const sinirMs = Math.max(30, Number(paket.tanim.sinirDk) || Math.ceil(((ozet.sure || 600) / 60) * 12) + 20) * 60 * 1000;
+    kayit.soz = (async () => {
+      try {
+        gunluk(`[uretici] ${isId}: ${profil.ad} ön ısıtması başladı (inceleme sürerken arkada çiziliyor)`);
+        const ham = path.join(calisma, "video.mp4");
+        const r = await komutCalistir(paket, "render", {
+          plan: path.join(calisma, "plan.json"), video: ham, profil: profil.ad, genislik: profil.genislik,
+          yukseklik: profil.yukseklik, fps: profil.fps, ao: profil.ao, crf: profil.crf, es: profil.es,
+        }, {
+          sinirMs,
+          surecAl: (p) => { kayit.surec = p; try { os.setPriority(p.pid, os.constants.priority.PRIORITY_BELOW_NORMAL); } catch (e) {} },
+          satir: (s) => { const m = s.match(/^ILERLEME\s+([\d.]+)/); if (m) kayit.ilerleme = Math.min(1, Number(m[1])); },
+        });
+        if (kayit.iptal) return false;
+        if (r.kod !== 0 || !(await cacheVideoGecerliMi(ham, profil))) {
+          gunluk(`[uretici] ${isId}: ${profil.ad} ön ısıtması başarısız (final adımı kendi render'ını alır): ` + (r.stderr || r.stdout).slice(-300).replace(/\s+/g, " "));
+          return false;
+        }
+        fs.mkdirSync(renderCacheDizini, { recursive: true });
+        const gecici = cacheVideo + "." + process.pid + ".on.tmp";
+        fs.copyFileSync(ham, gecici);
+        try { fs.renameSync(gecici, cacheVideo); }
+        catch (e) { try { fs.rmSync(gecici, { force: true }); } catch (_) {} if (!fs.existsSync(cacheVideo)) throw e; }
+        gunluk(`[uretici] ${isId}: ${profil.ad} ön ısıtması bitti (${Math.round((Date.now() - kayit.baslangic) / 1000)} sn); onayda final yalnız ses + tarama`);
+        return true;
+      } catch (e) {
+        gunluk(`[uretici] ${isId}: ${profil.ad} ön ısıtması hata — ${e.message}`);
+        return false;
+      } finally {
+        if (onIsitma.get(isId) === kayit) onIsitma.delete(isId);
+        try { fs.rmSync(calisma, { recursive: true, force: true }); } catch (e) {}
+      }
+    })();
+    return { basladi: true, profil: profil.ad };
+  }
+
   // ---------------------------------------------------------------- iş akışı
   async function derle(isId, paket, { taslak, zamanlama, secenekler }) {
     if (aktif.has(isId)) throw new Error("render sürerken plan değiştirilemez");
@@ -628,6 +706,9 @@ function olustur({ repoKok, yuklemeDir, ciktiDir, ffmpeg = "ffmpeg", ffprobe = "
     const sonuc = { ok: r.kod === 0 && !!s.ok && fs.existsSync(yol("plan.json")), derlemeId: randomUUID(), hatalar: s.hatalar || [], uyarilar: s.uyarilar || [], ozet: s.ozet || null };
     if (s.ok && !sonuc.ok) sonuc.hatalar.push("derleme ok dedi ama plan dosyası yazılmadı");
     fs.writeFileSync(yol("derleme.json"), JSON.stringify(sonuc, null, 1));
+    // Plan değiştiyse eski planın ön ısıtması boşa çalışır (aynı plan yeniden derlendiyse sürer).
+    const on = onIsitma.get(isId);
+    if (on && (!sonuc.ok || videoPlanHash(yol("plan.json")) !== on.planHash)) onIsitmaDurdur(isId);
     return sonuc;
   }
 
@@ -684,6 +765,14 @@ function olustur({ repoKok, yuklemeDir, ciktiDir, ffmpeg = "ffmpeg", ffprobe = "
       const cacheAnahtari = sessizRenderCacheAnahtari(yol("plan.json"), paket, profil);
       const cacheVideo = path.join(renderCacheDizini, cacheAnahtari + ".mp4");
       renderCacheTemizle();
+      // Aynı planın bu profili arkada çiziliyorsa (ön ısıtma) bitmesi beklenir; başka her ön ısıtma durur.
+      const on = onIsitma.get(isId);
+      if (on && !on.iptal && on.anahtar === cacheAnahtari) {
+        onIsitmaDurdur(null, on);
+        const iz = setInterval(() => { try { durumYaz(isId, { ilerleme: on.ilerleme || 0, onIsitma: true }); } catch (e) {} }, 2000);
+        try { await on.soz; } finally { clearInterval(iz); }
+        iptalMi();
+      } else onIsitmaDurdur();
       let cacheKullanildi = false;
       if (await cacheVideoGecerliMi(cacheVideo, profil)) {
         fs.copyFileSync(cacheVideo, ham);
@@ -744,6 +833,8 @@ function olustur({ repoKok, yuklemeDir, ciktiDir, ffmpeg = "ffmpeg", ffprobe = "
       }
       durumYaz(isId, { asama: "bitti", profil: profil.ad, video: cikti, rapor: raporOzeti(rapor), cacheKullanildi, bitis: Date.now() });
       gunluk(`[uretici] ${isId}: ${profil.ad} bitti → ${cikti} (${cacheKullanildi ? "tam cache · " : ""}${rapor.ok ? "tarama temiz" : rapor.kritik.length + " kritik"})`);
+      // Taslak temizse final arkada başlar (iş kaydı kapandıktan sonra: aktif boşalmış olmalı).
+      if (profil.sonraOnIsit && rapor.ok && !kayit.iptal) setTimeout(() => { onIsit(isId, paket, profil.sonraOnIsit).then((r) => { if (r && !r.basladi && r.sebep !== "hazır") gunluk(`[uretici] ${isId}: ön ısıtma başlamadı (${r.sebep})`); }).catch((e) => gunluk(`[uretici] ${isId}: ön ısıtma başlatılamadı — ${e.message}`)); }, 250);
     } catch (e) {
       durumYaz(isId, { asama: kayit.iptal ? "iptal" : "hata", hata: String((e && e.message) || e), bitis: Date.now() });
       gunluk(`[uretici] ${isId}: ${kayit.iptal ? "iptal" : "HATA"} — ${e.message}`);
@@ -877,6 +968,7 @@ function olustur({ repoKok, yuklemeDir, ciktiDir, ffmpeg = "ffmpeg", ffprobe = "
     const veri = await jsonOku(req, 8 * 1024 * 1024).catch(() => ({}));
     if (islem === "iptal") {
       const a = aktif.get(isId);
+      onIsitmaDurdur(isId);
       if (a) { a.iptal = true; surecOldur(a.surec); }
       if (a?.bitti) {
         let timer;
@@ -983,7 +1075,8 @@ function olustur({ repoKok, yuklemeDir, ciktiDir, ffmpeg = "ffmpeg", ffprobe = "
   }
 
   return { rota, paketCoz, katalogOku, derle, preflight, tara, kurulumKontrol, durumGorunumu, aktifIsler: () => [...aktif.keys()], kokDizin,
-    _test: { uret, aktif, sesBirlestir, probe, dizin } };
+    onIsitmaDurdur, onIsitmaIsleri: () => [...onIsitma.keys()],
+    _test: { uret, aktif, sesBirlestir, probe, dizin, onIsit, onIsitma } };
 }
 
 module.exports = { olustur, renderProfili, sesFiltresi, sesMiksFiltresi, sonucSatiri, kareOlcumleri, kareKapsamiTam, parlamaBul, bosAraliklar, stderrCoz, hukumVer,

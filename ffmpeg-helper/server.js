@@ -62,7 +62,8 @@ const YUKLEME_DIR = process.env.YUKLEME_DIR || VARSAYILAN_YUKLEME_DIR;
 // Kod tabanlı video üreticileri (Remotion / three.js / Blender paketleri): bkz. uretici.js
 const uretici = require("./uretici.js").olustur({ repoKok: REPO_KOK, yuklemeDir: YUKLEME_DIR, ciktiDir: CIKTI_DIR, ffmpeg: FFMPEG, ffprobe: FFPROBE });
 // Yerel TTS (bu makinedeki Chatterbox kurulumu; kanal ayarı yerelTts.etkin): bkz. yerel-tts.js
-const yerelTts = require("./yerel-tts.js").olustur({ repoKok: REPO_KOK, yuklemeDir: YUKLEME_DIR, ffmpeg: FFMPEG, ffprobe: FFPROBE });
+const yerelTts = require("./yerel-tts.js").olustur({ repoKok: REPO_KOK, yuklemeDir: YUKLEME_DIR, ffmpeg: FFMPEG, ffprobe: FFPROBE,
+  sesBaslarken: () => uretici.onIsitmaDurdur() });
 fs.mkdirSync(CIKTI_DIR, { recursive: true });
 fs.mkdirSync(YUKLEME_DIR, { recursive: true });
 

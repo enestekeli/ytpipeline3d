@@ -185,7 +185,7 @@ function sonucSatiri(stdout) {
   return null;
 }
 
-function olustur({ repoKok, yuklemeDir, ffmpeg = "ffmpeg", ffprobe = "ffprobe", gunluk = console.log,
+function olustur({ repoKok, yuklemeDir, ffmpeg = "ffmpeg", ffprobe = "ffprobe", gunluk = console.log, sesBaslarken = null,
   whisperPython = path.join(os.homedir(), ".ytp-whisper", process.platform === "win32" ? "Scripts" : "bin", process.platform === "win32" ? "python.exe" : "python"),
   isci = path.join(__dirname, "yerel_tts_uret.py"), hizalayici = path.join(__dirname, "ses_hizala.py") } = {}) {
   const aktif = new Map(); // isId → { surec, iptal }
@@ -451,6 +451,8 @@ function olustur({ repoKok, yuklemeDir, ffmpeg = "ffmpeg", ffprobe = "ffprobe", 
       if (mesgul) { cevap(res, 200, { ok: true, basladi: false, mesgul: true, mesgulIs: mesgul }); return true; }
       if (veri.ses !== undefined && !SES_AD.test(String(veri.ses))) { cevap(res, 400, { ok: false, hata: "ses adı geçersiz" }); return true; }
       aktif.set(isId, { iptal: false, surec: null });
+      // Ses modeli ekran kartını ister; arkada süren final ön ısıtması (uretici.js) varsa durur — ses zaten planı değiştirecek.
+      if (sesBaslarken) { try { sesBaslarken(isId); } catch (e) {} }
       durumYaz(isId, { asama: "uretim", ilerleme: 0, hata: null, kanal: veri.kanal, baslangic: Date.now(), onbellek: false, ozet: null });
       uret(isId, veri.kanal, { isKlasor: veri.is, metin, asilMetin: String(veri.asilMetin || "").trim() || metin, dil: veri.dil, zorla: !!veri.zorla });
       cevap(res, 200, { ok: true, basladi: true, ses: k.ses, hizalama: k.hizalama });
