@@ -156,6 +156,44 @@ export default async function calistir() {
     esit([hepsi.kayittan, hepsi.parca, hepsi.orantiliParca], [2, 2, 0]);
   });
 
+  await test("kısmi hizalama: yalnız kelime zamanı kayıtlı olmayan parçalar kesilir, Whisper zamanları asıl sese taşınır", () => {
+    // 4 parça; 0,2 sn ızgarasında başlar. 1. ve 2. parça yeni (art arda: tek dilim), 0. ve 3. kayıtlı.
+    const parcalar = [
+      { bas: 0.05, bit: 1.5, metin: "One two three.", konum: 0, son: 1.6 },
+      { bas: 2.05, bit: 3.4, metin: "Four five.", konum: 2.0, son: 3.5 },
+      { bas: 4.05, bit: 5.3, metin: "Six seven.", konum: 4.0, son: 5.4 },
+      { bas: 6.05, bit: 7.5, metin: "Eight nine ten.", konum: 6.0, son: 7.6 },
+    ];
+    const metin = "One two three. Four five. Six seven. Eight nine ten.";
+    const kayit = (kelimeler, n) => ({ kelimeler, zaman: Array.from({ length: n }, (_, i) => [i * 0.4, i * 0.4 + 0.3]) });
+    const cueler = (liste) => liste.map(([k, t0, t1], i) => [String(i + 1), yerelTts.srtZaman(t0) + " --> " + yerelTts.srtZaman(t1), k, ""].join(String.fromCharCode(10))).join(String.fromCharCode(10));
+    const kayitli = [kayit("one two three", 3), null, null, kayit("eight nine ten", 3)];
+    const on = yerelTts.parcaliMikroSrt(parcalar, metin, null, kayitli);
+    const plan = yerelTts.kismiPlan(parcalar, on);
+    esit([plan.yeniKelime, plan.toplamKelime, plan.dilimler.length], [4, 10, 1]);
+    esit([plan.dilimler[0].bas, plan.dilimler[0].bit], [2.0, 6.0], "art arda yeni parçalar tek dilim: ilk parçanın başından sonraki kayıtlı parçanın başına");
+    // Whisper kısa sesi (4 sn) dinledi: kelimeler kısa sesin zamanında
+    const kisa = [["Four", 0.1, 0.5], ["five.", 0.6, 1.2], ["Six", 2.1, 2.5], ["seven.", 2.6, 3.2]];
+    const tam = yerelTts.kismiBirlestir(on.srt, plan, cueler(kisa), metin);
+    const w = yerelTts.srtKelimeleri(tam);
+    esit(w.length, 10);
+    esit(w.slice(3, 7).map((x) => [x.metin, x.t0]), [["Four", 2.1], ["five.", 2.6], ["Six", 4.1], ["seven.", 4.6]], "kısa sesin zamanı + dilimin asıl sesteki başı");
+    const o = yerelTts.parcaliMikroSrt(parcalar, metin, tam, kayitli);
+    esit(o.parcaZaman.map((z) => z.kaynak), ["kayit", "whisper", "whisper", "kayit"]);
+    esit(o.orantiliParca, 0);
+    // ayrık yeni parçalar ayrı dilim; kısa sesteki zaman dilim sürelerinin toplamı kadar ötelenir
+    const on2 = yerelTts.parcaliMikroSrt(parcalar, metin, null, [null, kayit("four five", 2), null, kayit("eight nine ten", 3)]);
+    const plan2 = yerelTts.kismiPlan(parcalar, on2);
+    esit(plan2.dilimler.map((d) => [d.bas, d.bit]), [[0, 2.0], [4.0, 6.0]]);
+    const kisa2 = [["One", 0.1, 0.4], ["two", 0.5, 0.8], ["three.", 0.9, 1.4], ["Six", 2.1, 2.5], ["seven.", 2.6, 3.2]];
+    esit(yerelTts.srtKelimeleri(yerelTts.kismiBirlestir(on2.srt, plan2, cueler(kisa2), metin)).slice(5, 7).map((x) => x.t0), [4.1, 4.6]);
+    // uygun değil: hiç kayıt yok, konum bilgisi yok, metnin çoğu yeni, cue sayısı tutmuyor
+    esit(yerelTts.kismiPlan(parcalar, yerelTts.parcaliMikroSrt(parcalar, metin, null, null)), null);
+    esit(yerelTts.kismiPlan(parcalar.map(({ konum, son, ...p }) => p), on), null);
+    esit(yerelTts.kismiPlan(parcalar, yerelTts.parcaliMikroSrt(parcalar, metin, null, [null, kayit("four five", 2), null, null])), null);
+    esit(yerelTts.kismiBirlestir(on.srt, plan, cueler(kisa.slice(1)), metin), null);
+  });
+
   grup("yerel TTS — kurulum denetimi (yardımcı)");
 
   const gecici = fs.mkdtempSync(path.join(os.tmpdir(), "ytp yerel-tts-"));

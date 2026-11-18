@@ -113,7 +113,7 @@ def onbellekli_uret(a, metin, t0):
             raise _OnbellekYok("önbellek parçası %d Hz, motor %d Hz" % (dsr, sr))
         os.utime(y, None)  # kullanılan parça taze sayılır (süpürme mtime'a bakar)
         b0, b1 = voiced_span(wav, sr)
-        segments.append(((pos + b0) / sr, (pos + b1) / sr, chunk, anahtarlar[i]))
+        segments.append(((pos + b0) / sr, (pos + b1) / sr, chunk, anahtarlar[i], pos / sr, (pos + len(wav)) / sr))
         parts.append(wav)
         pos += len(wav)
         if i < len(chunks) - 1:
@@ -129,7 +129,9 @@ def onbellekli_uret(a, metin, t0):
         return {"ok": False, "hata": "motor ses üretmedi"}
     sf.write(a.cikti, ses, sr)
     with open(a.parcalar, "w", encoding="utf-8") as f:
-        json.dump([{"bas": round(float(s), 3), "bit": round(float(e), 3), "metin": t, "anahtar": k} for s, e, t, k in segments], f, ensure_ascii=False)
+        # konum/son: parçanın ses dosyasındaki yeri (sessiz payları dahil) — kısmi hizalama bu aralıkları keser
+        json.dump([{"bas": round(float(s), 3), "bit": round(float(e), 3), "metin": t, "anahtar": k,
+                    "konum": round(float(k0), 6), "son": round(float(k1), 6)} for s, e, t, k, k0, k1 in segments], f, ensure_ascii=False)
     # Süpürme: bu çalıştırmada kullanılmayan ve 14 günden eski parçalar silinir.
     kullanilan = set(os.path.abspath(y) for y in yollar) | set(os.path.abspath(os.path.join(a.onbellek, k + ".zaman.json")) for k in anahtarlar)
     sinir = time.time() - 14 * 86400

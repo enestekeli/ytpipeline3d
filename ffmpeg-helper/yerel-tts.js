@@ -173,6 +173,47 @@ function parcaliMikroSrt(parcalar, asilMetin, whisperSrt = null, kayitli = null)
   return { srt, kelime: kelimeler.length, orantiliParca, parca: new Set(parcaNo).size, kayittan, parcaZaman };
 }
 
+// KISMİ HİZALAMA. Kelime zamanı kayıtlı parçalar Whisper'a hiç verilmez: yalnız yeni parçaların sesi kesilip
+// uç uca eklenir, Whisper o kısa sesi dinler (9 dk'lık anlatımda ~2,5 dk yerine saniyeler).
+// kismiPlan: hangi ses aralıkları (dilim) kesilecek, her dilimde hangi kelimeler var.
+//   on = parcaliMikroSrt(parcalar, metin, null, kayitli) (kayıtlı parçalar "kayit", gerisi "orantili")
+// Dönen null ise kısmi hizalama uygun değil (kayıt yok, konum bilgisi yok, metnin çoğu yeni): tam hizalama yapılır.
+function kismiPlan(parcalar, on, enCokYeniOran = 0.6) {
+  if (!on || !on.kayittan || !Array.isArray(on.parcaZaman)) return null;
+  if ((parcalar || []).some((p) => !Number.isFinite(p.konum) || !Number.isFinite(p.son) || !(p.son > p.konum))) return null;
+  let i0 = 0;
+  const gruplar = on.parcaZaman.map((z) => { const g = { parca: z.parca, bas: i0, adet: z.zaman.length, yeni: z.kaynak !== "kayit" }; i0 += g.adet; return g; });
+  const yeniKelime = gruplar.reduce((n, g) => n + (g.yeni ? g.adet : 0), 0);
+  if (!yeniKelime || yeniKelime > i0 * enCokYeniOran) return null;
+  const dilimler = [];
+  for (const g of gruplar) {
+    if (!g.yeni) continue;
+    const p = parcalar[g.parca], sonraki = parcalar[g.parca + 1];
+    const bit = sonraki ? sonraki.konum : p.son; // sonraki parçanın başına kadar: aradaki sessizlik de girer
+    const son = dilimler[dilimler.length - 1];
+    if (son && son.sonParca === g.parca - 1) { son.bit = bit; son.sonParca = g.parca; son.gruplar.push(g); } // art arda yeni parçalar tek dilim
+    else dilimler.push({ bas: p.konum, bit, sonParca: g.parca, gruplar: [g] });
+  }
+  if (!dilimler.length || dilimler.length > 60) return null;
+  return { dilimler, yeniKelime, toplamKelime: i0 };
+}
+
+// Kısa sesin Whisper cue'larını (yeni kelime başına bir cue, kısa sesin zamanında) asıl sesin zamanına
+// taşır ve bütün kelimeleri kapsayan mikro-SRT'yi kurar (kayıtlı parçaların kelimeleri onSrt'den gelir;
+// parcaliMikroSrt onları zaten kayıttan okur). Cue sayısı tutmuyorsa null.
+function kismiBirlestir(onSrt, plan, kisaSrt, asilMetin) {
+  const kelimeler = kelimelereBol(asilMetin);
+  const tum = srtKelimeleri(onSrt).map((x) => [x.t0, x.t1]);
+  const cue = srtKelimeleri(kisaSrt);
+  if (tum.length !== kelimeler.length || cue.length !== plan.yeniKelime) return null;
+  let kisaBas = 0, c = 0;
+  for (const d of plan.dilimler) {
+    for (const g of d.gruplar) for (let k = 0; k < g.adet; k++) { const q = cue[c++]; tum[g.bas + k] = [q.t0 - kisaBas + d.bas, q.t1 - kisaBas + d.bas]; }
+    kisaBas += d.bit - d.bas;
+  }
+  return kelimeler.map((k, n) => `${n + 1}\n${srtZaman(tum[n][0])} --> ${srtZaman(tum[n][1])}\n${k}\n`).join("\n");
+}
+
 function imzaHesapla(parcalar) {
   return crypto.createHash("sha256").update(JSON.stringify(parcalar)).digest("hex").slice(0, 24);
 }
@@ -260,6 +301,30 @@ function olustur({ repoKok, yuklemeDir, ffmpeg = "ffmpeg", ffprobe = "ffprobe", 
     } catch (e) {}
   }
 
+  // Yalnız yeni parçaların sesini kesip Whisper'a verir. Dönen: { srt (bütün kelimeler), eslesme, kelime } | null.
+  async function kismiHizala({ parcalar, on, asilMetin, y, dil, model, isId }) {
+    const wav = y("yerel-ses.wav");
+    const plan = fs.existsSync(wav) ? kismiPlan(parcalar, on) : null;
+    if (!plan) return null;
+    const kisaWav = y("yerel-ses.kismi.wav"), kisaMetin = y("yerel-ses.kismi.txt"), kisaSrt = y("yerel-ses.kismi.srt");
+    const temizle = () => { for (const d of [kisaWav, kisaMetin, kisaSrt]) { try { fs.rmSync(d, { force: true }); } catch (e) {} } };
+    try {
+      const n = plan.dilimler.length;
+      const suzgec = plan.dilimler.map((d, i) => `[0:a]atrim=start=${d.bas.toFixed(6)}:end=${d.bit.toFixed(6)},asetpts=PTS-STARTPTS[s${i}]`).join(";")
+        + ";" + plan.dilimler.map((_, i) => `[s${i}]`).join("") + `concat=n=${n}:v=0:a=1[o]`;
+      const c = await calistir(ffmpeg, ["-hide_banner", "-v", "error", "-y", "-i", wav, "-filter_complex", suzgec, "-map", "[o]", kisaWav], { sinirMs: 5 * 60 * 1000 });
+      if (c.kod !== 0 || !fs.existsSync(kisaWav)) return null;
+      const kelimeler = kelimelereBol(asilMetin);
+      fs.writeFileSync(kisaMetin, plan.dilimler.flatMap((d) => d.gruplar.flatMap((g) => kelimeler.slice(g.bas, g.bas + g.adet))).join(" "), "utf8");
+      const h = await calistir(whisperPython, ["-I", hizalayici, kisaWav, kisaMetin, kisaSrt, dil, model], { sinirMs: 30 * 60 * 1000, isId });
+      let ho = null;
+      try { const ham = String(h.stdout).trim(); ho = JSON.parse(ham.slice(ham.lastIndexOf("{"))); } catch (e) {}
+      if (h.kod !== 0 || !ho || !ho.ok || !fs.existsSync(kisaSrt) || !((ho.eslesme || 0) >= 0.6)) return null;
+      const srt = kismiBirlestir(on.srt, plan, fs.readFileSync(kisaSrt, "utf8"), asilMetin);
+      return srt ? { srt, eslesme: ho.eslesme, kelime: plan.yeniKelime, dilim: n } : null;
+    } finally { temizle(); }
+  }
+
   // İşçiyi çalıştırır: metin → wav + parça zamanları.
   async function sentezle({ klasor, a, metinYolu, wav, parcalarYolu, dil, isId = null, ilerleme = null, onbellek = null }) {
     const args = [isci, "--tts-klasor", klasor, "--metin", metinYolu, "--cikti", wav, "--parcalar", parcalarYolu, "--dil", dil];
@@ -332,13 +397,12 @@ function olustur({ repoKok, yuklemeDir, ffmpeg = "ffmpeg", ffprobe = "ffprobe", 
       durumYaz(isId, { asama: "donusum", ilerleme: 1 });
       const c = await calistir(ffmpeg, ["-hide_banner", "-v", "error", "-y", "-i", y("yerel-ses.wav"), "-ac", "1", "-ar", "44100", "-codec:a", "libmp3lame", "-b:a", "128k", y("yerel-ses.mp3")], { sinirMs: 10 * 60 * 1000 });
       if (c.kod !== 0 || !fs.existsSync(y("yerel-ses.mp3"))) throw new Error("yerel TTS: mp3 dönüşümü başarısız — " + c.stderr.slice(-300).replace(/\s+/g, " "));
-      try { fs.rmSync(y("yerel-ses.wav"), { force: true }); } catch (e) {}
-      iptalMi();
+      iptalMi(); // wav hizalamadan sonra silinir: kısmi hizalama parçaları ondan keser
 
       // 3. hizalama: Whisper (kelime düzeyi) → olmazsa motorun parça zamanlarından orantılı
       durumYaz(isId, { asama: "hizalama" });
       const parcalar = oku(y("yerel-ses.parcalar.json"), []) || [];
-      let hizalama = "orantili", eslesme = null, uyari = null, whisperSrt = null;
+      let hizalama = "orantili", eslesme = null, uyari = null, whisperSrt = null, kismi = null;
       // Parçaların kayıtlı kelime zamanları (önceki çalıştırmadan). Hepsi kayıtlıysa Whisper hiç çalışmaz.
       const zamanYolu = (p) => (p && /^[0-9a-f]{16,64}$/.test(String(p.anahtar || "")) ? path.join(parcaOnbellek, p.anahtar + ".zaman.json") : null);
       const kayitli = parcalar.map((p) => { const yz = zamanYolu(p); return yz ? oku(yz) : null; });
@@ -346,6 +410,13 @@ function olustur({ repoKok, yuklemeDir, ffmpeg = "ffmpeg", ffprobe = "ffprobe", 
       const hepsiKayitli = on.kelime > 0 && on.kayittan === on.parca;
       if (hepsiKayitli) { hizalama = "onbellek"; eslesme = eski && Number.isFinite(eski.eslesme) ? eski.eslesme : null; }
       else if (k.hizalama === "whisper") {
+        // Önce kısmi: yalnız yeni parçalar. Olmazsa (ya da sonuç zayıfsa) aşağıdaki tam hizalama.
+        try { kismi = await kismiHizala({ parcalar, on, asilMetin: hizalamaMetni, y, dil: hedefDil, model: String(a.whisperModel || "small"), isId }); }
+        catch (e) { kismi = null; }
+        iptalMi();
+      }
+      if (kismi) { hizalama = "whisper"; eslesme = kismi.eslesme; whisperSrt = kismi.srt; }
+      else if (!hepsiKayitli && k.hizalama === "whisper") {
         const h = await calistir(whisperPython, ["-I", hizalayici, y("yerel-ses.mp3"), y("yerel-ses.asil.txt"), y("yerel-ses.whisper.srt"), hedefDil, String(a.whisperModel || "small")], { sinirMs: 60 * 60 * 1000, isId });
         let ho = null;
         try { const ham = String(h.stdout).trim(); ho = JSON.parse(ham.slice(ham.lastIndexOf("{"))); } catch (e) {}
@@ -353,6 +424,7 @@ function olustur({ repoKok, yuklemeDir, ffmpeg = "ffmpeg", ffprobe = "ffprobe", 
         else uyari = "Whisper hizalaması başarısız, orantılı zamanlama kullanıldı: " + ((ho && ho.hata) || (h.stderr || h.stdout).slice(-200).replace(/\s+/g, " "));
       }
       iptalMi();
+      try { fs.rmSync(y("yerel-ses.wav"), { force: true }); } catch (e) {}
       // Kelime zamanları motorun kesin parça sınırlarına oturtulur; Whisper yalnız parça İÇİNİ inceltir.
       const o = parcaliMikroSrt(parcalar, hizalamaMetni, whisperSrt, kayitli);
       for (const z of o.parcaZaman) {
@@ -364,11 +436,13 @@ function olustur({ repoKok, yuklemeDir, ffmpeg = "ffmpeg", ffprobe = "ffprobe", 
       const kelime = o.kelime;
       const ozet = { imza, sure: s.sure, kelime, eslesme, hizalama, orantiliParca: o.orantiliParca, uyari, ses: a.ses || null, dil: hedefDil, cihaz: s.cihaz, parca: s.parca,
         uretimSn: s.uretim_sn, toplamSn: Math.round((Date.now() - t0) / 1000), tarih: new Date().toISOString(),
-        onbellekten: s.onbellekten ?? null, uretilen: s.uretilen ?? null, zamanKayittan: o.kayittan };
+        onbellekten: s.onbellekten ?? null, uretilen: s.uretilen ?? null, zamanKayittan: o.kayittan,
+        hizalananKelime: kismi ? kismi.kelime : (hizalama === "whisper" ? kelime : 0) };
       fs.writeFileSync(y("yerel-ses.ozet.json"), JSON.stringify(ozet, null, 1), "utf8");
       durumYaz(isId, { asama: "bitti", ilerleme: 1, onbellek: false, ozet, bitis: Date.now() });
       gunluk(`[yerel-tts] ${isId}: ${Math.round(s.sure)} sn ses, ${ozet.toplamSn} sn'de (${s.cihaz}, hizalama: ${hizalama}`
-        + (s.onbellekten != null ? `, ${s.uretilen} parça üretildi, ${s.onbellekten} önbellekten` : "") + ")");
+        + (s.onbellekten != null ? `, ${s.uretilen} parça üretildi, ${s.onbellekten} önbellekten` : "")
+        + (kismi ? `, yalnız ${kismi.kelime} kelime hizalandı` : "") + ")");
     } catch (e) {
       durumYaz(isId, { asama: kayit.iptal ? "iptal" : "hata", hata: String((e && e.message) || e), bitis: Date.now() });
       gunluk(`[yerel-tts] ${isId}: ${kayit.iptal ? "iptal" : "HATA"} — ${e.message}`);
@@ -465,4 +539,4 @@ function olustur({ repoKok, yuklemeDir, ffmpeg = "ffmpeg", ffprobe = "ffprobe", 
   return { rota, kurulum, dene, durumGorunumu, aktifIsler: () => [...aktif.keys()], kokDizin, _test: { uret, aktif, durumYaz, ciktiDizini } };
 }
 
-module.exports = { olustur, orantiliMikroSrt, parcaliMikroSrt, kelimeParcalari, srtKelimeleri, imzaHesapla, srtZaman };
+module.exports = { olustur, orantiliMikroSrt, parcaliMikroSrt, kelimeParcalari, srtKelimeleri, imzaHesapla, srtZaman, kismiPlan, kismiBirlestir };
