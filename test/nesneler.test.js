@@ -11,6 +11,7 @@ import { odaKur, alanKur, hedefDenetle, yerlestir, odaOlcu } from "../pilot-anim
 import { eksenCevir, modelKutusu, modelYerlesim } from "../pilot-animasyon/src/bina-kit/nesneler/gltf-olcu.mjs";
 import { modelOku, parcalariCikar, glbYaz } from "../pilot-animasyon/araclar/model-hazirla.mjs";
 import { tipSurumleri } from "../pilot-animasyon/araclar/kaynak-surum.mjs";
+import { turPlani } from "../pilot-animasyon/araclar/kit-tur.mjs";
 
 const KOK = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const KIT = path.join(KOK, "pilot-animasyon", "src", "bina-kit");
@@ -28,6 +29,30 @@ const UK = () => ({ nesneler: [
 ] });
 
 export default async function nesneTestleri() {
+  grup("kit turu (video öncesi kit denetimi)");
+
+  await test("tur her sahne tipini kapsar, kış/kulübe/yatak odası seçenekleri içinde; kurgu kuralları olmadan derlenir", () => {
+    const tur = JSON.parse(fs.readFileSync(path.join(KOK, "pilot-animasyon", "araclar", "kit-tur.json"), "utf8")).sahneler;
+    const sema = JSON.parse(fs.readFileSync(path.join(KIT, "katalog.sema.json"), "utf8"));
+    const turTipleri = new Set(tur.map((s) => s.tip));
+    esit(Object.keys(sema.tipler).filter((t) => !turTipleri.has(t)), [], "şemadaki her tipin turda en az bir sahnesi var (yeni tip eklenince kit-tur.json'a örnek ekle)");
+    esit(new Set(tur.map((s) => s.ad)).size, tur.length, "sahne adları tekil");
+    const metin = JSON.stringify(tur);
+    for (const iz of ['"kar":true', '"buz":true', '"ev":"kulube"', '"oda":"yatak"', '"hazir":true']) dogru(metin.includes(iz), "turda yok: " + iz);
+    const d = turPlani(tur);
+    esit(d.ok, true, (d.hatalar || []).slice(0, 5).join(" | "));
+    esit(d.plan.sahneler.length, tur.length);
+    dogru(d.plan.sahneler.every((s) => (s.altyazi || []).length > 0), "her tur sahnesinde altyazı var (altyazı bandı denetlensin)");
+    // kurgu kuralları yalnız turda atlanır: aynı taslak normal derlemede reddedilir
+    const taslak = { baslik: "x", kalip: "olcek", sahneler: tur.slice(0, 6).map(({ ad, ...s }, i) => ({ ...s, birim: i })) };
+    const zaman = { sure: 48, birimler: taslak.sahneler.map((_, i) => ({ bas: i * 8 + 0.1, bit: i * 8 + 7.6, metin: "Line " + i + "." })) };
+    const normal = derle(kopya(taslak), zaman, {});
+    dogru(!normal.ok && normal.hatalar.some((h) => /^(structure|variety):/.test(h)), "normal derleme iskelet/çeşitlilik kurallarını uygular");
+    // şema hatası turda da hatadır
+    const bozuk = kopya(tur); bozuk[0] = { ...bozuk[0], p: { ...bozuk[0].p, olmayanAlan: 1 } };
+    dogru(!turPlani(bozuk).ok, "bilinmeyen alan turda da reddedilir");
+  });
+
   grup("nesne kütüphanesi ve odaKesit");
 
   await test("katalog: her nesnenin yeri, kutusu, çapası ve kelimesi tutarlı; bileşeni kayıtlı", () => {

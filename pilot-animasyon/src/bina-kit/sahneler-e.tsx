@@ -518,6 +518,9 @@ export const TesisatKesit: SahneBilesen<TesisatKesitP> = ({sn, sure, p, kamera})
 		etkinCapaSay.set(anahtar, kac + 1);
 		const op = yumusat(ara(sn, [e.t, e.t + 0.5], [0, 1])) * kolonU[i] * (e.bitis === undefined ? 1 : ara(sn, [e.bitis, e.bitis + 0.5], [1, 0]));
 		if (op <= 0.5) return;
+		// Toprak altındaki kanal bilerek görünmez: kesikli gizli hat olarak çizilir, etiketi o hattı gösterir.
+		// Işın denetimine girmez (zemin her zaman önündedir; etiket "örtülü çapa" diye gizleniyordu).
+		if (e.n === 'kanal') return;
 		const c0 = capalar[i][e.n] ?? capalar[i].banyo;
 		etkinCapalar[`etiket-${no}`] = [c0[0], c0[1] - 0.12 * kac, c0[2]];
 	});

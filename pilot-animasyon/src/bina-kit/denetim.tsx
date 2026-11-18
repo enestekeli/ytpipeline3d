@@ -229,7 +229,7 @@ export const CarpismaDenetci: React.FC = () => {
 	return null;
 };
 
-export type CapaGorunurlukSonucu = Record<string, {gorunur: boolean; kadrajda: boolean; ortulu: boolean}>;
+export type CapaGorunurlukSonucu = Record<string, {gorunur: boolean; kadrajda: boolean; ortulu: boolean; onde?: number; orten?: string}>;
 
 /** Kameradan 3B çapaya ışın atar. İlk opak yüz çapadan önceyse çapa örtülüdür. */
 export const CapaGorunurlukDenetci: React.FC<{capalar: Record<string, [number, number, number]>; onSonuc: (sonuc: CapaGorunurlukSonucu) => void}> = ({capalar, onSonuc}) => {
@@ -258,10 +258,16 @@ export const CapaGorunurlukDenetci: React.FC<{capalar: Record<string, [number, n
 			const yon = hedef.clone().sub(camera.position);
 			const mesafe = yon.length();
 			ray.set(camera.position, yon.normalize());
-			ray.far = Math.max(0, mesafe - 0.055);
+			// Pay 14,5 cm: çapa çoğu kez etiketlediği nesnenin İÇİNDEDİR (boru ekseni, çatı levhası). Öndeki yüz çapaya
+			// bu kadar yakınsa kılavuz çizgisi zaten o nesneyi gösterir. 5,5 cm iken boru etiketleri (yarıçap 9–14 cm)
+			// "örtülü" sayılıp gizleniyordu (kit turu 2026-11-18: tesisatKesit'te Stack / Vent end / Outside stack).
+			// 15 cm'lik bir duvarın arkasındaki çapa yine örtülüdür.
+			const PAY = 0.145;
+			ray.far = Math.max(0, mesafe - PAY);
 			const ilk = ray.intersectObjects(meshler, false)[0];
-			const ortulu = !!ilk && ilk.distance < mesafe - 0.055;
-			sonuc[ad] = {kadrajda, ortulu, gorunur: kadrajda && !ortulu};
+			const ortulu = !!ilk && ilk.distance < mesafe - PAY;
+			// onde: örten yüz çapanın kaç metre önünde; orten: o yüzün rengi (ön kontrol raporunda teşhis için)
+			sonuc[ad] = {kadrajda, ortulu, gorunur: kadrajda && !ortulu, ...(ortulu ? {onde: yuvarla(mesafe - ilk.distance), orten: renkAl(ilk.object as THREE.Mesh)} : {})};
 		}
 		onSonuc(sonuc);
 		if (denetimAcik()) console.log('DENETIMCAPA ' + JSON.stringify(Object.entries(sonuc).map(([ad, d]) => ({ad, ...d, frame}))));

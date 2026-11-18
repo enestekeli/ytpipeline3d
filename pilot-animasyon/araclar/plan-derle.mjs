@@ -666,6 +666,13 @@ export function derle(taslak, zamanlama, secenekler = {}) {
 		tipSayisi: new Set(tipler).size,
 		sinirlar,
 	};
+	// Kit turu (araclar/kit-tur.mjs): her sahne tipinden bir örnek art arda çizilir. Videonun KURGU kuralları
+	// (iskelet, çeşitlilik, ritim, durgun ekran, kart süresi) burada anlamsızdır ve atlanır; şema, çapa, nesne
+	// yerleşimi ve tutarlılık hataları kalır.
+	if (secenekler.kitTur === true) {
+		const kurgu = /^(structure|variety|sound|rhythm):|nothing new appears on screen|the first timed event comes|would hold the screen|opens on an empty frame|must draw within|sheet number .* is used twice|directly after another sheet card|the cover comes before/;
+		for (let i = hatalar.length - 1; i >= 0; i--) if (kurgu.test(hatalar[i])) hatalar.splice(i, 1);
+	}
 	if (hatalar.length) return son(false, null, ozet);
 	const plan = {fps, altyazi: altyaziAcik, kimlik, baslik: secenekler.baslik ?? taslak.baslik ?? '', kalip: taslak.kalip ?? 'olcek', varliklar, gorselDil: secenekler.gorselDil ?? {}, sahneler: cikti, _derleme: ozet};
 	return son(true, plan, ozet);

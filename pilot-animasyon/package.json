@@ -6,6 +6,7 @@
     "studio": "remotion studio",
     "render": "remotion render Pilot cikti/pilot.mp4 --crf=20 && ffmpeg -v error -y -i cikti/pilot.mp4 -c:v copy -af loudnorm=I=-15:TP=-1.5:LRA=11 -ar 48000 -c:a aac -b:a 192k cikti/pilot-son.mp4",
     "kare": "remotion still Pilot",
+    "kit-tur": "node araclar/kit-tur.mjs",
     "render:buzdagi": "remotion render src/index.tsx BuzDagi cikti/buzdagi.mp4 --crf=20 && ffmpeg -v error -y -i cikti/buzdagi.mp4 -c:v copy -af loudnorm=I=-15:TP=-1.5:LRA=11 -ar 48000 -c:a aac -b:a 192k cikti/buzdagi-son.mp4",
     "render:buzdagi-foto": "remotion render src/index.tsx BuzDagiFoto cikti/buzdagi-foto.mp4 --crf=20 && ffmpeg -v error -y -i cikti/buzdagi-foto.mp4 -c:v copy -af loudnorm=I=-15:TP=-1.5:LRA=11 -ar 48000 -c:a aac -b:a 192k cikti/buzdagi-foto-son.mp4"
   },
