@@ -119,7 +119,8 @@ export const IcMekan: SahneBilesen<IcMekanP> = ({sn, p, kamera}) => {
 				</>
 			) : (
 				<>
-					<Mobilya tip="hali" k={[0.2, taban, 0.6]} />
+					{/* halı yatağın önünde (z ≥ −0,15) ve ayakta figürün solunda (x ≤ 1,3) biter: ikisine de 1 cm giriyordu */}
+					<Mobilya tip="hali" k={[0.0, taban, 0.75]} />
 					<Mobilya tip="yatak" k={[-1.4, taban, -1.2]} />
 					<Mobilya tip="dolap" k={[2.6, taban, -1.95]} />
 					<Mobilya tip="lamba" k={[-2.9, taban, -2.0]} />
