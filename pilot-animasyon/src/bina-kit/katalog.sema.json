@@ -214,7 +214,7 @@
         "baslik": { "tur": "metin", "zorunlu": true, "enFazla": 20 }, "deger": { "tur": "metin", "enFazla": 14 }, "t": { "tur": "zaman" }, "kar": { "tur": "mantik" }, "buz": { "tur": "mantik" } } },
       "sag": { "tur": "nesne", "zorunlu": true, "alanlar": { "ev": { "tur": "secenek", "zorunlu": true, "secenek": ["kutu", "egimli", "kirma", "besik", "teras", "kulube"] },
         "baslik": { "tur": "metin", "zorunlu": true, "enFazla": 20 }, "deger": { "tur": "metin", "enFazla": 14 }, "t": { "tur": "zaman" }, "kar": { "tur": "mantik" }, "buz": { "tur": "mantik" } } },
-      "tDeger": { "tur": "zaman" }, "vurgu": { "tur": "secenek", "secenek": ["sol", "sag", "yok"] } } },
+      "tDeger": { "tur": "zaman" }, "vurgu": { "tur": "secenek", "secenek": ["sol", "sag", "yok"] }, "hazir": { "tur": "mantik" } } },
     "oranCubugu": { "enAzSure": 6, "p": {
       "ev": { "tur": "secenek", "secenek": ["kutu", "egimli", "kirma", "besik"] }, "baslik": { "tur": "metin", "enFazla": 40 },
       "parcalar": { "tur": "dizi", "zorunlu": true, "enAzOge": 2, "enFazlaOge": 5, "oge": { "tur": "nesne", "alanlar": {

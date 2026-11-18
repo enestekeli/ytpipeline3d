@@ -71,7 +71,9 @@ export const IcMekan: SahneBilesen<IcMekanP> = ({sn, p, kamera}) => {
 					{k: [2.7, taban, 0.9] as V3, don: 0.3, poz: 'ayakta' as const},
 				]
 			: [{k: [1.6, taban, 1.2] as V3, don: -Math.PI * 0.75, poz: 'ayakta' as const}]);
-	const etkinCapalar = Object.fromEntries((p.isaretler ?? []).flatMap((m, i) => m.etiket && yumusat(ara(sn, [m.t, m.t + 0.6], [0, 1])) > 0.5 ? [[`isaret-${i}`, m.n]] : [])) as Record<string, V3>;
+	// katalogdaki 'pencere' çapası oturma odasının penceresidir (x 1,6); yatak odasında pencere x 0,6'da (bulut pencerenin kenarına, dolaba biniyordu)
+	const yer = (n: V3): V3 => (oda === 'yatak' && n[0] === 1.6 && n[2] === -2.35 ? [0.6, n[1], n[2]] : n);
+	const etkinCapalar = Object.fromEntries((p.isaretler ?? []).flatMap((m, i) => m.etiket && yumusat(ara(sn, [m.t, m.t + 0.6], [0, 1])) > 0.5 ? [[`isaret-${i}`, yer(m.n)]] : [])) as Record<string, V3>;
 	return (
 		<Sahne3D
 			sn={sn}
@@ -84,7 +86,7 @@ export const IcMekan: SahneBilesen<IcMekanP> = ({sn, p, kamera}) => {
 			capalar={etkinCapalar}
 			ust={(an, izd, capaGorunurluk) =>
 				(p.isaretler ?? []).map((m, i) => {
-					const s = izd(m.n);
+					const s = izd(yer(m.n));
 					const u = yumusat(ara(sn, [m.t, m.t + 0.6], [0, 1]));
 					const r = m.r ?? 44;
 					// yazı sığdığı tarafa: sağ yarıdaki pencerenin etiketi sağa yazılınca kadrajdan taşıyordu
@@ -337,6 +339,8 @@ export type AbKiyasP = {
 	tDeger?: number;
 	/** Hangi tarafın değeri vurgu renginde (kırmızı) yazılır; varsayılan sag. Sorunlu taraf solda ise "sol". */
 	vurgu?: 'sol' | 'sag' | 'yok';
+	/** true: evler yükselme animasyonu olmadan hazır gelir (aynı ev+kulübe yeniden göründüğünde her seferinde boş arsadan kurulmasın). */
+	hazir?: boolean;
 };
 
 export const AbKiyas: SahneBilesen<AbKiyasP> = ({sn, p, kamera}) => {
@@ -388,9 +392,9 @@ export const AbKiyas: SahneBilesen<AbKiyasP> = ({sn, p, kamera}) => {
 			}}
 		>
 			{taraflar.map((s, i) => {
-				const u = yumusat(ara(sn, [s.t ?? 0, (s.t ?? 0) + 0.8], [0, 1]));
+				const u = p.hazir ? 1 : yumusat(ara(sn, [s.t ?? 0, (s.t ?? 0) + 0.8], [0, 1]));
 				// tabla evle birlikte gelir (boş tabla beklemez)
-				const tu = yumusat(ara(sn, [(s.t ?? 0) - 0.4, s.t ?? 0], [0, 1]));
+				const tu = p.hazir ? 1 : yumusat(ara(sn, [(s.t ?? 0) - 0.4, s.t ?? 0], [0, 1]));
 				return (
 					<group key={i}>
 						{/* kaide zemin yerine geçer: evin yerin altında kalan tabanı (3–17 cm) kaideye gömülüdür, sokaktaki zemin gibi */}
