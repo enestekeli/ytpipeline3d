@@ -179,6 +179,14 @@ export default async function calistir() {
     const topic = await promptlar.al("konu", ctx);
     dogru(!topic.includes("A content tracker"), "topic full content-tracker policy'sini tekrar basmamalı");
     dogru(topic.includes("{topicCapsule}"), "topic runtime kapsülü adapter tarafında doldurulmalı");
+    dogru(!topic.includes("CHANNEL TOPIC FRAME") && !topic.includes("{topicFramePolicyBloku}"), "topic-frame yoksa konu promptunda iz kalmaz");
+    const ctxCerceve = { ...ctx, policies: { ...ctx.policies, "topic-frame": { content: "A topic frame: only disappeared house parts" } } };
+    for (const anahtar of ["konu", "konuYenile"]) {
+      const t = await promptlar.al(anahtar, ctxCerceve);
+      dogru(t.includes("CHANNEL TOPIC FRAME:") && t.includes("A topic frame: only disappeared house parts"), anahtar + ": kanal konu çerçevesi promptta");
+      dogru(/overrides the generic EVERYDAY DECISION/.test(t), anahtar + ": çerçeve günlük karar hedefini ezer");
+      dogru(t.indexOf("CHANNEL TOPIC FRAME") < t.indexOf("HARD AVOID"), anahtar + ": çerçeve kapsülün altında, yasak listesinden önce");
+    }
 
     const senaryo = await promptlar.al("senaryo", ctx);
     dogru(senaryo.includes("A persona policy"), "script persona policy'sini görmeli");

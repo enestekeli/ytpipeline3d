@@ -229,7 +229,7 @@ export default async function calistir() {
 
   await test("konu promptları kompakt runtime contract kullanır", () => {
     const src = oku("lib", "promptlar.js");
-    const meta = 'yerTutucular: ["{topicCapsule}", "{hardAvoid}", "{softAvoid}", "{dil}"]';
+    const meta = 'yerTutucular: ["{topicCapsule}", "{hardAvoid}", "{softAvoid}", "{dil}", "{topicFramePolicyBloku}"]';
     dogru(src.includes(meta), "konu prompt editöründe kısa runtime kapsülü ve hard/soft avoid görünmeli");
     dogru(src.indexOf(meta) !== src.lastIndexOf(meta), "konu yenileme de aynı kompakt contract'ı kullanmalı");
     dogru(!src.includes('yerTutucular: ["{yasak}"'), "tek yasak listesi contract'ı geri gelmemeli");

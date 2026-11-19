@@ -13,7 +13,7 @@ export const VARSAYILAN = {
     sira: "1",
     nezaman: "En başta çalışır. Konu kutusu boşsa seçili sağlayıcı kanal bağlamını analiz edip 15 fikir üretir (5 benzer + 5 farklı + 5 viral) → operatör birini seçer.",
     aciklama: "Kanal bağlamını analiz edip 15 video fikri önerir: 5 kanala benzer, 5 sınırın biraz dışında, 5 viral/FOMO. Uzun/stable kanal bağlamı Claude Project dosyalarından gelir; runtime prompt yalnız kısa görev kapsülü, hard/soft avoid ve çıktı sözleşmesini taşır.",
-    yerTutucular: ["{topicCapsule}", "{hardAvoid}", "{softAvoid}", "{dil}"],
+    yerTutucular: ["{topicCapsule}", "{hardAvoid}", "{softAvoid}", "{dil}", "{topicFramePolicyBloku}"],
     metin:
 `You are generating topic ideas for the channel represented by the Project/context files already available to you.
 
@@ -23,7 +23,7 @@ Use the Project/context silently as stable background information.
 RUNTIME CAPSULE:
 {topicCapsule}
 
-HARD AVOID:
+{topicFramePolicyBloku}HARD AVOID:
 {hardAvoid}
 
 SOFT AVOID:
@@ -488,7 +488,7 @@ KATEGORI: BENZER
     sira: "1↻",
     nezaman: "Opsiyonel. Operatör 15 fikri beğenmeyip '↻ Farklı fikirler'e basınca çalışır; öncekilerden farklı 15 fikir üretir.",
     aciklama: "'↻ Farklı fikirler'e basınca çalışır. Uzun kanal bağlamı Project'te kalır; runtime prompt kısa görev kapsülü, hard/soft avoid ve çıktı sözleşmesini taşır.",
-    yerTutucular: ["{topicCapsule}", "{hardAvoid}", "{softAvoid}", "{dil}"],
+    yerTutucular: ["{topicCapsule}", "{hardAvoid}", "{softAvoid}", "{dil}", "{topicFramePolicyBloku}"],
     metin:
 `You are refreshing topic ideas for the same channel represented by the Project/context files.
 Do not restate long channel policies. Use them silently as stable context.
@@ -496,7 +496,7 @@ Do not restate long channel policies. Use them silently as stable context.
 RUNTIME CAPSULE:
 {topicCapsule}
 
-HARD AVOID:
+{topicFramePolicyBloku}HARD AVOID:
 {hardAvoid}
 
 SOFT AVOID:
@@ -1116,6 +1116,13 @@ async function kanalDegerleri(ctx = null) {
     // Thumbnail kurallari ayri dosyada: tek dosyayken thumbnail karari video karelerini ureten
     // gorsel promptuna da giriyordu. Kanalda thumbnail-style yoksa baslik promptu eskisi gibi
     // visual-style alir (baska kanallarin davranisi degismez).
+    // Kanalın konu çerçevesi (policies/topic-frame.md): hangi konuların bu kanalda tuttuğu (ör. referans kanal
+    // verisi: "sokaktan görünen, zamanla kaybolan ya da değişen ev parçası"). Genel konu promptunun GUNLUK KARAR
+    // hedefini ve 5/5/5 kategori dengesini EZER: 2026-11-19'da bina-sirlari'nda 15 önerinin hiçbiri kanalın tutan
+    // kalıbında değildi, 4'ü "Should you / Does …?" tavsiye sorusuydu. Dosya yoksa boş (başka kanal değişmez).
+    topicFramePolicyBloku: policyMetni("topic-frame")
+      ? blok(policyMetni("topic-frame") + "\n\nPRIORITY: this CHANNEL TOPIC FRAME overrides the generic EVERYDAY DECISION target and the 5 BENZER / 5 FARKLI / 5 VIRAL balance below. Apply it first: every idea must pass it, and an idea that fails it is dropped, never kept to fill a category. GUNLUK_KARAR: YOK is fine for every idea.", "CHANNEL TOPIC FRAME")
+      : "",
     thumbnailStylePolicyBloku: policyMetni("thumbnail-style")
       ? policyBloku("thumbnail-style")
       : policyBloku("visual-style"),
