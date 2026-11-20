@@ -4,7 +4,7 @@
  *
  * Girdi : --taslak taslak.json     LLM'in yazdığı sahne taslağı (KATALOG.md biçimi)
  *         --zamanlama zaman.json   {sure, birimler:[{bas,bit,metin}], altyazi?:[{bas,bit,metin}]}  (saniye, ses dosyasına göre)
- *         --secenekler s.json      (ops.) {fps, altyazi, kimlik, basBosluk, baslik}
+ *         --secenekler s.json      (ops.) {fps, altyazi, kimlik, basBosluk, sonBosluk, baslik}
  *         --cikti plan.json        BinaVideo'nun okuduğu plan
  * Çıktı : stdout son satır  "SONUC {json}"  →  {ok, hatalar[], uyarilar[], ozet{sure,kare,sahne,sesGecikme,...}}
  *         ok:false ise plan yazılmaz; hatalar LLM'e geri verilecek kadar açık yazılır (İngilizce).
@@ -273,7 +273,9 @@ export function derle(taslak, zamanlama, secenekler = {}) {
 	const sonSahne = sahneler[sahneler.length - 1];
 	const sonSema = SEMA.tipler[sonSahne.tip];
 	const sesSonu = kaydir(zamanlama.sure);
-	const kuyruk = Math.max(sonSahne.tip === 'asBuilt' ? 2.8 : 0.9, sonSema.kart ? sonSema.enAzSure - (sesSonu - birimBas[sonSahne.birim]) : 0);
+	// sonBosluk (kanal: uretici.secenekler): son sözden sonra kapanış görüntüsü bu kadar sn kalır; YouTube bitiş
+	// ekranı son 5–20 sn'ye oturur (2026-11-20: kanal kuralı 15–20 sn; ses apad ile uzar)
+	const kuyruk = Math.max(sonSahne.tip === 'asBuilt' ? 2.8 : 0.9, Math.min(25, Number(secenekler.sonBosluk) || 0), sonSema.kart ? sonSema.enAzSure - (sesSonu - birimBas[sonSahne.birim]) : 0);
 	const toplamKare = Math.round((sesSonu + kuyruk) * fps);
 	const F = sahneler.map((s, i) => (i === 0 ? 0 : Math.max(0, Math.round((birimBas[s.birim] - GIRIS[gecis[i]]) * fps))));
 	F.push(toplamKare);
