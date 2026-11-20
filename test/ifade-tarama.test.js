@@ -50,4 +50,23 @@ export default async function ifadeTaramaTestleri() {
       + "In short, the two codes started from different places. The answer arrives in two steps.";
     esit(senaryoTara(iyi, {}), [], "tekrar ve meta yoksa temiz");
   });
+
+  await test("Studio dersleri: pafta duyurusu ve 'most people would say' her kanalda meta sayılır", () => {
+    const b = senaryoTara("You pull the plug. Most people would say it saves pipe. Let's open the drawings. Five sheets, and one seam. The second sheet is a plan.", {});
+    esit(b.filter((x) => x.tur === "meta").length, 4, JSON.stringify(b.map((x) => x.mesaj)));
+  });
+
+  await test("anlatım kuralları yalnız kanal açınca: madde no, çok rakam, erken rakam, kurum açılışı, kapanış köprüsü", () => {
+    const ak = { rakam: true, madde: true, kurumAcilis: true, kapanisKopru: true, dakikaKelime: 178 };
+    const kotu = "Out of 34,800 households, 9,400 lacked a toilet. That is 27 percent and 67.8 percent. "
+      + "In 1940, a National Bureau of Standards report set the rule. " + kelimeler(200)
+      + ". The rule sits in Article 404 of the code. " + kelimeler(200) + ". Next time, the next set of drawings goes upstairs.";
+    const b = senaryoTara(kotu, { anlatim: ak });
+    const t = b.map((x) => x.tur);
+    for (const tur of ["cok_rakam", "erken_rakam", "kurum_acilis", "madde_no", "kapanis_kopru"]) dogru(t.includes(tur), tur + " yakalanmalı: " + JSON.stringify(b.map((x) => x.mesaj)));
+    esit(senaryoTara(kotu, {}).filter((x) => ["cok_rakam", "erken_rakam", "kurum_acilis", "madde_no", "kapanis_kopru"].includes(x.tur)), [], "kural kapalıyken sessiz");
+    const iyi = "In 1951, far more homes lacked a bath than a toilet. The census counted 23,600 of them. "
+      + "Builders put the bath upstairs, a government report advised in 1918. " + kelimeler(300) + ". Does yours have a basin?";
+    esit(senaryoTara(iyi, { anlatim: ak }), [], "yıl rakam sayılmaz; iddia önce, kaynak sonda temiz: " + JSON.stringify(senaryoTara(iyi, { anlatim: ak }).map((x) => x.mesaj)));
+  });
 }

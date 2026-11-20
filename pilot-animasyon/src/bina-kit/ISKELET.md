@@ -22,7 +22,7 @@ Bizim metafor: **çizim seti** — mimarın bir binayı ölçek ölçek çizmesi
 ## 2. Sabit akış
 
 1. **Soğuk açılış — 1:1 detay (30–45 sn).** Referansın tersi: genel sahneden değil, **tek bir tuhaf detaydan** başla (duvar kâğıdının altındaki çatlak, banyo basamağı, küçülen pencere) — makro, açıklamasız. Ardından kamera hızla geri çekilip bütün binayı / sokağı gösterir: "bunun sebebi bu binanın çizimlerinde yazılı."
-2. **Başlık paftası (5–6 sn).** Kapak paftası kendini çizer: başlık + pafta listesi (bu videonun 4–6 bölümü) + ölçek çubuğu. Kalıp cümle (bizim): *"Let's open the drawings."*
+2. **Başlık paftası (5–6 sn).** Kapak paftası kendini çizer: başlık + pafta listesi (bu videonun 4–6 bölümü) + ölçek çubuğu. Anlatım paftayı duyurmaz: eskiden kalıp cümle *"Let's open the drawings."* idi; Studio tutma eğrisinde (2026-11-20) bu cümle her videoda ilk dakikanın en sert düşüşlerinden birine denk geldi, kaldırıldı.
 3. **Pafta bölümleri (4–6 adet, her biri 2–3 dk).** Her bölüm bir ölçekte: A-1 SITE (1:500) → A-2 BUILDING (1:100) → A-3 SECTION (1:20) → A-4 DETAIL (1:5) → A-5 MATERIAL (1:1). Bölüm değişimi çoğunlukla tam ekran kartla değil, ilk hareketli 3D sahnenin sol üst antet şeridiyle yapılır. Tam ekran `pafta` yalnız büyük dönemeçlerde, yaklaşık 2,5 dakikada bir kullanılabilir. Konuya göre sayı ve isim değişir, **ölçek hep küçülür**.
 4. **Cevap (45–60 sn).** Son pafta açılıştaki 1:1 detaya geri gelir ama artık her parçası etiketli (döngü kapanır: açılışta sorulan detay, sonda okunur hale gelir).
 5. **As-built kapanışı (15 sn).** Paftalar sete dizilir, kaşe, tek cümle.

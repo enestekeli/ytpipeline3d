@@ -72,7 +72,7 @@ The channel profile owns semantic colours (`gorselDil.kavramRenkleri`): water st
 ## 2. The fixed skeleton (every video)
 
 1. **Cold open** (first 2–5 scenes, ideally 20–60 s): prove one odd, concrete detail in uninterrupted 3D, then reveal the wider view. No card, chart, document or data dashboard first. Give the first 15 s at least two timed visual beats or camera moves: odd detail → visible consequence → wider cause. Videos of 3 minutes or longer cannot show the cover before 25 s. The reference channel earns its first title card only after the mystery is visually established.
-2. **`kapak`** (cover sheet), once, after the cold open. It sits under the sentence that asks the video's question and ends with "Let's open the drawings."
+2. **`kapak`** (cover sheet), once, after the cold open. It sits silently under a content sentence right after the cold open (the narration never announces the drawings or the sheets: Studio retention fell on "Let's open the drawings" in every video that had it).
 3. **Sheets**: create sheet sections with `bolum` on the first 3D scene of each section: A-1, A-2…, a one-word `ad`, and an `olcek` that gets **smaller in ratio as the video goes deeper** (1:1000 → 1:500 → 1:100 → 1:50 → 1:20 → 1:5 → 1:1). The small title-block strip changes while the explanation keeps moving.
 4. **Full-screen `pafta` is rare punctuation, not the default.** Use none in videos under 2.5 minutes; about one per 2.5 minutes thereafter, at a genuinely major turn. Keep at least two content scenes between full-screen cards. A card lasts about 4–6 s. The compiler rejects card-heavy plans.
 5. **`asBuilt`** as the very last scene: the answer in one line.
