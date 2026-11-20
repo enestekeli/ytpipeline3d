@@ -27,7 +27,7 @@ const Boru: React.FC<{noktalar: V3[]; renk: string; cap?: number; opak?: number}
 // ---------------------------------------------------------------- röntgen dairesi
 export type RontgenKatman = {ad?: string; renk: string};
 export type RontgenDetayP = {
-	icerik?: 'duvar' | 'boru' | 'yalitim' | 'catlak';
+	icerik?: 'duvar' | 'boru' | 'yalitim' | 'catlak' | 'cerceve';
 	t?: number;
 	etiket: string;
 	katmanlar?: RontgenKatman[];
@@ -91,6 +91,20 @@ export const RontgenDetay: SahneBilesen<RontgenDetayP> = ({sn, sure, p, kamera})
 const RontgenCizimi: React.FC<{tur: RontgenDetayP['icerik']; u: number; katmanlar?: RontgenKatman[]; vurgu?: number}> = ({tur, u, katmanlar, vurgu}) => {
 	if (tur === 'boru') return <g opacity={u} fill="none" stroke={RENK.mavi} strokeWidth={28} strokeLinecap="round"><path d="M1270 375 V500 Q1270 620 1385 620 H1510" /><path d="M1415 350 V620" stroke={PAFTA.grafit} strokeWidth={7} /></g>;
 	if (tur === 'catlak') return <g opacity={u} fill="none" stroke={RENK.kirmizi} strokeWidth={8}><path d="M1390 300 l-34 78 42 55-52 72 35 58-54 105" /><path d="M1396 433 l82-32 M1347 505 l-69 31" strokeWidth={4} /></g>;
+	if (tur === 'cerceve')
+		// duvar çerçevesi ve levha yığını: alt plaka, çift üst plaka, iki dikme, yan yatırılmış iki levha, altta boşluk
+		return (
+			<g opacity={u} stroke={PAFTA.grafit} strokeWidth={3}>
+				<rect x={1290} y={316} width={200} height={14} fill="#e6c38e" />
+				<rect x={1290} y={331} width={200} height={14} fill="#e6c38e" />
+				<rect x={1290} y={638} width={200} height={16} fill="#e6c38e" />
+				<rect x={1305} y={346} width={18} height={291} fill="#e6c38e" />
+				<rect x={1365} y={346} width={18} height={291} fill="#e6c38e" />
+				<rect x={1395} y={346} width={90} height={140} fill="#f3f0e8" />
+				<rect x={1395} y={489} width={90} height={140} fill="#f3f0e8" />
+				<path d="M1395 634 H1485" stroke={RENK.kirmizi} strokeWidth={5} strokeDasharray="10 7" />
+			</g>
+		);
 	const katman = katmanlar?.length ? katmanlar : (tur === 'yalitim' ? ['#ddd7c9', '#e5a94f', '#f3cf73', '#c9c3b6'] : ['#d8c9b2', '#b86745', '#d9d3c5', '#f0ede5']).map((renk) => ({renk}));
 	const w = Math.min(64, 250 / katman.length);
 	const x0 = 1390 - (katman.length * w) / 2;

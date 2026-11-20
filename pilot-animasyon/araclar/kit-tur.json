@@ -53,9 +53,9 @@
 			"tip": "abKiyas",
 			"p": {
 				"sag": {
-					"baslik": "Unvented roof",
+					"baslik": "Ranch house",
 					"deger": "Sealed design",
-					"ev": "kirma",
+					"ev": "ranch",
 					"t": 3.22
 				},
 				"sol": {
@@ -1651,13 +1651,14 @@
 						"t": 4.7
 					},
 					{
-						"metin": "Heated rooms below",
-						"n": "ust-kat",
+						"metin": "Studs and plates",
+						"n": "dikme",
 						"t": 5
 					}
 				],
 				"kar": true,
-				"sacak": 0.5
+				"sacak": 0.5,
+				"cerceve": true
 			}
 		},
 		{
@@ -1706,6 +1707,18 @@
 							-75
 						],
 						"t": 5.8
+					},
+					{
+						"etiket": "Upper Midwest",
+						"lat": [
+							42,
+							49
+						],
+						"lon": [
+							-97,
+							-84
+						],
+						"t": 4.3
 					}
 				],
 				"harita": "abd"
@@ -2068,7 +2081,7 @@
 				"evler": [
 					"kutu",
 					"egimli",
-					"kutu",
+					"ranch",
 					"kutu",
 					"egimli",
 					"kutu",
@@ -2923,7 +2936,7 @@
 					},
 					{
 						"t": 2.2,
-						"tip": "kutu",
+						"tip": "ranch",
 						"vurgu": "soru"
 					},
 					{
@@ -3200,7 +3213,8 @@
 								"duvar": "sol",
 								"z": 0.5
 							}
-						]
+						],
+						"supurgelik": true
 					}
 				],
 				"etiketler": [
@@ -3208,6 +3222,16 @@
 						"t": 1,
 						"n": "ocak",
 						"metin": "Cooker"
+					},
+					{
+						"t": 3,
+						"n": "supurgelik",
+						"metin": "Baseboard"
+					},
+					{
+						"t": 4.5,
+						"n": "kapi",
+						"metin": "Door"
 					}
 				]
 			}

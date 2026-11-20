@@ -15,6 +15,8 @@ export const ALTYAZI_UST_PX = 822;
 export const ALTYAZI_UST = ALTYAZI_UST_PX / BIRIM;
 /** Sol üst antet şeridi (bölüm başlığı) — preflight'ın güvenli alanı: x < 0.32·1920, y < 0.12·1080. Yazı buraya girmez. */
 export const ANTET = {x1: (0.32 * 1920) / BIRIM, y1: (0.12 * 1080) / BIRIM};
+/** Başlıklı paftada çizimin başlayabileceği en üst y (birim): başlık y 110–150 px'te durur. */
+export const BASLIK_ALT = 7.5;
 /** Kontak, kaydırma, vurgu geçişi (sn). */
 export const GECIS = {belir: 0.6, son: 0.5, kontak: 0.3, kaydir: 0.4, geriKaydir: 0.45, dur: 0.35, seyrel: 0.8};
 
@@ -343,6 +345,17 @@ export function detayDenetle(p) {
 	for (const {o, i} of gecerli) {
 		const k = ogeKutusu(o);
 		if (k && (k.x0 < -0.05 || k.y0 < -0.05 || k.x1 > GEN + 0.05 || k.y1 > YUK + 0.05)) hatalar.push(`${ad(o, i)}: reaches outside the sheet (x 0..${GEN}, y 0..${YUK}); it spans x ${yuv(k.x0, 1)}..${yuv(k.x1, 1)}, y ${yuv(k.y0, 1)}..${yuv(k.y1, 1)}`);
+	}
+	// başlık bandı: başlık y 110–150 px'te; tarama ya da kutu oraya uzanırsa başlığın üstü çizilmiş gibi okunur (2026-11-20)
+	if (p?.baslik) {
+		// bant yalnız başlık yazısının genişliği kadar (ortada); köşedeki mühür ya da boru engel değil
+		const bw = yaziOlcu(p.baslik, 'baslik').w / BIRIM;
+		const bx0 = GEN / 2 - bw / 2 - 0.6;
+		const bx1 = GEN / 2 + bw / 2 + 0.6;
+		for (const {o, i} of gecerli) {
+			const k = ogeKutusu(o);
+			if (k && k.y0 < BASLIK_ALT - 0.01 && k.x1 > bx0 && k.x0 < bx1) hatalar.push(`${ad(o, i)}: reaches y ${yuv(k.y0, 1)}, into the title band above the drawing (under the title "${p.baslik}", x ${yuv(bx0, 0)}..${yuv(bx1, 0)}, items start at y ${BASLIK_ALT} or lower); move it down`);
+		}
 	}
 	// yazı: altyazı bandına inmez, kutusuna sığar, çizgi kesmez, başka yazıya binmez
 	const yazi = yazilar(gecerli.map((x) => x.o)).map((y) => ({...y, i: gecerli[y.i].i, o: gecerli[y.i].o}));

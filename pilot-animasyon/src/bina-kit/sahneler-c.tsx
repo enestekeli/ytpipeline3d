@@ -11,13 +11,13 @@ import React, {useLayoutEffect, useMemo, useRef} from 'react';
 import * as THREE from 'three';
 import {KESIT, KesitEv} from '../noki/kesit';
 import {Kulube} from '../noki/kis';
-import {EskiEv, GunesEv, Kutu, KutuEv, Manken, Mobilya, Pencere} from '../noki/parcalar';
+import {EskiEv, GunesEv, Kutu, KutuEv, Manken, Mobilya, Pencere, RanchEv} from '../noki/parcalar';
 import {Delta, RevizyonBulutu} from './pafta';
 import type {SahneBilesen} from './sahneler-a';
 import {KenarEtiketleri} from './sahneler-d';
 import {Etiket, Kimlik, KirmiziDaire, MONO, PAFTA, RENK, Sahne3D, Sayi, type V3, ara, useYazi, yumusat} from './temel';
 
-type EvTip = 'kutu' | 'egimli' | 'kirma' | 'besik' | 'teras' | 'kulube';
+type EvTip = 'kutu' | 'egimli' | 'kirma' | 'besik' | 'teras' | 'kulube' | 'ranch';
 /** teras: üç dar beşik çatılı ev duvar duvara (İngiliz "terrace" sırası) — tek müstakil ev bitişik nizamı anlatmıyordu. */
 const TerasSira: React.FC<{k: V3}> = ({k}) => (
 	<group position={k} userData={{denetim: {montaj: true, kapsayan: true}}}>
@@ -30,8 +30,8 @@ const TerasSira: React.FC<{k: V3}> = ({k}) => (
 );
 /** kar/buz yalnız beşik çatıda ve kulübede çizilir (derleyici diğer tiplerde reddeder). */
 const Ev: React.FC<{tip: EvTip; k: V3; kar?: boolean; buz?: boolean}> = ({tip, k, kar, buz}) =>
-	tip === 'kulube' ? <Kulube k={k} kar={kar} buz={buz} /> : tip === 'teras' ? <TerasSira k={k} /> : tip === 'kutu' ? <KutuEv k={k} w={5.4} d={6.0} h={5.8} /> : tip === 'egimli' ? <GunesEv k={k} w={5.4} d={6.0} hAlt={5.4} hUst={7.1} /> : <EskiEv k={k} w={6.6} d={6.2} tip={tip === 'besik' ? 'beşik' : 'kirma'} kar={kar} buz={buz} />;
-const EV_YUK: Record<EvTip, number> = {kutu: 6.1, egimli: 7.2, kirma: 7.6, besik: 7.6, teras: 7.6, kulube: 3.0};
+	tip === 'ranch' ? <RanchEv k={k} /> : tip === 'kulube' ? <Kulube k={k} kar={kar} buz={buz} /> : tip === 'teras' ? <TerasSira k={k} /> : tip === 'kutu' ? <KutuEv k={k} w={5.4} d={6.0} h={5.8} /> : tip === 'egimli' ? <GunesEv k={k} w={5.4} d={6.0} hAlt={5.4} hUst={7.1} /> : <EskiEv k={k} w={6.6} d={6.2} tip={tip === 'besik' ? 'beşik' : 'kirma'} kar={kar} buz={buz} />;
+const EV_YUK: Record<EvTip, number> = {kutu: 6.1, egimli: 7.2, kirma: 7.6, besik: 7.6, teras: 7.6, kulube: 3.0, ranch: 4.5};
 
 /** Vurgu işareti: pafta kimliğinde revizyon bulutu + delta, değilse kırmızı daire. */
 const Isaret: React.FC<{x: number; y: number; r: number; u: number; n: number}> = ({x, y, r, u, n}) =>

@@ -3,7 +3,7 @@ import type {Kutu6, NesneKatalogGirdi} from './ortak';
 type V3 = [number, number, number];
 export type DuvarAdi = 'arka' | 'sol' | 'sag' | 'zemin' | 'tavan';
 export type Aciklik = {duvar: 'arka' | 'sol' | 'sag'; u0: number; u1: number};
-export type OdaOlcu = {G: number; D: number; H: number; T: number; kapi: (Aciklik & {h: number}) | null; pencereler: (Aciklik & {y0: number; y1: number})[]};
+export type OdaOlcu = {G: number; D: number; H: number; T: number; kapi: (Aciklik & {h: number}) | null; pencereler: (Aciklik & {y0: number; y1: number})[]; supurgelik: number};
 export type NesneGirdi = {nesne: string; id?: string; duvar?: DuvarAdi; x?: number; z?: number; y?: number; hiza?: string; [durum: string]: unknown};
 export type OdaGirdi = {
 	genislik?: number;
@@ -12,6 +12,7 @@ export type OdaGirdi = {
 	kapi?: false | {duvar?: 'arka' | 'sol' | 'sag'; x?: number; z?: number; genislik?: number; yukseklik?: number};
 	pencere?: {duvar?: 'arka' | 'sol' | 'sag'; x?: number; z?: number; genislik?: number; alt?: number; yukseklik?: number};
 	nesneler?: NesneGirdi[];
+	supurgelik?: boolean | number;
 };
 export type YerlesikNesne = {id: string; ad: string; kat: NesneKatalogGirdi; giris: NesneGirdi; konum: V3; duvar: DuvarAdi; don: number; kutu: Kutu6};
 export type KurulmusOda = {olcu: OdaOlcu; nesneler: YerlesikNesne[]; hatalar: string[]};

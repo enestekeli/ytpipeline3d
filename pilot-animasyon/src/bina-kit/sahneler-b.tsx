@@ -6,18 +6,20 @@ import React, {useMemo} from 'react';
 import {AbsoluteFill} from 'remotion';
 import * as THREE from 'three';
 import {KESIT, IslakDuvar, KesitEv, Yagmur} from '../noki/kesit';
-import {Agac, Araba, BlokDuvar, Direk, EskiEv, GunesEv, Kutu, KutuEv, P, Serit, Teller} from '../noki/parcalar';
+import {Agac, Araba, BlokDuvar, Direk, EskiEv, GunesEv, Kutu, KutuEv, P, RanchEv, Serit, Teller} from '../noki/parcalar';
 import type {SahneBilesen} from './sahneler-a';
 import {KenarEtiketleri} from './sahneler-d';
 import {Delta, RevizyonBulutu} from './pafta';
 import {Etiket, Kimlik, KirmiziDaire, PAFTA, RENK, SERIF, Sahne3D, Sayi, TEKNIK, type V3, ara, tohumlu, useYazi, yumusat} from './temel';
 
-type EvTip = 'kutu' | 'egimli' | 'kirma' | 'besik';
+type EvTip = 'kutu' | 'egimli' | 'kirma' | 'besik' | 'ranch';
 const Ev: React.FC<{tip: EvTip; k: V3; h?: number; kar?: boolean; buz?: boolean}> = ({tip, k, h, kar, buz}) =>
 	tip === 'kutu' ? (
 		<KutuEv k={k} w={5.4} d={6.0} h={h ?? 5.8} />
 	) : tip === 'egimli' ? (
 		<GunesEv k={k} w={5.4} d={6.0} hAlt={5.4} hUst={7.1} />
+	) : tip === 'ranch' ? (
+		<RanchEv k={k} />
 	) : tip === 'kirma' ? (
 		<EskiEv k={k} w={6.6} d={6.2} />
 	) : (
@@ -40,6 +42,7 @@ const EV_KUTU: Record<EvTip, {w: number; d: number; h: number}> = {
 	egimli: {w: 5.6, d: 6.2, h: 7.2},
 	kirma: {w: 8.4, d: 8.0, h: 7.6},
 	besik: {w: 8.4, d: 8.0, h: 7.6},
+	ranch: {w: 10.3, d: 8.4, h: 4.5},
 };
 
 /** Ev ekranda nerede: 8 köşenin izdüşümü → piksel sınırları. */
@@ -278,7 +281,7 @@ const icinde = (x: number, y: number, pol: [number, number][]) => {
 type Bolge = {lon?: [number, number]; lat?: [number, number]; t: number; etiket?: string; renk?: string};
 export type NoktaHaritaP = {
 	harita?: keyof typeof HARITALAR;
-	/** Boylam ve/veya enlem aralığına göre bölgeler; t: belirme saniyesi. İlk eşleşen bölge kazanır. */
+	/** Boylam ve/veya enlem aralığına göre bölgeler; t: belirme saniyesi. İç içe kutularda nokta en küçük kutuya düşer. */
 	bolgeler: Bolge[];
 	adim?: number;
 };
@@ -289,7 +292,16 @@ const bolgeBul = (n: Nokta, bolgeler: Bolge[]) => {
 	const uyar = (g: Bolge) => (!g.lon || (n.lon >= g.lon[0] && n.lon < g.lon[1])) && (!g.lat || (n.lat >= g.lat[0] && n.lat < g.lat[1]));
 	// koordinatsız bölge ("bütün ülke", "Not every year") nokta boyamaz: kalan noktaları koyulaştırınca gelecek
 	// bölgelerin şekli önceden görünüyordu; onun etiketi haritanın üstünde başlık olur
-	return bolgeler.findIndex((g) => !!(g.lon || g.lat) && uyar(g));
+	// iç içe kutularda nokta EN KÜÇÜK (en özel) kutuya düşer: güney İngiltere İngiltere'nin içindeyken kendi
+	// noktası ve etiketi olur (2026-11-20: ilk eşleşen kazandığı için iç bölgenin etiketi dıştakinin yerine geçiyordu).
+	// Aynı kutu iki kez verilirse ilki kalır (sonraki etiketi değiştirir).
+	const alan = (g: Bolge) => (g.lon ? g.lon[1] - g.lon[0] : 360) * (g.lat ? g.lat[1] - g.lat[0] : 180);
+	let en = -1;
+	bolgeler.forEach((g, i) => {
+		if (!(g.lon || g.lat) || !uyar(g)) return;
+		if (en < 0 || alan(g) < alan(bolgeler[en]) - 1e-9) en = i;
+	});
+	return en;
 };
 const sinirsiz = (g: Bolge) => !g.lon && !g.lat;
 
@@ -466,7 +478,7 @@ export type VurguSiraP = {
 
 /** Renk kabuğu boyutu: yalnız duvar gövdesini sarar, çatıya/saçağa girmez. */
 const kabuk = (tip: EvTip, h: number): [number, number, number] =>
-	tip === 'kirma' || tip === 'besik' ? [6.72, 5.62, 6.32] : tip === 'egimli' ? [5.52, 5.3, 6.12] : [5.52, h - 0.02, 6.12];
+	tip === 'ranch' ? [8.2, 3.26, 6.64] : tip === 'kirma' || tip === 'besik' ? [6.72, 5.62, 6.32] : tip === 'egimli' ? [5.52, 5.3, 6.12] : [5.52, h - 0.02, 6.12];
 
 export const VurguSira: SahneBilesen<VurguSiraP> = ({sn, p, kamera}) => {
 	const ad = 10.8; // komşu saçaklar perspektifte değmesin
@@ -546,12 +558,14 @@ export type SokakP = {
 	agac?: boolean;
 	araba?: boolean;
 	direk?: boolean;
+	/** false: eski evlerin önündeki briket bahçe duvarı çizilmez (1800'lerin Amerikan sokağı gibi dönem sahneleri). */
+	duvar?: boolean;
 	/** İki evin en dış noktaları (saçak, dış ünite dahil) arası boşluk, m. Varsayılan 2,6; en az 1,2 (değmez). */
 	aralik?: number;
 };
 
 /** Evin saçak + yan çıkıntılar (dış ünite, çatı plakası) dahil yatay genişliği (m). */
-const genislik = (tip: EvTip) => (tip === 'kirma' || tip === 'besik' ? 6.6 + 1.8 : tip === 'kutu' ? 5.4 + 2 * 0.55 : 5.4 + 0.4);
+const genislik = (tip: EvTip) => (tip === 'ranch' ? 10.3 : tip === 'kirma' || tip === 'besik' ? 6.6 + 1.8 : tip === 'kutu' ? 5.4 + 2 * 0.55 : 5.4 + 0.4);
 
 export const Sokak: SahneBilesen<SokakP> = ({sn, p, kamera}) => {
 	// parsel sınırları: her ev kendi genişliği + aralık kadar yer kaplar
@@ -596,7 +610,7 @@ export const Sokak: SahneBilesen<SokakP> = ({sn, p, kamera}) => {
 				return (
 					<group key={i}>
 						<Ev tip={tip} k={[x, 0, -4.4]} h={[5.9, 5.6, 5.8, 5.5, 5.7][i % 5]} />
-						{eski ? (
+						{eski && p.duvar === false ? null : eski ? (
 							<>
 								<BlokDuvar a={[x - yarim + 0.15, 0.9]} b={[x - 1.0, 0.9]} />
 								<BlokDuvar a={[x + 1.0, 0.9]} b={[x + yarim - 0.15, 0.9]} />
@@ -631,7 +645,10 @@ export type KesitSahneP = {
 	ikinci?: {sacak: number};
 	yagmur?: {t: number};
 	islak?: {t: number; kuru: number};
+	/** Saçak derinliği ölçüsü (saçak altında, duvardan saçak ucuna); duvar yüksekliği DEĞİL. */
 	olcu?: {t: number; metin: string};
+	/** Zemin katın arka duvarında sol yarı açık: dikmeler, alt plaka, çift üst plaka (çapalar: dikme, alt-plaka, ust-plaka). */
+	cerceve?: boolean;
 	etiket?: {t: number; metin: string};
 	/** Serbest kılavuz etiketleri (sahne koordinatı). */
 	etiketler?: {t: number; n: V3; metin: string; yon?: 'sol' | 'sag' | 'ust'}[];
@@ -686,11 +703,12 @@ export const KesitSahne: SahneBilesen<KesitSahneP> = ({sn, p, kamera}) => {
 				);
 			}}
 		>
-			<KesitEv k={[solX, 0, 0]} sacak={sacak} kar={p.kar} buz={p.buz} />
+			<KesitEv k={[solX, 0, 0]} sacak={sacak} kar={p.kar} buz={p.buz} cerceve={p.cerceve} />
 			{p.ikinci ? <KesitEv k={[5.0, 0, 0]} sacak={p.ikinci.sacak} kutuTip={p.ikinci.sacak < 0.2} /> : null}
 			{isl > 0 && p.islak ? <IslakDuvar x={duvar - 0.012} y0={0.5} y1={KESIT.ust} D={KESIT.D} kuru={p.islak.kuru} opak={isl} /> : null}
 			{yag > 0 ? <Yagmur sn={sn} opak={yag} alan={[-24, 14, 0, 13, -7, 2.5]} /> : null}
-			{olc > 0 ? <Kutu b={[sacak, 0.012, 0.012]} k={[duvar - sacak / 2, uc[1] - 0.12, 0.02]} renk="#3a332b" cizgi={0} golgeAt={false} /> : null}
+			{/* saçak derinliği ölçüsü: saçak tahtasının (z ≈ 0,03) ÖNÜNDE ve ucundan 6 cm içeride; eskiden tahtaya giriyordu (geometri_kesismesi) */}
+			{olc > 0 ? <Kutu b={[Math.max(0.05, sacak - 0.06), 0.012, 0.012]} k={[duvar - sacak / 2 + 0.03, uc[1] - 0.12, 0.09]} renk="#3a332b" cizgi={0} golgeAt={false} /> : null}
 		</Sahne3D>
 	);
 };

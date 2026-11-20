@@ -19,7 +19,7 @@ export const KESIT = {W: 7.2, D: 4.0, t: 0.18, ust: 6.15, egim: 0.4};
 
 /** Önü kesik iki katlı ev. sacak: çatı taşma (m). hayalet: blueprint görünümü.
  *  kar: çatıda kar örtüsü (kesitte kalınlığı görünür); buz: saçak ucunda buz sırtı + oluktan sarkıtlar. */
-export const KesitEv: React.FC<{k: V3; sacak?: number; opak?: number; hayalet?: boolean; kutuTip?: boolean; kar?: boolean; buz?: boolean}> = ({
+export const KesitEv: React.FC<{k: V3; sacak?: number; opak?: number; hayalet?: boolean; kutuTip?: boolean; kar?: boolean; buz?: boolean; cerceve?: boolean}> = ({
 	k,
 	sacak = 0.6,
 	opak = 1,
@@ -27,6 +27,7 @@ export const KesitEv: React.FC<{k: V3; sacak?: number; opak?: number; hayalet?: 
 	kutuTip = false,
 	kar = false,
 	buz = false,
+	cerceve = false,
 }) => {
 	const {W, D, t, ust, egim} = KESIT;
 	const X = W / 2;
@@ -79,7 +80,16 @@ export const KesitEv: React.FC<{k: V3; sacak?: number; opak?: number; hayalet?: 
 	}
 	parcalar.push(<K key="km" b={[W - 2 * t, 0.3, 0.2]} k={[0, 5.85, -0.1]} renk={AHSAP} ahsap />);
 	// --- iç arka duvar
-	parcalar.push(<K key="ia1" b={[W - 2 * t, 2.38, 0.08]} k={[0, 0.67, -D + 0.04]} renk={IC} c={0.5} />);
+	if (cerceve) {
+		// zemin katın arka duvarı: sol yarıda alçıpan yok, çerçeve görünür (dikmeler 16 in ≈ 0,41 m arayla, alt plaka, çift üst plaka)
+		const x0 = -X + t;
+		const x1 = -0.2;
+		parcalar.push(<K key="ia1" b={[X - t - x1, 2.38, 0.08]} k={[(x1 + X - t) / 2, 0.67, -D + 0.04]} renk={IC} c={0.5} />);
+		parcalar.push(<K key="cAlt" b={[x1 - x0, 0.04, 0.09]} k={[(x0 + x1) / 2, 0.67, -D + 0.045]} renk={AHSAP} ahsap />);
+		parcalar.push(<K key="cUst1" b={[x1 - x0, 0.04, 0.09]} k={[(x0 + x1) / 2, 2.95, -D + 0.045]} renk={AHSAP} ahsap />);
+		parcalar.push(<K key="cUst2" b={[x1 - x0, 0.04, 0.09]} k={[(x0 + x1) / 2, 2.99, -D + 0.045]} renk={AHSAP} ahsap />);
+		for (let x = x0 + 0.03; x <= x1 - 0.03; x += 0.41) parcalar.push(<K key={`cd${x}`} b={[0.045, 2.24, 0.09]} k={[x, 0.71, -D + 0.045]} renk={AHSAP} ahsap />);
+	} else parcalar.push(<K key="ia1" b={[W - 2 * t, 2.38, 0.08]} k={[0, 0.67, -D + 0.04]} renk={IC} c={0.5} />);
 	parcalar.push(<K key="ia2" b={[W - 2 * t, 2.42, 0.08]} k={[0, 3.36, -D + 0.04]} renk={IC} c={0.5} />);
 	// --- dış duvarlar: dış kaplama + ahşap çekirdek + iç levha
 	for (const s of [-1, 1]) {

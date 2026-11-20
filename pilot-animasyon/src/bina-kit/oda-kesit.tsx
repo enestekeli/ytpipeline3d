@@ -83,6 +83,21 @@ const OdaKabuk: React.FC<{k: KurulmusOda; tema: OdaTema; tavan: number}> = ({k, 
 		));
 	const arka = duvarParcalari(-G / 2 + 0.004, G / 2 - 0.004, H, acik('arka')).map(([u0, u1, y0, y1], i) => <React.Fragment key={`a${i}`}>{kutuA([u0, u1, y0, y1, -D - T, -D], r.arkaDuvar, {cizgi: 0.4})}</React.Fragment>);
 	const sahanlik = kapi && kapi.duvar !== 'arka' ? (kapi.duvar === 'sol' ? kutuA([-Gd - SAHANLIK, -Gd - 0.004, -0.16, -0.004, -D + kapi.u0 - 0.25, 0], r.doseme) : kutuA([Gd + 0.004, Gd + SAHANLIK, -0.16, -0.004, -D + kapi.u0 - 0.25, 0], r.doseme)) : null;
+	// süpürgelik: duvar diplerinde ince boyalı şerit; kapı boşluğunda kesilir. Nesneler duvara dayandığı için
+	// denetim dışı (dolabın sırtı şeride değer, çakışma sayılmaz).
+	const sh = k.olcu.supurgelik;
+	const SK = 0.016;
+	const kapiBos = (duvar: 'arka' | 'sol' | 'sag', a0: number, a1: number): [number, number][] => {
+		if (!kapi || kapi.duvar !== duvar) return [[a0, a1]];
+		return [[a0, kapi.u0], [kapi.u1, a1]].filter(([u0, u1]) => u1 - u0 > 0.02) as [number, number][];
+	};
+	const supurge = sh
+		? [
+				...kapiBos('arka', -G / 2, G / 2).map(([u0, u1]) => [u0, u1, 0, sh, -D, -D + SK]),
+				...kapiBos('sol', 0, D).map(([u0, u1]) => [-G / 2, -G / 2 + SK, 0, sh, -D + u0, -D + u1]),
+				...kapiBos('sag', 0, D).map(([u0, u1]) => [G / 2 - SK, G / 2, 0, sh, -D + u0, -D + u1]),
+			].map((b, i) => <React.Fragment key={`s${i}`}>{kutuA(b as [number, number, number, number, number, number], '#f6f3ec', {cizgi: 0.5, denetim: {disi: true}})}</React.Fragment>)
+		: null;
 	return (
 		<group userData={{denetim: {montaj: true, sinif: 'yapi'}}}>
 			{kutuA([-Gd, Gd, -0.16, -0.004, -D - T, 0], r.doseme)}
@@ -91,6 +106,7 @@ const OdaKabuk: React.FC<{k: KurulmusOda; tema: OdaTema; tavan: number}> = ({k, 
 			{arka}
 			{yan('sol')}
 			{yan('sag')}
+			{supurge}
 			{pencereler.map((p, i) => {
 				// cam (saydam, denetim dışı kalır) + denizlik
 				const cam = p.duvar === 'arka' ? [p.u0 + 0.01, p.u1 - 0.01, p.y0, p.y1, -D - T / 2 - 0.01, -D - T / 2 + 0.01] : p.duvar === 'sol' ? [-G / 2 - T / 2 - 0.01, -G / 2 - T / 2 + 0.01, p.y0, p.y1, -D + p.u0 + 0.01, -D + p.u1 - 0.01] : [G / 2 + T / 2 - 0.01, G / 2 + T / 2 + 0.01, p.y0, p.y1, -D + p.u0 + 0.01, -D + p.u1 - 0.01];
@@ -188,8 +204,24 @@ export const OdaKesit: SahneBilesen<OdaKesitP> = ({sn, sure, p, kamera}) => {
 		const ortasi: V3 = [0, Math.min(1.9, Hi - 0.6), -Di / 2 - 0.09];
 		if (!ad || ad === 'oda' || ad === 'genel') return ortasi;
 		if (ad === 'kapi' && kapi) {
+			// açıklığın odaya bakan yüzü, kapı boyunun ortası (eskiden duvarın içinde, 5 cm'de: ışın testinde hep örtülüydü)
 			const um = (kapi.u0 + kapi.u1) / 2;
-			return kapi.duvar === 'arka' ? [um, 0.05, -Di - Ti / 2] : [kapi.duvar === 'sol' ? -G / 2 - Ti / 2 : G / 2 + Ti / 2, 0.05, -Di + um];
+			const ym = kapi.h * 0.55;
+			return kapi.duvar === 'arka' ? [um, ym, -Di + 0.03] : [kapi.duvar === 'sol' ? -G / 2 + 0.03 : G / 2 - 0.03, ym, -Di + um];
+		}
+		if (ad === 'supurgelik' && k.olcu.supurgelik) {
+			// arka duvar dibinde nesnelerin (ve arka duvardaki kapının) kapatmadığı en geniş boşluğun ortası:
+			// sabit bir nokta ocağın, dolabın arkasına düşüp ışın testinde örtülü kalıyordu
+			const dolu: [number, number][] = k.nesneler.filter((x) => x.kutu[2] < 0.35 && x.kutu[4] < -Di + 0.9).map((x) => [x.kutu[0], x.kutu[1]]);
+			if (kapi && kapi.duvar === 'arka') dolu.push([kapi.u0, kapi.u1]);
+			dolu.sort((a, b) => a[0] - b[0]);
+			let en: [number, number] = [-G / 2, -G / 2];
+			let u = -G / 2 + 0.05;
+			for (const [a, b] of [...dolu, [G / 2 - 0.05, G / 2] as [number, number]]) {
+				if (a - u > en[1] - en[0]) en = [u, a];
+				u = Math.max(u, b);
+			}
+			return [(en[0] + en[1]) / 2, k.olcu.supurgelik * 0.6, -Di + 0.03];
 		}
 		if (ad === 'pencere' && pencereler[0]) {
 			const q = pencereler[0];

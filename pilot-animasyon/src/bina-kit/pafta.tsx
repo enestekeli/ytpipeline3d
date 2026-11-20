@@ -387,15 +387,18 @@ export const RevizyonNotu: SahneBilesen<RevizyonNotuP> = ({sn, sure, p}) => {
 	// (bulut düzeltmenin işaretidir, not sorgulanmadan çizilirse sonucu önceden söyler).
 	const kalem = !p.cizgi && !p.yeni;
 	const uk = kalem ? ara(sn, [tb, tb + 1.3], [0, 1]) : 1;
+	// eski metin kendi t'sinde belirir (eskiden sahne başında geliyordu); erken gelen metin ve başlık ilk karede
+	// yarı görünür başlar, kesme geçişinde boş kâğıt karesi kalmaz (2026-11-20)
+	const eskiU = tb <= 0.5 ? ara(sn, [0, 0.3], [0.6, 1]) : ara(sn, [tb - 0.2, tb + 0.3], [0, 1]);
 	// kâğıt sahne boyunca çok yavaş yaklaşır: durgun kare kalmaz
 	const olc = 1 + 0.045 * ara(sn, [0, Math.max(1, sure)], [0, 1]);
 	return (
 		<AbsoluteFill style={{background: PAFTA.kagit}}>
 			<AbsoluteFill style={{transform: `scale(${olc})`, transformOrigin: '50% 45%'}}>
 				{p.baslik ? (
-					<div style={{position: 'absolute', left: 0, width: 1920, top: 190, textAlign: 'center', fontFamily: TEKNIK, fontSize: 30, letterSpacing: 3, color: PAFTA.grafitAcik, opacity: ara(sn, [0.1, 0.5], [0, 1])}}>{p.baslik}</div>
+					<div style={{position: 'absolute', left: 0, width: 1920, top: 190, textAlign: 'center', fontFamily: TEKNIK, fontSize: 30, letterSpacing: 3, color: PAFTA.grafitAcik, opacity: ara(sn, [0, 0.3], [0.6, 1])}}>{p.baslik}</div>
 				) : null}
-				<div style={{position: 'absolute', left: 0, width: 1920, top: ey - boy, textAlign: 'center', fontFamily: METIN, fontWeight: 600, fontSize: boy, lineHeight: `${boy * 1.2}px`, color: PAFTA.grafit, opacity: (kalem ? 1 : ara(sn, [0.1, 0.5], [0, 1])) * (1 - 0.35 * uc)}}>
+				<div style={{position: 'absolute', left: 0, width: 1920, top: ey - boy, textAlign: 'center', fontFamily: METIN, fontWeight: 600, fontSize: boy, lineHeight: `${boy * 1.2}px`, color: PAFTA.grafit, opacity: (kalem ? 1 : eskiU) * (1 - 0.35 * uc)}}>
 					<span style={{display: 'inline-block', clipPath: kalem ? `inset(0 ${(1 - uk) * 100}% 0 0)` : undefined}}>{p.eski.metin}</span>
 				</div>
 				<svg width={1920} height={1080} style={{position: 'absolute', inset: 0}}>

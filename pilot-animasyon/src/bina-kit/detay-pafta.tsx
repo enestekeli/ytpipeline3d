@@ -72,8 +72,13 @@ export const DetayPafta: SahneBilesen<DetayPaftaP> = ({sn, sure, p}) => {
 		return r === 'hata' ? hataRenk : r === 'su' ? suRenk : RENKLER[r];
 	};
 	const dolgu = (o: DetayOge, yoksa: keyof typeof DOLGULAR = 'yok') => (o.dolgu === 'su' ? suRenk + '33' : DOLGULAR[o.dolgu ?? yoksa]);
-	const op = (o: {t?: number; bitis?: number}) =>
-		(o.t === undefined ? cizU : yumusat(ara(sn, [o.t, o.t + GECIS.belir], [0, 1]))) * (o.bitis === undefined ? 1 : ara(sn, [o.bitis, o.bitis + GECIS.son], [1, 0]));
+	// sahnenin ilk yarım saniyesinde gelen öğe ilk karede yarı görünür başlar: kesme geçişinde 2–4 karelik boş kâğıt
+	// flaş gibi okunuyordu (2026-11-20)
+	const giris = (o: {t?: number}) => {
+		const u = o.t === undefined ? cizU : yumusat(ara(sn, [o.t, o.t + GECIS.belir], [0, 1]));
+		return o.t === undefined || o.t <= 0.5 ? 0.55 + 0.45 * u : u;
+	};
+	const op = (o: {t?: number; bitis?: number}) => giris(o) * (o.bitis === undefined ? 1 : ara(sn, [o.bitis, o.bitis + GECIS.son], [1, 0]));
 	const vurgulu = (o: DetayOge) => !!o.vurgu && sn >= o.vurgu.t && (o.vurgu.bitis === undefined || sn < o.vurgu.bitis);
 	const kayma = (o: DetayOge): N2 => {
 		if (!o.kaydir) return [0, 0];
@@ -311,14 +316,17 @@ export const DetayPafta: SahneBilesen<DetayPaftaP> = ({sn, sure, p}) => {
 		const o = yumusat(ara(sn, [e.t, e.t + 0.5], [0, 1])) * (e.bitis === undefined ? 1 : ara(sn, [e.bitis, e.bitis + 0.5], [1, 0]));
 		return [{e, ax: h.nokta[0] * B, ay: h.nokta[1] * B, op: o}];
 	});
-	const kenar: DisEtiketGirdi[] = etiketler.filter((x) => x.op > 0.001).map((x) => ({ax: x.ax, ay: x.ay, metin: x.e.metin, op: x.op, yon: x.e.yon}));
 	// etiket sütunları çizimin yanına dizilir; boydan boya tarama (tavan, döşeme kesiti) sütunu kenara itmesin
 	const govde = ogeler.filter((o) => o.tur !== 'tarama');
 	const icerik = icerikKutusu(govde.length ? govde : ogeler);
+	// "üst" etiket çizimin üstüne dizilir: çizim başlığın hemen altından başlıyorsa etiket başlığa ve tavan
+	// taramasına biniyordu (2026-11-20) → o durumda sağ sütuna
+	const ustYer = icerikKutusu(ogeler).y0 - (p.baslik ? 160 : 40) > 70;
+	const kenar: DisEtiketGirdi[] = etiketler.filter((x) => x.op > 0.001).map((x) => ({ax: x.ax, ay: x.ay, metin: x.e.metin, op: x.op, yon: x.e.yon === 'ust' && !ustYer ? 'sag' : x.e.yon}));
 	return (
 		<AbsoluteFill style={{background: PAFTA.kagit}}>
 			<AbsoluteFill style={{transform: `scale(${olc})`, transformOrigin: '50% 50%'}}>
-				{p.baslik ? <div style={{position: 'absolute', left: 0, width: 1920, top: 110, textAlign: 'center', fontFamily: TEKNIK, fontSize: 32, letterSpacing: 3, color: PAFTA.grafitAcik, opacity: ara(sn, [0.1, 0.5], [0, 1])}}>{p.baslik}</div> : null}
+				{p.baslik ? <div style={{position: 'absolute', left: 0, width: 1920, top: 110, textAlign: 'center', fontFamily: TEKNIK, fontSize: 32, letterSpacing: 3, color: PAFTA.grafitAcik, opacity: ara(sn, [0, 0.3], [0.6, 1])}}>{p.baslik}</div> : null}
 				<svg width={1920} height={1080} style={{position: 'absolute', inset: 0}}>
 					{ogeler.map(ciz)}
 				</svg>

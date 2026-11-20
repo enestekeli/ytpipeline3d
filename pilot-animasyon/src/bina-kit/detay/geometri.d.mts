@@ -56,6 +56,7 @@ export const YUK: number;
 export const ALTYAZI_UST_PX: number;
 export const ALTYAZI_UST: number;
 export const ANTET: {x1: number; y1: number};
+export const BASLIK_ALT: number;
 export const GECIS: {belir: number; son: number; kontak: number; kaydir: number; geriKaydir: number; dur: number; seyrel: number};
 export const TURLER: Record<TurAdi, {alanlar: string[]; zorunlu: string[]; aciklama: string}>;
 export const TUR_ADLARI: TurAdi[];

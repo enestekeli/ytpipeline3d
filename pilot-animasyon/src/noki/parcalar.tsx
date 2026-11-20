@@ -721,3 +721,11 @@ export const Mobilya: React.FC<{tip: 'kanepe' | 'masa' | 'tv' | 'lamba' | 'yatak
 		</group>
 	);
 };
+
+/** Savaş sonrası Amerikan "ranch" evi: tek katlı, uzun, alçak eğimli kırma çatı (eski evin enine uzatılıp boyu
+ *  kısaltılmış hali; İngiliz sıra evi gibi ölçekle kurulur). Sınır: ≈ 10,3 × 4,5 × 8,4 m (saçak dahil). */
+export const RanchEv: React.FC<{k: V3}> = ({k}) => (
+	<group position={k} scale={[1.22, 0.58, 1.05]} userData={{denetim: {montaj: true, kapsayan: true}}}>
+		<EskiEv k={[0, 0, 0]} w={6.6} d={6.2} />
+	</group>
+);

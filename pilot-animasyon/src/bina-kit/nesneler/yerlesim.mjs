@@ -53,7 +53,9 @@ export function odaOlcu(oda = {}) {
 		const y0 = p.alt ?? 1.0;
 		return {duvar: p.duvar ?? 'arka', u0: u - w / 2, u1: u + w / 2, y0, y1: Math.min(H - 0.15, y0 + (p.yukseklik ?? 0.9))};
 	});
-	return {G, D, H, T: DUVAR_KALINLIK, kapi, pencereler};
+	// süpürgelik: duvar diplerinde boyalı şerit (yükseklik m); kapı boşluğunda kesilir. Hedef adı "supurgelik".
+	const supurgelik = oda.supurgelik ? (typeof oda.supurgelik === 'number' ? Math.min(0.2, Math.max(0.06, oda.supurgelik)) : 0.1) : 0;
+	return {G, D, H, T: DUVAR_KALINLIK, kapi, pencereler, supurgelik};
 }
 
 /** Nesnenin varsayılan duvarı katalogdaki yerinden gelir. */
@@ -186,13 +188,14 @@ export function alanKur(alan, oda) {
 }
 
 /**
- * Hedef adı: "<id>" (nesnenin ilk çapası), "<id>.<çapa>", "alan<k>", "yay<k>", "kapi", "pencere", "oda".
+ * Hedef adı: "<id>" (nesnenin ilk çapası), "<id>.<çapa>", "alan<k>", "yay<k>", "kapi", "pencere", "supurgelik", "oda".
  * Geçerliyse null, değilse hata metni döner (derleyici kullanır).
  */
 export function hedefDenetle(n, oda, sahne) {
 	if (n === 'oda' || n === 'genel') return null;
 	if (n === 'kapi') return oda.olcu.kapi ? null : 'this room has no door (kapi: false)';
 	if (n === 'pencere') return oda.olcu.pencereler.length ? null : 'this room has no window; add "pencere"';
+	if (n === 'supurgelik') return oda.olcu.supurgelik ? null : 'this room has no baseboard; add "supurgelik": true to the room';
 	let m = /^alan(\d+)$/.exec(n);
 	if (m) return Number(m[1]) < (sahne.alanlar ?? []).length ? null : `there is no alanlar[${m[1]}]`;
 	m = /^yay(\d+)$/.exec(n);
