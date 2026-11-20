@@ -296,8 +296,10 @@ export function derle(taslak, zamanlama, secenekler = {}) {
 			hatalar.push(`${etiket}: lasts ${yuvarla(gorunur, 1)} s but a "${s.tip}" scene needs at least ${tipSema.enAzSure} s to play; give it more units or merge it with a neighbour`);
 		else if (gorunur > 60) hatalar.push(`${etiket}: lasts ${yuvarla(gorunur, 1)} s; split it (no scene may hold the screen longer than 60 s)`);
 		else if (gorunur > 32 && !tipSema.kart) uyarilar.push(`${etiket}: ${yuvarla(gorunur, 1)} s on one scene; consider splitting or adding timed events`);
-		if (KART_EN_COK[s.tip] && gorunur > KART_EN_COK[s.tip] + 0.07)
-			hatalar.push(`${etiket}: a "${s.tip}" card would hold the screen for ${yuvarla(gorunur, 1)} s (limit ${KART_EN_COK[s.tip]} s); start the next scene earlier so the card only covers its own short sentence`);
+		// bitiş ekranı kuyruğu (sonBosluk) son kartın süre sınırına sayılmaz
+		const kartGorunur = i === sahneler.length - 1 ? gorunur - Math.max(0, kuyruk - (sonSahne.tip === 'asBuilt' ? 2.8 : 0.9)) : gorunur;
+		if (KART_EN_COK[s.tip] && kartGorunur > KART_EN_COK[s.tip] + 0.07)
+			hatalar.push(`${etiket}: a "${s.tip}" card would hold the screen for ${yuvarla(kartGorunur, 1)} s (limit ${KART_EN_COK[s.tip]} s); start the next scene earlier so the card only covers its own short sentence`);
 		else if (s.tip === 'pafta' && gorunur > 5.8) uyarilar.push(`${etiket}: a sheet card held for ${yuvarla(gorunur, 1)} s; full-screen cards should stay around 4–6 s`);
 
 		const p = nesne(s.p ?? {}, tipSema.p, `${yol}.p`, b, hatalar) ?? {};
