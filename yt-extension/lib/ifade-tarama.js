@@ -89,7 +89,16 @@ const META_KALIPLAR = [
 //   · kapanis_kopru: son ~30 sn'de "next time / next video / next set of drawings" köprüsü
 const MADDE = /\b(Article|Section|Clause|Regulation|Paragraph|Rule|Table)\s+\d+[\d.()a-z]*|\b(BS(?: EN)?|NEC|IRC|IBC|UPC|IPC|NFPA)\s?\d{2,}/;
 const KURUM = /\b(Board|Bureau|Council|Committee|Commission|Association|Institute|Institution|Department|Agency|Ministry|Office|Administration|Foundation|Society|Survey|Report|Act|Code|Regulations?|Standards?)\b/;
-const rakamlar = (s) => (String(s).match(/(?<![\p{L}\p{N}])\d[\d,]*(?:\.\d+)?%?/gu) || []).filter((x) => !/^(1[89]|20)\d\d$/.test(x));
+// Tek ölçü tek rakam sayılır: "7 feet 6 inches", "92 and 5 eighths", "10 to 12 feet". Yıl ("1920,") sayılmaz.
+const rakamlar = (s) => {
+  const t = String(s)
+    .replace(/(\d+)\s+(?:feet|foot|ft)\s+(\d+)\s+inch(?:es)?/gi, "$1~$2")
+    .replace(/(\d+)\s+and\s+(?:\d+|a|one|three|five|seven)\s+(?:quarters?|halves|half|thirds?|eighths?|sixteenths?)/gi, "$1")
+    .replace(/(\d[\d,.]*)\s+(?:to|or)\s+(\d[\d,.]*)/gi, "$1~$2");
+  return (t.match(/(?<![\p{L}\p{N}])\d[\d,~]*(?:\.\d+)?%?/gu) || [])
+    .map((x) => x.replace(/[,~]+$/, ""))
+    .filter((x) => !/^(1[89]|20)\d\d$/.test(x));
+};
 
 export function anlatimTara(cumleler, toplamKelime, kural) {
   const k = kural || {};

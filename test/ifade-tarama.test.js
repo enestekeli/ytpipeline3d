@@ -65,6 +65,8 @@ export default async function ifadeTaramaTestleri() {
     const t = b.map((x) => x.tur);
     for (const tur of ["cok_rakam", "erken_rakam", "kurum_acilis", "madde_no", "kapanis_kopru"]) dogru(t.includes(tur), tur + " yakalanmalı: " + JSON.stringify(b.map((x) => x.mesaj)));
     esit(senaryoTara(kotu, {}).filter((x) => ["cok_rakam", "erken_rakam", "kurum_acilis", "madde_no", "kapanis_kopru"].includes(x.tur)), [], "kural kapalıyken sessiz");
+    const olcu = "In England in 1920, a room of 8 feet was enough. By 1952, ceilings fell to 7 feet 6 inches. The stud is 92 and 5 eighths inches. Old rooms ran 10 to 12 feet.";
+    esit(senaryoTara(olcu, { anlatim: { rakam: true } }).filter((x) => x.tur === "cok_rakam"), [], "yıl + tek ölçü, karma ölçü ve aralık tek rakam");
     const iyi = "In 1951, far more homes lacked a bath than a toilet. The census counted 23,600 of them. "
       + "Builders put the bath upstairs, a government report advised in 1918. " + kelimeler(300) + ". Does yours have a basin?";
     esit(senaryoTara(iyi, { anlatim: ak }), [], "yıl rakam sayılmaz; iddia önce, kaynak sonda temiz: " + JSON.stringify(senaryoTara(iyi, { anlatim: ak }).map((x) => x.mesaj)));
