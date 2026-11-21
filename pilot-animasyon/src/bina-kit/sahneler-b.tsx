@@ -13,7 +13,7 @@ import {Delta, RevizyonBulutu} from './pafta';
 import {Etiket, Kimlik, KirmiziDaire, PAFTA, RENK, SERIF, Sahne3D, Sayi, TEKNIK, type V3, ara, tohumlu, useYazi, yumusat} from './temel';
 
 type EvTip = 'kutu' | 'egimli' | 'kirma' | 'besik' | 'ranch';
-const Ev: React.FC<{tip: EvTip; k: V3; h?: number; kar?: boolean; buz?: boolean}> = ({tip, k, h, kar, buz}) =>
+const Ev: React.FC<{tip: EvTip; k: V3; h?: number; kar?: boolean; buz?: boolean; kisa?: boolean; leke?: number}> = ({tip, k, h, kar, buz, kisa, leke}) =>
 	tip === 'kutu' ? (
 		<KutuEv k={k} w={5.4} d={6.0} h={h ?? 5.8} />
 	) : tip === 'egimli' ? (
@@ -23,7 +23,7 @@ const Ev: React.FC<{tip: EvTip; k: V3; h?: number; kar?: boolean; buz?: boolean}
 	) : tip === 'kirma' ? (
 		<EskiEv k={k} w={6.6} d={6.2} />
 	) : (
-		<EskiEv k={k} w={6.6} d={6.2} tip="beşik" kar={kar} buz={buz} />
+		<EskiEv k={k} w={6.6} d={6.2} tip="beşik" kar={kar} buz={buz} o={kisa ? 0.3 : 0.9} yan={kisa ? 0.06 : 0.4} leke={leke} />
 	);
 
 // ================================================================ 6. İŞARETLİ EV
@@ -32,6 +32,10 @@ export type IsaretliEvP = {
 	/** Beşik çatıda kar örtüsü / saçakta buz sırtı + sarkıtlar. */
 	kar?: boolean;
 	buz?: boolean;
+	/** Beşik ev: kısa saçak (0,3 m) ve neredeyse çıplak kalkan kenarı (yeni ev). */
+	kisaSacak?: boolean;
+	/** Beşik ev: üst yan pencerenin köşesinden inen koyu yağmur izi, t'de aşağı uzar. */
+	leke?: {t: number};
 	/** n: 3D nokta (ev merkezine göre), r: piksel yarıçap, etiket: yan yazı. */
 	isaretler: {t: number; n: V3; r?: number; etiket?: string; carpi?: boolean}[];
 };
@@ -156,7 +160,7 @@ export const IsaretliEv: SahneBilesen<IsaretliEvP> = ({sn, p, kamera}) => {
 				});
 			}}
 		>
-			<Ev tip={tip} k={[0, 0, 0]} kar={p.kar} buz={p.buz} />
+			<Ev tip={tip} k={[0, 0, 0]} kar={p.kar} buz={p.buz} kisa={p.kisaSacak} leke={p.leke ? yumusat(ara(sn, [p.leke.t, p.leke.t + 1.6], [0, 1])) : 0} />
 		</Sahne3D>
 	);
 };
@@ -643,7 +647,8 @@ export type KesitSahneP = {
 	kar?: boolean;
 	buz?: boolean;
 	ikinci?: {sacak: number};
-	yagmur?: {t: number};
+	/** ruzgar: yağmur belirgin yatık (≈48°) yağar, duvara yandan vurur. */
+	yagmur?: {t: number; ruzgar?: boolean};
 	islak?: {t: number; kuru: number};
 	/** Saçak derinliği ölçüsü (saçak altında, duvardan saçak ucuna); duvar yüksekliği DEĞİL. */
 	olcu?: {t: number; metin: string};
@@ -706,7 +711,7 @@ export const KesitSahne: SahneBilesen<KesitSahneP> = ({sn, p, kamera}) => {
 			<KesitEv k={[solX, 0, 0]} sacak={sacak} kar={p.kar} buz={p.buz} cerceve={p.cerceve} />
 			{p.ikinci ? <KesitEv k={[5.0, 0, 0]} sacak={p.ikinci.sacak} kutuTip={p.ikinci.sacak < 0.2} /> : null}
 			{isl > 0 && p.islak ? <IslakDuvar x={duvar - 0.012} y0={0.5} y1={KESIT.ust} D={KESIT.D} kuru={p.islak.kuru} opak={isl} /> : null}
-			{yag > 0 ? <Yagmur sn={sn} opak={yag} alan={[-24, 14, 0, 13, -7, 2.5]} /> : null}
+			{yag > 0 ? <Yagmur sn={sn} opak={yag} alan={[-24, 14, 0, 13, -7, 2.5]} egim={p.yagmur?.ruzgar ? 1.1 : 0.38} /> : null}
 			{/* saçak derinliği ölçüsü: saçak tahtasının (z ≈ 0,03) ÖNÜNDE ve ucundan 6 cm içeride; eskiden tahtaya giriyordu (geometri_kesismesi) */}
 			{olc > 0 ? <Kutu b={[Math.max(0.05, sacak - 0.06), 0.012, 0.012]} k={[duvar - sacak / 2 + 0.03, uc[1] - 0.12, 0.09]} renk="#3a332b" cizgi={0} golgeAt={false} /> : null}
 		</Sahne3D>

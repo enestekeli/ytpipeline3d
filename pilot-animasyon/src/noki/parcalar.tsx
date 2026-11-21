@@ -414,7 +414,7 @@ const kirmaCatiGeo = (W: number, D: number, o: number, egim: number) => {
 };
 
 /** kar: çatıda kar örtüsü; buz: saçak kenarında buz sırtı + sarkıtlar (yalnız beşik çatı; kırma çatıda yok sayılır). */
-export const EskiEv: React.FC<{k: V3; w?: number; d?: number; tip?: 'kirma' | 'beşik'; don?: number; saydam?: number; kar?: boolean; buz?: boolean}> = ({
+export const EskiEv: React.FC<{k: V3; w?: number; d?: number; tip?: 'kirma' | 'beşik'; don?: number; saydam?: number; kar?: boolean; buz?: boolean; o?: number; yan?: number; leke?: number}> = ({
 	k,
 	w = 7.6,
 	d = 6.8,
@@ -422,9 +422,11 @@ export const EskiEv: React.FC<{k: V3; w?: number; d?: number; tip?: 'kirma' | 'b
 	don = 0,
 	kar = false,
 	buz = false,
+	o = 0.9,
+	yan = 0.4,
+	leke = 0,
 }) => {
 	const H = 5.7;
-	const o = 0.9;
 	const egim = 0.42;
 	const duvar = tekrarliDoku('eskiSiding', w / 2.4, H / 2.4);
 	const kirma = useMemo(() => kirmaCatiGeo(w, d, o, egim), [w, d]);
@@ -477,17 +479,17 @@ export const EskiEv: React.FC<{k: V3; w?: number; d?: number; tip?: 'kirma' | 'b
 						const uz = yarim / Math.cos(egim);
 						return (
 							<group key={s} position={[0, besik.yuk - (yarim / 2) * Math.tan(egim) + 0.1, (s * yarim) / 2]} rotation={[s * egim, 0, 0]}>
-								<Kutu b={[w + 0.8, 0.16, uz]} k={[0, -0.08, 0]} renk="#ffffff" map={tekrarliDoku('kiremit', (w + 0.8) / 3, uz / 3)} cizgi={0.45} />
-								<Kutu b={[w + 0.76, 0.22, 0.07]} k={[0, -0.2, (s * uz) / 2]} renk={T} cizgi={0.45} cizgiRenk={tc} />
+								<Kutu b={[w + 2 * yan, 0.16, uz]} k={[0, -0.08, 0]} renk="#ffffff" map={tekrarliDoku('kiremit', (w + 0.8) / 3, uz / 3)} cizgi={0.45} />
+								<Kutu b={[w + 2 * yan - 0.04, 0.22, 0.07]} k={[0, -0.2, (s * uz) / 2]} renk={T} cizgi={0.45} cizgiRenk={tc} />
 								{/* kar örtüsü: kiremidin üstünde; buz sırtı: saçak kenarında, karın içinden kalın çıkar */}
 								{/* kar ve buz yan yana, iç içe değil: kar mahyadan 0,15 m sonra başlar (iki yamacın karı mahyada kesişmez),
 								    buz varsa saçaktaki 0,46 m'lik şerit buzundur. Kendi montajları: geometri denetimi bu parçaları da tarar. */}
 								{kar ? (() => {
 									const a = -uz / 2 + 0.15;
 									const b = uz / 2 - 0.04 - (buz ? 0.46 : 0);
-									return <Kutu b={[w + 0.72, 0.13, b - a]} k={[0, 0.081, (s * (a + b)) / 2]} renk={KAR} cizgi={0.3} denetim={{montaj: true, sinif: 'kar'}} />;
+									return <Kutu b={[w + 2 * yan - 0.08, 0.13, b - a]} k={[0, 0.081, (s * (a + b)) / 2]} renk={KAR} cizgi={0.3} denetim={{montaj: true, sinif: 'kar'}} />;
 								})() : null}
-								{buz ? <Kutu b={[w + 0.66, 0.24, 0.46 - 0.004]} k={[0, 0.081, s * (uz / 2 - 0.04 - 0.23)]} renk={BUZ} cizgi={0.35} denetim={{montaj: true, sinif: 'kar'}} /> : null}
+								{buz ? <Kutu b={[w + 2 * yan - 0.14, 0.24, 0.46 - 0.004]} k={[0, 0.081, s * (uz / 2 - 0.04 - 0.23)]} renk={BUZ} cizgi={0.35} denetim={{montaj: true, sinif: 'kar'}} /> : null}
 							</group>
 						);
 					})}
@@ -503,7 +505,7 @@ export const EskiEv: React.FC<{k: V3; w?: number; d?: number; tip?: 'kirma' | 'b
 								const z = s * (yarim + 0.035 * Math.cos(egim) - 0.2 * Math.sin(egim));
 								return (
 									<group key={`s${s}`} userData={{denetim: {montaj: true, sinif: 'kar'}}}>
-										<Sarkitlar a={[-(w + 0.6) / 2, y - 0.008, z]} b={[(w + 0.6) / 2, y - 0.008, z]} tohum={s > 0 ? 3 : 7} />
+										<Sarkitlar a={[-(w + 2 * yan - 0.2) / 2, y - 0.008, z]} b={[(w + 2 * yan - 0.2) / 2, y - 0.008, z]} tohum={s > 0 ? 3 : 7} />
 									</group>
 								);
 							})
@@ -515,6 +517,8 @@ export const EskiEv: React.FC<{k: V3; w?: number; d?: number; tip?: 'kirma' | 'b
 			<Pencere eski w={1.7} h={1.0} k={[1.6, 3.7, on]} />
 			<Pencere eski w={2.4} h={1.8} k={[1.0, 0.75, on]} />
 			<Pencere eski w={0.8} h={1.0} k={[w / 2, 3.8, -1.4]} don={[0, Math.PI / 2, 0]} />
+			{/* üst yan pencerenin arka üst köşesinden aşağı inen koyu yağmur izi (kalkan duvarında) */}
+			{leke > 0 ? <Kutu b={[0.024, 2.0 * leke, 0.13]} k={[w / 2 + 0.012, 4.32 - 2.0 * leke, -1.9]} renk="#6b5d4c" cizgi={0} golgeAt={false} denetim={{disi: true}} /> : null}
 			<Pencere eski w={0.8} h={1.0} k={[w / 2, 1.4, 1.2]} don={[0, Math.PI / 2, 0]} />
 			<Pencere eski w={0.8} h={1.0} k={[-w / 2, 3.8, 1.2]} don={[0, -Math.PI / 2, 0]} />
 			{/* kapı + kapı saçağı + basamak */}

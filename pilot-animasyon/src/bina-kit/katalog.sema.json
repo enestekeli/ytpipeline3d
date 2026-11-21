@@ -42,6 +42,7 @@
       "etiket": { "tur": "metin", "enFazla": 28 }, "iptal": { "tur": "zaman" } } },
     "isaretliEv": { "enAzSure": 4, "p": {
       "ev": { "tur": "secenek", "secenek": ["kutu", "egimli", "kirma", "besik"] }, "kar": { "tur": "mantik" }, "buz": { "tur": "mantik" },
+      "kisaSacak": { "tur": "mantik" }, "leke": { "tur": "nesne", "alanlar": { "t": { "tur": "zaman", "zorunlu": true } } },
       "isaretler": { "tur": "dizi", "zorunlu": true, "enAzOge": 1, "enFazlaOge": 4, "oge": { "tur": "nesne", "alanlar": {
         "t": { "tur": "zaman", "zorunlu": true }, "n": { "tur": "nokta", "zorunlu": true, "capa": "ev" }, "r": { "tur": "sayi", "enAz": 24, "enCok": 70 },
         "etiket": { "tur": "metin", "enFazla": 26 }, "carpi": { "tur": "mantik" } } } } } },
@@ -159,7 +160,7 @@
         "ad": { "tur": "metin", "enFazla": 18 }, "renk": { "tur": "renk", "zorunlu": true } } } } } },
     "kesit": { "enAzSure": 4, "p": {
       "sacak": { "tur": "sayi", "enAz": 0, "enCok": 1.2 }, "kar": { "tur": "mantik" }, "buz": { "tur": "mantik" }, "cerceve": { "tur": "mantik" }, "ikinci": { "tur": "nesne", "alanlar": { "sacak": { "tur": "sayi", "zorunlu": true } } },
-      "yagmur": { "tur": "nesne", "alanlar": { "t": { "tur": "zaman", "zorunlu": true } } },
+      "yagmur": { "tur": "nesne", "alanlar": { "t": { "tur": "zaman", "zorunlu": true }, "ruzgar": { "tur": "mantik" } } },
       "islak": { "tur": "nesne", "alanlar": { "t": { "tur": "zaman", "zorunlu": true }, "kuru": { "tur": "sayi", "zorunlu": true } } },
       "olcu": { "tur": "nesne", "alanlar": { "t": { "tur": "zaman", "zorunlu": true }, "metin": { "tur": "metin", "zorunlu": true, "enFazla": 10 } } },
       "etiket": { "tur": "nesne", "alanlar": { "t": { "tur": "zaman", "zorunlu": true }, "metin": { "tur": "metin", "zorunlu": true, "enFazla": 26 } } },
@@ -283,7 +284,8 @@
       },
       "besik": {
         "pencere-ust-sol": [-1.6, 4.2, 3.13], "pencere-ust-sag": [1.6, 4.2, 3.13], "pencere-alt": [1.0, 1.65, 3.13], "on-kapi": [-2.3, 1.5, 3.16],
-        "yan-pencere-ust": [3.33, 4.3, -1.4], "yan-pencere-alt": [3.33, 1.9, 1.2], "sacak": [0, 5.6, 3.9], "cati": [0, 6.6, 1.6], "yan-bahce": [5.2, 0.05, -1.0]
+        "yan-pencere-ust": [3.33, 4.3, -1.4], "yan-pencere-alt": [3.33, 1.9, 1.2], "sacak": [0, 5.6, 3.9], "cati": [0, 6.6, 1.6], "yan-bahce": [5.2, 0.05, -1.0],
+        "egik-kenar": [3.45, 6.35, -1.55], "yan-duvar-ust": [3.33, 5.25, -0.9], "leke": [3.33, 3.3, -1.88]
       }
     },
     "kesit": {

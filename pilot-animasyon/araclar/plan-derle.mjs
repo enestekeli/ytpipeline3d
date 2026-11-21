@@ -108,6 +108,8 @@ function dogrula(deger, sema, yol, b, hatalar) {
 			const tablo = aile === 'ev' ? SEMA.capalar.ev[b.ev ?? 'kutu'] : aile ? SEMA.capalar[aile] : null;
 			if (!tablo) return hatalar.push(`${yol}: named anchors are not available here; give [x, y, z]`), undefined;
 			if (!tablo[deger]) return hatalar.push(`${yol}: unknown anchor "${deger}"; available: ${Object.keys(tablo).join(', ')}`), undefined;
+			// iki evli kesitte ana ev sola kayar (KesitSahne solX = -5,3): çapalar da onunla kayar, yoksa ikinci eve düşer
+			if (aile === 'kesit' && b.ikinciEv) return [tablo[deger][0] - 5.3, tablo[deger][1], tablo[deger][2]];
 			return tablo[deger];
 		}
 		if (!Array.isArray(deger) || deger.length !== 3 || deger.some((x) => typeof x !== 'number' || !Number.isFinite(x)))
@@ -290,7 +292,7 @@ export function derle(taslak, zamanlama, secenekler = {}) {
 		const tipSema = SEMA.tipler[s.tip];
 		const gorunur = (F[i + 1] - F[i]) / fps;
 		const sure = (F[i + 1] - F[i] + ort[i + 1]) / fps;
-		const b = {bas: F[i] / fps, gorunur, ilkBirim: s.birim, sonBirim: (sahneler[i + 1]?.birim ?? N) - 1, birimBas, ev: s.p?.ev};
+		const b = {bas: F[i] / fps, gorunur, ilkBirim: s.birim, sonBirim: (sahneler[i + 1]?.birim ?? N) - 1, birimBas, ev: s.p?.ev, ikinciEv: s.tip === 'kesit' && !!s.p?.ikinci};
 		const etiket = `${yol} (${s.tip}, b${b.ilkBirim}${b.sonBirim > b.ilkBirim ? `..b${b.sonBirim}` : ''})`;
 		if (gorunur < tipSema.enAzSure - 0.07)
 			hatalar.push(`${etiket}: lasts ${yuvarla(gorunur, 1)} s but a "${s.tip}" scene needs at least ${tipSema.enAzSure} s to play; give it more units or merge it with a neighbour`);

@@ -215,11 +215,12 @@ export const IslakDuvar: React.FC<{x: number; y0: number; y1: number; D: number;
 
 // ---------------------------------------------------------------- yağmur
 /** Deterministik yağmur: rüzgârla soldan sağa eğik çizgiler. */
-export const Yagmur: React.FC<{sn: number; opak: number; alan: [number, number, number, number, number, number]; adet?: number}> = ({
+export const Yagmur: React.FC<{sn: number; opak: number; alan: [number, number, number, number, number, number]; adet?: number; egim?: number}> = ({
 	sn,
 	opak,
 	alan,
 	adet = 2600,
+	egim = 0.38, // rüzgâr: yatay/dikey
 }) => {
 	const [x0, x1, y0, y1, za, zb] = alan;
 	const veri = useMemo(() => {
@@ -229,7 +230,6 @@ export const Yagmur: React.FC<{sn: number; opak: number; alan: [number, number, 
 	}, [adet]);
 	const ref = React.useRef<THREE.InstancedMesh>(null);
 	const geo = useMemo(() => new THREE.PlaneGeometry(0.016, 1), []);
-	const egim = 0.38; // rüzgâr: yatay/dikey
 	React.useLayoutEffect(() => {
 		const m = ref.current;
 		if (!m) return;
