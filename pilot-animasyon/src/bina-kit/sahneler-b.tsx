@@ -324,7 +324,13 @@ const bolgeRengi = (bolgeler: Bolge[], bi: number) => {
 	const b = bolgeler[bi];
 	if (b?.renk) return b.renk;
 	if (b && !b.lon && !b.lat) return TUM_ULKE;
-	const sira = bolgeler.slice(0, bi + 1).filter((g) => g.lon || g.lat).length - 1;
+	// aynı kutu ikinci kez verildiyse (etiketi değiştirmek için) ilk bölgenin rengini alır: noktalar ikinci
+	// renge dönüp lejant karesi ilk renkte kalıyordu (2026-11-22 baca videosu, "82% heat pump")
+	const ayniKutu = (g: Bolge) => JSON.stringify(g.lon ?? null) === JSON.stringify(b?.lon ?? null) && JSON.stringify(g.lat ?? null) === JSON.stringify(b?.lat ?? null);
+	const ilk = bolgeler.findIndex((g, j) => j < bi && (g.lon || g.lat) && ayniKutu(g));
+	if (ilk >= 0) return bolgeRengi(bolgeler, ilk);
+	const tekil = bolgeler.slice(0, bi + 1).filter((g, j) => (g.lon || g.lat) && !bolgeler.slice(0, j).some((h) => (h.lon || h.lat) && JSON.stringify(h.lon ?? null) === JSON.stringify(g.lon ?? null) && JSON.stringify(h.lat ?? null) === JSON.stringify(g.lat ?? null)));
+	const sira = tekil.length - 1;
 	return BOLGE_RENK[Math.max(0, sira) % BOLGE_RENK.length];
 };
 

@@ -549,8 +549,14 @@ export const EskiEv: React.FC<{k: V3; w?: number; d?: number; tip?: 'kirma' | 'b
 			{/* yoğuşmalı kombinin iki beyaz PVC borusu: yan duvardan dışarı (emiş + egzoz) */}
 			{pvc ? (
 				<group userData={{denetim: {disi: true}}}>
-					<Kutu b={[0.6, 0.22, 0.22]} k={[w / 2 + 0.3, 0.9, 2.3]} renk="#ffffff" cizgi={0.6} denetim={{disi: true}} />
-					<Kutu b={[0.6, 0.22, 0.22]} k={[w / 2 + 0.3, 0.9, 2.8]} renk="#ffffff" cizgi={0.6} denetim={{disi: true}} />
+					{/* yuvarlak borular: duvardan yatay çıkar, dirsekle egzoz yukarı, emiş aşağı döner (uzaktan tahta parçası gibi okunuyordu) */}
+					{([[2.25, -1], [2.8, 1]] as const).map(([z, yon]) => (
+						<group key={z}>
+							<Kenarli geo={pvcYatayGeo} konum={[w / 2 + 0.25, 1.15, z]} don={[0, 0, Math.PI / 2]} renk={PVC_RENK} cizgi={0.75} esik={30} />
+							<Kenarli geo={pvcDirsekGeo} konum={[w / 2 + 0.5, 1.15, z]} renk={PVC_RENK} cizgi={0} />
+							<Kenarli geo={pvcDikGeo} konum={[w / 2 + 0.5, 1.15 + yon * 0.21, z]} renk={PVC_RENK} cizgi={0.75} esik={30} />
+						</group>
+					))}
 				</group>
 			) : null}
 			{/* kapı + kapı saçağı + basamak */}
@@ -560,6 +566,12 @@ export const EskiEv: React.FC<{k: V3; w?: number; d?: number; tip?: 'kirma' | 'b
 		</group>
 	);
 };
+
+// yoğuşmalı kombinin PVC boruları (EskiEv pvc): Ø ~28 cm, beyaz
+const PVC_RENK = '#f6f8fa';
+const pvcYatayGeo = new THREE.CylinderGeometry(0.14, 0.14, 0.5, 20);
+const pvcDikGeo = new THREE.CylinderGeometry(0.14, 0.14, 0.42, 20);
+const pvcDirsekGeo = new THREE.SphereGeometry(0.145, 18, 12);
 
 // ---------------------------------------------------------------- çevre
 const agacGeo = new THREE.IcosahedronGeometry(1, 1);
