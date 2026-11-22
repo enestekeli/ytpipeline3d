@@ -289,7 +289,7 @@
       }
     },
     "kesit": {
-      "dis-duvar-sol": [-3.62, 3.4, -1.0], "dis-duvar-sag": [3.62, 3.4, -1.0], "ic-duvar-sol": [-3.4, 4.6, -1.0], "ic-duvar-sag": [3.4, 4.6, -1.0],
+      "dis-duvar-sol": [-3.62, 3.4, 0.02], "dis-duvar-sag": [3.62, 3.4, 0.02], "ic-duvar-sol": [-3.4, 4.6, -1.0], "ic-duvar-sag": [3.4, 4.6, -1.0],
       "arka-duvar-ust": [1.2, 4.6, -3.95], "arka-duvar-alt": [1.2, 1.9, -3.95], "zemin-kat": [0, 0.68, -1.5], "ust-kat": [0, 3.37, -1.5],
       "tavan": [0.25, 5.7, -0.6], "cati-sol": [-2, 6.72, -0.6], "cati-sag": [2, 6.72, -0.6], "mahya": [0.3, 7.42, -0.6],
       "sacak-ucu-sol": [-3.95, 5.96, -0.6], "sacak-ucu-sag": [3.95, 5.96, -0.6], "temel": [0, 0.2, -0.15],

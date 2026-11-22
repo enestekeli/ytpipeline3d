@@ -3327,6 +3327,26 @@
     "tDeger": 4,
     "vurgu": "sag"
    }
+  },
+  {
+   "ad": "kesit-disduvar",
+   "tip": "kesit",
+   "p": {
+    "sacak": 0.3,
+    "pvc": true,
+    "etiketler": [
+     {
+      "metin": "Outer wall left",
+      "n": "dis-duvar-sol",
+      "t": 1
+     },
+     {
+      "metin": "Pushed out sideways",
+      "n": "dis-duvar-sag",
+      "t": 2
+     }
+    ]
+   }
   }
  ]
 }
