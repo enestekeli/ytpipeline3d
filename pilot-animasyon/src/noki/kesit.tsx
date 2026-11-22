@@ -19,7 +19,7 @@ export const KESIT = {W: 7.2, D: 4.0, t: 0.18, ust: 6.15, egim: 0.4};
 
 /** Önü kesik iki katlı ev. sacak: çatı taşma (m). hayalet: blueprint görünümü.
  *  kar: çatıda kar örtüsü (kesitte kalınlığı görünür); buz: saçak ucunda buz sırtı + oluktan sarkıtlar. */
-export const KesitEv: React.FC<{k: V3; sacak?: number; opak?: number; hayalet?: boolean; kutuTip?: boolean; kar?: boolean; buz?: boolean; cerceve?: boolean}> = ({
+export const KesitEv: React.FC<{k: V3; sacak?: number; opak?: number; hayalet?: boolean; kutuTip?: boolean; kar?: boolean; buz?: boolean; cerceve?: boolean; baca?: boolean; pvc?: boolean}> = ({
 	k,
 	sacak = 0.6,
 	opak = 1,
@@ -28,6 +28,8 @@ export const KesitEv: React.FC<{k: V3; sacak?: number; opak?: number; hayalet?: 
 	kar = false,
 	buz = false,
 	cerceve = false,
+	baca = false,
+	pvc = false,
 }) => {
 	const {W, D, t, ust, egim} = KESIT;
 	const X = W / 2;
@@ -159,6 +161,22 @@ export const KesitEv: React.FC<{k: V3; sacak?: number; opak?: number; hayalet?: 
 	// mahya
 	parcalar.push(<K key="mh" b={[0.18, 0.12, D + 0.06]} k={[0, sirt + 0.12, z0]} renk="#a9a6a1" />);
 
+	// kazan (zemin kat, sağ arka) + baca kanalı ya da PVC çıkışı
+	if (baca || pvc) {
+		const bx = X - 1.0;
+		const bz = -D * 0.62;
+		parcalar.push(<K key="kz" b={[1.0, 1.35, 0.8]} k={[bx, 0.62, bz]} renk={baca ? "#6f6a63" : "#c9ccd0"} />);
+		if (baca) {
+			const ustY = sirt - bx * egim + 1.1;
+			parcalar.push(<Kutu key="bc" b={[0.62, ustY - 1.97, 0.62]} k={[bx, 1.97, bz]} renk="#a4553d" cizgi={0.5 * cz} cizgiRenk="#6e3324" opak={o(1)} denetim={{disi: true}} />);
+			parcalar.push(<Kutu key="bk" b={[0.78, 0.12, 0.78]} k={[bx, ustY, bz]} renk="#8a8178" cizgi={0.5 * cz} opak={o(1)} denetim={{disi: true}} />);
+		}
+		if (pvc) {
+			const x0 = bx + 0.5;
+			const x1 = X + 0.4;
+			for (const [i, y] of [1.55, 1.82].entries()) parcalar.push(<Kutu key={`pv${i}`} b={[x1 - x0, 0.11, 0.11]} k={[(x0 + x1) / 2, y, bz]} renk="#f4f3ee" cizgi={0.5 * cz} opak={o(1)} denetim={{disi: true}} />);
+		}
+	}
 	return <group position={k} userData={{denetim: {montaj: true}}}>{parcalar}</group>;
 };
 

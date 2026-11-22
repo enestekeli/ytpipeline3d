@@ -197,7 +197,8 @@ const SahneKap: React.FC<{s: PlanSahne; sonrakiGecis?: PlanSahne['gecis']; bolum
 			) : null}
 			{/* sahne kaşesi her zaman sağ üst köşede, küçük: içeriğin ve etiket sütunlarının üstüne binmez */}
 			{s.kase?.map((k, i) => <Kase key={i} sn={sn} t={k.t} metin={k.metin} alt={k.alt} aci={k.aci ?? -6} x={1700} y={kart ? 150 + i * 100 : 96 + i * 100} boy={0.8} />)}
-			<AbsoluteFill style={{background: '#ffffff', opacity: beyaz}} />
+			{/* geçiş karartması: pafta kimliğinde saf beyaz yerine kâğıt rengi (izleyici her kesmede beyaz parlama görüyordu) */}
+			<AbsoluteFill style={{background: pafta ? PAFTA.kagit : '#ffffff', opacity: beyaz}} />
 			{ay < 1 ? (
 				<>
 					<AbsoluteFill style={{background: PAFTA.kagit, opacity: 0.55 * (1 - ay)}} />

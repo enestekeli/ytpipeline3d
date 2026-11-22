@@ -13,7 +13,7 @@ import {Delta, RevizyonBulutu} from './pafta';
 import {Etiket, Kimlik, KirmiziDaire, PAFTA, RENK, SERIF, Sahne3D, Sayi, TEKNIK, type V3, ara, tohumlu, useYazi, yumusat} from './temel';
 
 type EvTip = 'kutu' | 'egimli' | 'kirma' | 'besik' | 'ranch';
-const Ev: React.FC<{tip: EvTip; k: V3; h?: number; kar?: boolean; buz?: boolean; kisa?: boolean; leke?: number}> = ({tip, k, h, kar, buz, kisa, leke}) =>
+const Ev: React.FC<{tip: EvTip; k: V3; h?: number; kar?: boolean; buz?: boolean; kisa?: boolean; leke?: number; baca?: boolean; pvc?: boolean}> = ({tip, k, h, kar, buz, kisa, leke, baca, pvc}) =>
 	tip === 'kutu' ? (
 		<KutuEv k={k} w={5.4} d={6.0} h={h ?? 5.8} />
 	) : tip === 'egimli' ? (
@@ -21,9 +21,9 @@ const Ev: React.FC<{tip: EvTip; k: V3; h?: number; kar?: boolean; buz?: boolean;
 	) : tip === 'ranch' ? (
 		<RanchEv k={k} />
 	) : tip === 'kirma' ? (
-		<EskiEv k={k} w={6.6} d={6.2} />
+		<EskiEv k={k} w={6.6} d={6.2} baca={baca} pvc={pvc} />
 	) : (
-		<EskiEv k={k} w={6.6} d={6.2} tip="beşik" kar={kar} buz={buz} o={kisa ? 0.3 : 0.9} yan={kisa ? 0.06 : 0.4} leke={leke} />
+		<EskiEv k={k} w={6.6} d={6.2} tip="beşik" kar={kar} buz={buz} o={kisa ? 0.3 : 0.9} yan={kisa ? 0.06 : 0.4} leke={leke} baca={baca} pvc={pvc} />
 	);
 
 // ================================================================ 6. İŞARETLİ EV
@@ -36,6 +36,9 @@ export type IsaretliEvP = {
 	kisaSacak?: boolean;
 	/** Beşik ev: üst yan pencerenin köşesinden inen koyu yağmur izi, t'de aşağı uzar. */
 	leke?: {t: number};
+	/** kirma/besik: çatıdan çıkan tuğla baca / yan duvarda iki beyaz PVC kombi borusu. */
+	baca?: boolean;
+	pvc?: boolean;
 	/** n: 3D nokta (ev merkezine göre), r: piksel yarıçap, etiket: yan yazı. */
 	isaretler: {t: number; n: V3; r?: number; etiket?: string; carpi?: boolean}[];
 };
@@ -160,7 +163,7 @@ export const IsaretliEv: SahneBilesen<IsaretliEvP> = ({sn, p, kamera}) => {
 				});
 			}}
 		>
-			<Ev tip={tip} k={[0, 0, 0]} kar={p.kar} buz={p.buz} kisa={p.kisaSacak} leke={p.leke ? yumusat(ara(sn, [p.leke.t, p.leke.t + 1.6], [0, 1])) : 0} />
+			<Ev tip={tip} k={[0, 0, 0]} kar={p.kar} buz={p.buz} kisa={p.kisaSacak} baca={p.baca} pvc={p.pvc} leke={p.leke ? yumusat(ara(sn, [p.leke.t, p.leke.t + 1.6], [0, 1])) : 0} />
 		</Sahne3D>
 	);
 };
@@ -646,7 +649,10 @@ export type KesitSahneP = {
 	/** Çatıda kar örtüsü (kesitte kalınlığı görünür) / saçak ucunda buz sırtı + sarkıtlar. */
 	kar?: boolean;
 	buz?: boolean;
-	ikinci?: {sacak: number};
+	ikinci?: {sacak: number; baca?: boolean; pvc?: boolean};
+	/** Zemin katta kazan + çatıdan çıkan tuğla baca kanalı / kazan + yan duvardan iki PVC boru. */
+	baca?: boolean;
+	pvc?: boolean;
 	/** ruzgar: yağmur belirgin yatık (≈48°) yağar, duvara yandan vurur. */
 	yagmur?: {t: number; ruzgar?: boolean};
 	islak?: {t: number; kuru: number};
@@ -694,7 +700,11 @@ export const KesitSahne: SahneBilesen<KesitSahneP> = ({sn, p, kamera}) => {
 				return (
 					<>
 						{p.etiket ? <Etiket x={u.x} y={u.y} metin={p.etiket.metin} op={etk} yon="sol" uzak={120} boy={36} capaId="ana" capaGorunur={capaGorunurluk.ana?.gorunur} /> : null}
-						{p.olcu ? <Sayi x={o.x - 90} y={o.y} deger={p.olcu.metin} op={olc} boy={44} kutu /> : null}
+						{/* ölçü yazısı saçağın ALTINDA, duvarla saçak ucu arasında: evin solundaki etiket sütununa binmez */}
+						{p.olcu ? (() => {
+							const w = izd([duvar, uc[1] - 0.12, 0.02]);
+							return <Sayi x={(o.x + w.x) / 2} y={o.y + 52} deger={p.olcu.metin} op={olc} boy={40} kutu />;
+						})() : null}
 						{p.etiketler?.length ? (
 							<KenarEtiketleri
 								kutu={kutu}
@@ -708,8 +718,8 @@ export const KesitSahne: SahneBilesen<KesitSahneP> = ({sn, p, kamera}) => {
 				);
 			}}
 		>
-			<KesitEv k={[solX, 0, 0]} sacak={sacak} kar={p.kar} buz={p.buz} cerceve={p.cerceve} />
-			{p.ikinci ? <KesitEv k={[5.0, 0, 0]} sacak={p.ikinci.sacak} kutuTip={p.ikinci.sacak < 0.2} /> : null}
+			<KesitEv k={[solX, 0, 0]} sacak={sacak} kar={p.kar} buz={p.buz} cerceve={p.cerceve} baca={p.baca} pvc={p.pvc} />
+			{p.ikinci ? <KesitEv k={[5.0, 0, 0]} sacak={p.ikinci.sacak} kutuTip={p.ikinci.sacak < 0.2} baca={p.ikinci.baca} pvc={p.ikinci.pvc} /> : null}
 			{isl > 0 && p.islak ? <IslakDuvar x={duvar - 0.012} y0={0.5} y1={KESIT.ust} D={KESIT.D} kuru={p.islak.kuru} opak={isl} /> : null}
 			{yag > 0 ? <Yagmur sn={sn} opak={yag} alan={[-24, 14, 0, 13, -7, 2.5]} egim={p.yagmur?.ruzgar ? 1.1 : 0.38} /> : null}
 			{/* saçak derinliği ölçüsü: saçak tahtasının (z ≈ 0,03) ÖNÜNDE ve ucundan 6 cm içeride; eskiden tahtaya giriyordu (geometri_kesismesi) */}

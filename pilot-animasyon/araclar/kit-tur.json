@@ -1,3240 +1,3332 @@
 {
-	"_aciklama": "Kit turu (araclar/kit-tur.mjs): her sahne tipi ve seçenek birleşiminden bir örnek. Geçmiş videoların taslaklarından toplandı; zamanlar sahne içi saniyedir. Yeni seçenek ya da tip eklenince buraya bir sahne ekle.",
-	"sahneler": [
-		{
-			"ad": "abKiyas-1",
-			"tip": "abKiyas",
-			"p": {
-				"sag": {
-					"baslik": "Shed",
-					"deger": "Clean edge",
-					"ev": "kulube",
-					"kar": true,
-					"t": 2.4
-				},
-				"sol": {
-					"baslik": "House",
-					"buz": true,
-					"deger": "Ice ridge",
-					"ev": "besik",
-					"kar": true,
-					"t": 0.31
-				},
-				"tDeger": 5.8,
-				"vurgu": "sol"
-			}
-		},
-		{
-			"ad": "abKiyas-2",
-			"tip": "abKiyas",
-			"p": {
-				"hazir": true,
-				"sag": {
-					"baslik": "Shed",
-					"deger": "No ice",
-					"ev": "kulube",
-					"kar": true,
-					"t": 0.7
-				},
-				"sol": {
-					"baslik": "House",
-					"buz": true,
-					"deger": "Ice ridge",
-					"ev": "besik",
-					"kar": true,
-					"t": 0.4
-				},
-				"tDeger": 3.7,
-				"vurgu": "sol"
-			}
-		},
-		{
-			"ad": "abKiyas-3",
-			"tip": "abKiyas",
-			"p": {
-				"sag": {
-					"baslik": "Ranch house",
-					"deger": "Sealed design",
-					"ev": "ranch",
-					"t": 3.22
-				},
-				"sol": {
-					"baslik": "Vented attic",
-					"deger": "Vents open",
-					"ev": "besik",
-					"kar": true,
-					"t": 0.46
-				},
-				"tDeger": 5.8,
-				"vurgu": "yok"
-			}
-		},
-		{
-			"ad": "abKiyas-4",
-			"tip": "abKiyas",
-			"p": {
-				"sag": {
-					"baslik": "American house",
-					"deger": "Wall switch",
-					"ev": "kutu",
-					"t": 3.8
-				},
-				"sol": {
-					"baslik": "British terrace",
-					"deger": "Pull cord",
-					"ev": "teras",
-					"t": 0.4
-				},
-				"tDeger": 5.8
-			}
-		},
-		{
-			"ad": "abKiyas-5",
-			"tip": "abKiyas",
-			"p": {
-				"sag": {
-					"baslik": "America",
-					"deger": "Wall switch",
-					"ev": "kutu",
-					"t": 3.2
-				},
-				"sol": {
-					"baslik": "Britain",
-					"deger": "Cord",
-					"ev": "besik",
-					"t": 0.7
-				},
-				"tDeger": 4.7
-			}
-		},
-		{
-			"ad": "akis-1",
-			"tip": "akis",
-			"p": {
-				"kar": true,
-				"yollar": [
-					{
-						"etiket": "Eave to ridge",
-						"noktalar": [
-							"sacak-ucu-sol",
-							"cati-sol",
-							"mahya"
-						],
-						"t": 2.65,
-						"tur": "hava"
-					},
-					{
-						"noktalar": [
-							"sacak-ucu-sag",
-							"cati-sag",
-							"mahya"
-						],
-						"t": 5.8,
-						"tur": "hava"
-					}
-				]
-			}
-		},
-		{
-			"ad": "akis-2",
-			"tip": "akis",
-			"p": {
-				"buz": true,
-				"kar": true,
-				"yollar": [
-					{
-						"etiket": "Heated rooms",
-						"noktalar": [
-							"zemin-kat",
-							"ust-kat"
-						],
-						"t": 3.07,
-						"tur": "isi"
-					},
-					{
-						"etiket": "Heat leaks up",
-						"noktalar": [
-							"ust-kat",
-							"tavan",
-							"cati-sol"
-						],
-						"t": 4.53,
-						"tur": "isi"
-					},
-					{
-						"etiket": "Heat stays up here",
-						"noktalar": [
-							"tavan",
-							"cati-sol",
-							"mahya"
-						],
-						"t": 5.8,
-						"tur": "isi"
-					},
-					{
-						"etiket": "Cold, dry roof",
-						"noktalar": [
-							"sacak-ucu-sol",
-							"cati-sol",
-							"mahya"
-						],
-						"t": 0.43,
-						"tur": "hava"
-					}
-				]
-			}
-		},
-		{
-			"ad": "akis-3",
-			"tip": "akis",
-			"p": {
-				"buz": true,
-				"kar": true,
-				"yollar": [
-					{
-						"etiket": "Under the shingles",
-						"noktalar": [
-							"sacak-ucu-sol",
-							"cati-sol"
-						],
-						"t": 3.04,
-						"tur": "su"
-					},
-					{
-						"etiket": "Wet wood, mold",
-						"noktalar": [
-							"cati-sol",
-							"ic-duvar-sol",
-							"tavan"
-						],
-						"t": 5.8,
-						"tur": "su"
-					}
-				]
-			}
-		},
-		{
-			"ad": "akis-4",
-			"tip": "akis",
-			"p": {
-				"buz": true,
-				"kar": true,
-				"yollar": [
-					{
-						"etiket": "Cold roof deck",
-						"noktalar": [
-							"sacak-ucu-sol",
-							"cati-sol"
-						],
-						"t": 0.51,
-						"tur": "hava"
-					},
-					{
-						"adet": 6,
-						"etiket": "Limit heat in",
-						"noktalar": [
-							"ust-kat",
-							"tavan"
-						],
-						"t": 3.79,
-						"tur": "isi"
-					},
-					{
-						"etiket": "In at the eaves",
-						"noktalar": [
-							"sacak-ucu-sol",
-							"cati-sol",
-							"mahya"
-						],
-						"t": 5.03,
-						"tur": "hava"
-					},
-					{
-						"etiket": "Out at the ridge",
-						"noktalar": [
-							"sacak-ucu-sag",
-							"cati-sag",
-							"mahya"
-						],
-						"t": 5.8,
-						"tur": "hava"
-					}
-				]
-			}
-		},
-		{
-			"ad": "akis-5",
-			"tip": "akis",
-			"p": {
-				"kar": true,
-				"yollar": [
-					{
-						"noktalar": [
-							"sacak-ucu-sol",
-							"cati-sol",
-							"mahya"
-						],
-						"t": 0.6,
-						"tur": "hava"
-					},
-					{
-						"adet": 30,
-						"etiket": "Small amount of heat",
-						"noktalar": [
-							"tavan",
-							"cati-sag",
-							"mahya"
-						],
-						"t": 3.7,
-						"tur": "isi"
-					}
-				]
-			}
-		},
-		{
-			"ad": "asBuilt-1",
-			"tip": "asBuilt",
-			"p": {
-				"cevap": "Keep the vents open. Seal the ceiling gaps that warm the roof."
-			}
-		},
-		{
-			"ad": "banyoElektrik-1",
-			"tip": "banyoElektrik",
-			"p": {
-				"etiketler": [
-					{
-						"metin": "Pull cord",
-						"n": "ip",
-						"oda": 0,
-						"t": 2.12
-					},
-					{
-						"metin": "Ceiling switch",
-						"n": "tavan-dugme",
-						"oda": 0,
-						"t": 3.17
-					},
-					{
-						"metin": "Wall switch",
-						"n": "dugme",
-						"oda": 1,
-						"t": 5.09
-					}
-				],
-				"isik": [
-					{
-						"oda": 0,
-						"t": 2.56
-					},
-					{
-						"oda": 1,
-						"t": 5.8
-					}
-				],
-				"odalar": [
-					{
-						"baslik": "British bathroom",
-						"bugu": true,
-						"t": 0.2,
-						"ulke": "uk"
-					},
-					{
-						"baslik": "American bathroom",
-						"bugu": true,
-						"t": 3.65,
-						"ulke": "us"
-					}
-				],
-				"yakin": [
-					{
-						"n": "kuvet",
-						"oda": 0,
-						"olcek": 0.5,
-						"t": 0.26
-					},
-					{
-						"n": "lavabo",
-						"oda": 0,
-						"olcek": 0.45,
-						"t": 0.87
-					},
-					{
-						"n": "ip",
-						"oda": 0,
-						"olcek": 0.35,
-						"t": 1.93
-					},
-					{
-						"n": "tavan-dugme",
-						"oda": 0,
-						"olcek": 0.4,
-						"t": 3.08
-					},
-					{
-						"n": "oda",
-						"oda": 0,
-						"olcek": 1,
-						"t": 3.65
-					},
-					{
-						"n": "dugme",
-						"oda": 1,
-						"olcek": 0.25,
-						"t": 4.8
-					}
-				]
-			},
-			"ortam": "aksam"
-		},
-		{
-			"ad": "banyoElektrik-2",
-			"tip": "banyoElektrik",
-			"p": {
-				"etiketler": [
-					{
-						"metin": "Wall switch",
-						"n": "dugme",
-						"oda": 1,
-						"t": 0.43,
-						"bitis": 2.8
-					},
-					{
-						"metin": "Ceiling switch",
-						"n": "tavan-dugme",
-						"oda": 0,
-						"t": 5.8
-					}
-				],
-				"odalar": [
-					{
-						"baslik": "Britain",
-						"t": 0.2,
-						"ulke": "uk"
-					},
-					{
-						"baslik": "America",
-						"t": 0.2,
-						"ulke": "us"
-					}
-				],
-				"yakin": [
-					{
-						"n": "dugme",
-						"oda": 1,
-						"olcek": 0.25,
-						"t": 0.43
-					},
-					{
-						"n": "ip-ucu",
-						"oda": 0,
-						"olcek": 0.35,
-						"t": 3.2
-					},
-					{
-						"n": "ip",
-						"oda": 0,
-						"olcek": 0.45,
-						"t": 4.6
-					},
-					{
-						"n": "tavan-dugme",
-						"oda": 0,
-						"olcek": 0.4,
-						"t": 5.8
-					}
-				]
-			},
-			"ortam": "aksam"
-		},
-		{
-			"ad": "banyoElektrik-3",
-			"tip": "banyoElektrik",
-			"p": {
-				"etiketler": [
-					{
-						"metin": "Switch out of reach",
-						"n": "tavan-dugme",
-						"oda": 0,
-						"t": 1.2
-					}
-				],
-				"odalar": [
-					{
-						"t": 0.2,
-						"ulke": "uk"
-					}
-				],
-				"yakin": [
-					{
-						"n": "tavan-dugme",
-						"oda": 0,
-						"olcek": 0.7,
-						"t": 0.2
-					}
-				]
-			},
-			"ortam": "aksam"
-		},
-		{
-			"ad": "banyoElektrik-4",
-			"tip": "banyoElektrik",
-			"p": {
-				"etiketler": [
-					{
-						"metin": "No switch in the bath",
-						"n": "kuvet-ici",
-						"oda": 0,
-						"t": 2.2
-					}
-				],
-				"kuvetAlani": {
-					"kisa": true,
-					"t": 1.7
-				},
-				"odalar": [
-					{
-						"t": 0.2,
-						"ulke": "uk"
-					}
-				]
-			},
-			"ortam": "aksam"
-		},
-		{
-			"ad": "banyoElektrik-5",
-			"tip": "banyoElektrik",
-			"p": {
-				"etiketler": [
-					{
-						"metin": "Within reach",
-						"n": "ip-ucu",
-						"oda": 0,
-						"t": 1.32
-					},
-					{
-						"metin": "Switching parts",
-						"n": "tavan-dugme",
-						"oda": 0,
-						"t": 2.2
-					},
-					{
-						"metin": "Measured from the bather",
-						"n": "kuvet",
-						"oda": 0,
-						"t": 5.8
-					}
-				],
-				"kablo": {
-					"oda": 0,
-					"t": 2.85
-				},
-				"odalar": [
-					{
-						"t": 0.2,
-						"ulke": "uk"
-					}
-				],
-				"yakin": [
-					{
-						"n": "ip-ucu",
-						"oda": 0,
-						"olcek": 0.4,
-						"t": 1.08
-					},
-					{
-						"n": "tavan-dugme",
-						"oda": 0,
-						"olcek": 0.35,
-						"t": 1.97
-					},
-					{
-						"n": "oda",
-						"oda": 0,
-						"olcek": 1,
-						"t": 3.74
-					}
-				]
-			},
-			"ortam": "aksam"
-		},
-		{
-			"ad": "belge-1",
-			"tip": "belge",
-			"p": {
-				"alinti": "out of reach of a person using the bath or shower",
-				"baslik": "IEE Wiring Regulations",
-				"kaynak": "IEE Wiring Regulations, 16th Edition",
-				"t": 2.2,
-				"yil": "16th Ed."
-			}
-		},
-		{
-			"ad": "detayPafta-1",
-			"tip": "detayPafta",
-			"p": {
-				"baslik": "Melt and refreeze",
-				"ogeler": [
-					{
-						"dolgu": "beyaz",
-						"g": 17,
-						"h": 5,
-						"id": "karKenar",
-						"metin": "Snow",
-						"tur": "kutu",
-						"x": 21,
-						"y": 12
-					},
-					{
-						"bitis": 1.23,
-						"dolgu": "beyaz",
-						"g": 45,
-						"h": 5,
-						"id": "karIc",
-						"metin": "Snow",
-						"tur": "kutu",
-						"x": 41,
-						"y": 12
-					},
-					{
-						"dolgu": "pirinc",
-						"g": 73,
-						"h": 4,
-						"id": "deck",
-						"metin": "Roof deck",
-						"tur": "kutu",
-						"x": 13,
-						"y": 19
-					},
-					{
-						"dolgu": "acik",
-						"g": 25,
-						"h": 6,
-						"id": "soguk",
-						"metin": "Cold edge",
-						"tur": "kutu",
-						"x": 13,
-						"y": 25
-					},
-					{
-						"dolgu": "kagitKoyu",
-						"g": 45,
-						"h": 6,
-						"id": "sicak",
-						"metin": "Warm part",
-						"tur": "kutu",
-						"x": 41,
-						"y": 25
-					},
-					{
-						"id": "su",
-						"kalinlik": 6,
-						"renk": "su",
-						"t": 1.41,
-						"tur": "kablo",
-						"yol": [
-							[
-								85,
-								18.5
-							],
-							[
-								21,
-								18.5
-							]
-						]
-					},
-					{
-						"kablo": "su",
-						"renk": "su",
-						"t": 3.04,
-						"tur": "akis"
-					},
-					{
-						"dolgu": "su",
-						"g": 7.5,
-						"h": 5.5,
-						"id": "buz",
-						"metin": "Ice",
-						"t": 5.8,
-						"tur": "kutu",
-						"vurgu": {
-							"t": 5.8
-						},
-						"x": 13,
-						"y": 12.5
-					}
-				]
-			}
-		},
-		{
-			"ad": "detayPafta-2",
-			"tip": "detayPafta",
-			"p": {
-				"baslik": "The 1942 rule",
-				"ogeler": [
-					{
-						"dolgu": "kagit",
-						"g": 60,
-						"h": 26,
-						"id": "alan",
-						"t": 0.5,
-						"tur": "kutu",
-						"x": 20,
-						"y": 13
-					},
-					{
-						"metin": "300 ft² of attic",
-						"stil": "kalin",
-						"t": 0.6,
-						"tur": "yazi",
-						"x": 50,
-						"y": 18
-					},
-					{
-						"dolgu": "kagitKoyu",
-						"g": 2.28,
-						"h": 2.28,
-						"id": "menfez",
-						"t": 2.8,
-						"tur": "kutu",
-						"vurgu": {
-							"t": 2.8
-						},
-						"x": 48.86,
-						"y": 24.86
-					},
-					{
-						"metin": "1 ft² of vent",
-						"stil": "vurgu",
-						"t": 3,
-						"tur": "yazi",
-						"x": 50,
-						"y": 32
-					}
-				]
-			}
-		},
-		{
-			"ad": "detayPafta-3",
-			"tip": "detayPafta",
-			"p": {
-				"baslik": "Canadian attic test",
-				"ogeler": [
-					{
-						"dolgu": "kagit",
-						"g": 36,
-						"h": 14,
-						"id": "a",
-						"t": 0.28,
-						"tur": "kutu",
-						"x": 8,
-						"y": 16
-					},
-					{
-						"dolgu": "kagit",
-						"g": 36,
-						"h": 14,
-						"id": "b",
-						"t": 0.36,
-						"tur": "kutu",
-						"x": 56,
-						"y": 16
-					},
-					{
-						"id": "catiA",
-						"kalinlik": 5,
-						"renk": "grafit",
-						"t": 0.28,
-						"tur": "kablo",
-						"yol": [
-							[
-								6,
-								17
-							],
-							[
-								26,
-								9.5
-							],
-							[
-								46,
-								17
-							]
-						]
-					},
-					{
-						"id": "catiB",
-						"kalinlik": 5,
-						"renk": "grafit",
-						"t": 0.36,
-						"tur": "kablo",
-						"yol": [
-							[
-								54,
-								17
-							],
-							[
-								74,
-								9.5
-							],
-							[
-								94,
-								17
-							]
-						]
-					},
-					{
-						"g": 36,
-						"h": 3,
-						"id": "tavanA",
-						"tur": "tarama",
-						"x": 8,
-						"y": 30
-					},
-					{
-						"g": 36,
-						"h": 3,
-						"id": "tavanB",
-						"tur": "tarama",
-						"x": 56,
-						"y": 30
-					},
-					{
-						"id": "hava",
-						"kesikli": true,
-						"renk": "su",
-						"t": 3.43,
-						"tur": "kablo",
-						"yol": [
-							[
-								7,
-								17.8
-							],
-							[
-								16,
-								14.4
-							],
-							[
-								25,
-								11
-							]
-						]
-					},
-					{
-						"kablo": "hava",
-						"renk": "su",
-						"t": 3.46,
-						"tur": "akis"
-					},
-					{
-						"metin": "Vented to code",
-						"stil": "kalin",
-						"t": 3.43,
-						"tur": "yazi",
-						"x": 26,
-						"y": 23
-					},
-					{
-						"dolgu": "kagitKoyu",
-						"g": 2.5,
-						"h": 2.5,
-						"id": "muhur1",
-						"t": 4.28,
-						"tur": "kutu",
-						"vurgu": {
-							"t": 4.28
-						},
-						"x": 57,
-						"y": 13
-					},
-					{
-						"dolgu": "kagitKoyu",
-						"g": 2.5,
-						"h": 2.5,
-						"id": "muhur2",
-						"t": 4.35,
-						"tur": "kutu",
-						"vurgu": {
-							"t": 4.35
-						},
-						"x": 72.75,
-						"y": 6
-					},
-					{
-						"metin": "Vents sealed",
-						"stil": "vurgu",
-						"t": 4.3,
-						"tur": "yazi",
-						"x": 74,
-						"y": 23
-					},
-					{
-						"metin": "Results: nearly the same",
-						"stil": "kalin",
-						"t": 5.8,
-						"tur": "yazi",
-						"x": 50,
-						"y": 40
-					}
-				]
-			}
-		},
-		{
-			"ad": "detayPafta-4",
-			"tip": "detayPafta",
-			"p": {
-				"baslik": "Ceiling, from the attic",
-				"etiketler": [
-					{
-						"bitis": 5.47,
-						"metin": "Light fixture",
-						"n": "lamba",
-						"t": 0.45,
-						"yon": "alt"
-					},
-					{
-						"bitis": 5.47,
-						"metin": "Pipe",
-						"n": "boru.bit",
-						"t": 1.02,
-						"yon": "alt"
-					},
-					{
-						"bitis": 5.47,
-						"metin": "Wire",
-						"n": "tel.bit",
-						"t": 1.6,
-						"yon": "sag"
-					},
-					{
-						"bitis": 5.47,
-						"metin": "Hatch",
-						"n": "kapak",
-						"t": 2.26,
-						"yon": "alt"
-					}
-				],
-				"ogeler": [
-					{
-						"delikler": [
-							[
-								15,
-								20
-							],
-							[
-								38,
-								40
-							],
-							[
-								58,
-								59.5
-							],
-							[
-								76,
-								86
-							]
-						],
-						"g": 88,
-						"h": 4,
-						"id": "tavan",
-						"tur": "tarama",
-						"x": 6,
-						"y": 20
-					},
-					{
-						"renk": "hata",
-						"t": 0.53,
-						"tur": "akis",
-						"yol": [
-							[
-								17.5,
-								24
-							],
-							[
-								17.5,
-								10
-							]
-						]
-					},
-					{
-						"renk": "hata",
-						"t": 0.86,
-						"tur": "akis",
-						"yol": [
-							[
-								81,
-								24
-							],
-							[
-								81,
-								10
-							]
-						]
-					},
-					{
-						"dolgu": "beyaz",
-						"g": 10,
-						"h": 2.5,
-						"id": "lamba",
-						"t": 0.36,
-						"tur": "kutu",
-						"x": 12.5,
-						"y": 25
-					},
-					{
-						"id": "boru",
-						"kalinlik": 14,
-						"renk": "grafit",
-						"t": 0.94,
-						"tur": "kablo",
-						"yol": [
-							[
-								39,
-								8
-							],
-							[
-								39,
-								34
-							]
-						]
-					},
-					{
-						"id": "tel",
-						"kalinlik": 4,
-						"renk": "faz",
-						"t": 1.52,
-						"tur": "kablo",
-						"yol": [
-							[
-								58.7,
-								8
-							],
-							[
-								58.7,
-								28
-							],
-							[
-								64,
-								32
-							]
-						]
-					},
-					{
-						"dolgu": "kagitKoyu",
-						"g": 10,
-						"h": 1.6,
-						"id": "kapak",
-						"t": 2.18,
-						"tur": "kutu",
-						"x": 76,
-						"y": 25
-					},
-					{
-						"id": "tabak",
-						"kalinlik": 6,
-						"renk": "hata",
-						"rx": 6,
-						"ry": 1.9,
-						"t": 5.47,
-						"tur": "halka",
-						"x": 50,
-						"y": 22
-					},
-					{
-						"metin": "One hole, dinner-plate size",
-						"stil": "vurgu",
-						"t": 5.8,
-						"tur": "yazi",
-						"x": 50,
-						"y": 39
-					}
-				]
-			}
-		},
-		{
-			"ad": "detayPafta-5",
-			"tip": "detayPafta",
-			"p": {
-				"baslik": "Where to seal",
-				"etiketler": [
-					{
-						"bitis": 5.46,
-						"metin": "Light fixture",
-						"n": "lamba",
-						"t": 2.83,
-						"yon": "alt"
-					},
-					{
-						"bitis": 5.46,
-						"metin": "Pipe",
-						"n": "boru.bit",
-						"t": 3.42,
-						"yon": "alt"
-					},
-					{
-						"bitis": 5.46,
-						"metin": "Wire",
-						"n": "tel.bit",
-						"t": 4.02,
-						"yon": "sag"
-					},
-					{
-						"bitis": 5.46,
-						"metin": "Hatch",
-						"n": "kapak",
-						"t": 4.7,
-						"yon": "alt"
-					}
-				],
-				"ogeler": [
-					{
-						"delikler": [
-							[
-								15,
-								20
-							],
-							[
-								38,
-								40
-							],
-							[
-								58,
-								59.5
-							],
-							[
-								76,
-								86
-							]
-						],
-						"g": 88,
-						"h": 4,
-						"id": "tavan",
-						"tur": "tarama",
-						"x": 6,
-						"y": 20
-					},
-					{
-						"renk": "hata",
-						"t": 2.92,
-						"tur": "akis",
-						"yol": [
-							[
-								17.5,
-								24
-							],
-							[
-								17.5,
-								10
-							]
-						]
-					},
-					{
-						"renk": "hata",
-						"t": 3.25,
-						"tur": "akis",
-						"yol": [
-							[
-								81,
-								24
-							],
-							[
-								81,
-								10
-							]
-						]
-					},
-					{
-						"dolgu": "beyaz",
-						"g": 10,
-						"h": 2.5,
-						"id": "lamba",
-						"t": 2.75,
-						"tur": "kutu",
-						"x": 12.5,
-						"y": 25
-					},
-					{
-						"id": "boru",
-						"kalinlik": 14,
-						"renk": "grafit",
-						"t": 3.34,
-						"tur": "kablo",
-						"yol": [
-							[
-								39,
-								8
-							],
-							[
-								39,
-								34
-							]
-						]
-					},
-					{
-						"id": "tel",
-						"kalinlik": 4,
-						"renk": "faz",
-						"t": 3.93,
-						"tur": "kablo",
-						"yol": [
-							[
-								58.7,
-								8
-							],
-							[
-								58.7,
-								28
-							],
-							[
-								64,
-								32
-							]
-						]
-					},
-					{
-						"dolgu": "kagitKoyu",
-						"g": 10,
-						"h": 1.6,
-						"id": "kapak",
-						"t": 4.61,
-						"tur": "kutu",
-						"x": 76,
-						"y": 25
-					},
-					{
-						"metin": "Seal these gaps",
-						"stil": "vurgu",
-						"t": 5.8,
-						"tur": "yazi",
-						"x": 50,
-						"y": 39
-					}
-				]
-			}
-		},
-		{
-			"ad": "dugmeDetay-1",
-			"tip": "dugmeDetay",
-			"p": {
-				"baslik": "Ceiling pull switch",
-				"cek": {
-					"t": 4.2
-				},
-				"etiketler": [
-					{
-						"metin": "Terminal screw",
-						"n": "vida",
-						"t": 1
-					},
-					{
-						"metin": "Pull turns the cam",
-						"n": "kam",
-						"t": 3.6
-					},
-					{
-						"metin": "Contacts close",
-						"n": "kontak",
-						"t": 4.8
-					}
-				],
-				"kablolar": {
-					"cikis": "To the light",
-					"giris": "Live in",
-					"t": 0.8
-				}
-			}
-		},
-		{
-			"ad": "grafikLevha-1",
-			"tip": "grafikLevha",
-			"p": {
-				"baslik": "Farthest run to the vent",
-				"birim": "ft",
-				"degerler": [
-					8,
-					5.3
-				],
-				"t0": 3.2,
-				"tur": "cubuk",
-				"vurgu": 1,
-				"xler": [
-					"1/4 in",
-					"3/8 in"
-				],
-				"ymax": 10
-			}
-		},
-		{
-			"ad": "gunesAcisi-1",
-			"tip": "gunesAcisi",
-			"p": {
-				"sacak": 0.9,
-				"acilar": [
-					{
-						"t": 0.38,
-						"aci": 73,
-						"not": "Summer noon"
-					},
-					{
-						"t": 3.7,
-						"aci": 27,
-						"not": "Winter noon",
-						"etiket": "Light reaches in"
-					},
-					{
-						"t": 5.8,
-						"aci": 27,
-						"not": "With a house next door"
-					}
-				],
-				"komsu": {
-					"t": 5.68,
-					"aralik": 1.5,
-					"h": 7.2
-				}
-			}
-		},
-		{
-			"ad": "icMekan-1",
-			"tip": "icMekan",
-			"p": {
-				"isaretler": [
-					{
-						"etiket": "Humidity indoors",
-						"n": "pencere",
-						"r": 44,
-						"t": 5.8
-					}
-				],
-				"oda": "yatak",
-				"pencere": true
-			},
-			"ortam": "aksam"
-		},
-		{
-			"ad": "icMekan-2",
-			"tip": "icMekan",
-			"p": {
-				"isaretler": [
-					{
-						"etiket": "Humidity indoors",
-						"n": "pencere",
-						"r": 44,
-						"t": 5.8
-					}
-				],
-				"oda": "oturma",
-				"pencere": true
-			},
-			"ortam": "aksam"
-		},
-		{
-			"ad": "isaretliEv-1",
-			"tip": "isaretliEv",
-			"p": {
-				"buz": true,
-				"ev": "besik",
-				"isaretler": [
-					{
-						"etiket": "Vents under the eave",
-						"n": "sacak",
-						"r": 46,
-						"t": 3.56
-					},
-					{
-						"etiket": "Heated rooms",
-						"n": "pencere-ust-sol",
-						"r": 40,
-						"t": 5.8
-					}
-				],
-				"kar": true
-			}
-		},
-		{
-			"ad": "isaretliEv-2",
-			"tip": "isaretliEv",
-			"p": {
-				"buz": true,
-				"ev": "besik",
-				"isaretler": [
-					{
-						"etiket": "Heat from below",
-						"n": "sacak",
-						"r": 52,
-						"t": 3.7
-					}
-				],
-				"kar": true
-			}
-		},
-		{
-			"ad": "isaretliEv-3",
-			"tip": "isaretliEv",
-			"p": {
-				"ev": "kutu",
-				"isaretler": [
-					{
-						"etiket": "Upstairs bathroom",
-						"n": "pencere-ust-sag",
-						"r": 44,
-						"t": 1.7
-					}
-				]
-			}
-		},
-		{
-			"ad": "isaretliEv-4",
-			"tip": "isaretliEv",
-			"p": {
-				"ev": "kutu",
-				"isaretler": [
-					{
-						"t": 3.24,
-						"n": "yan-pencere-ust",
-						"r": 46,
-						"etiket": "Window faces siding"
-					},
-					{
-						"t": 5.8,
-						"n": "yan-bahce",
-						"r": 40,
-						"etiket": "The gap: about 4 ft"
-					}
-				]
-			}
-		},
-		{
-			"ad": "isaretliEv-5",
-			"tip": "isaretliEv",
-			"p": {
-				"ev": "besik",
-				"isaretler": [
-					{
-						"etiket": "Vents on top",
-						"n": "cati",
-						"r": 46,
-						"t": 2.2
-					}
-				],
-				"kar": true
-			}
-		},
-		{
-			"ad": "kacakDetay-1",
-			"tip": "kacakDetay",
-			"p": {
-				"acma": {
-					"metin": "Power cut",
-					"t": 4.98
-				},
-				"baslik": "The guard inside the outlet",
-				"cihaz": "gfci",
-				"etiketler": [
-					{
-						"bitis": 5.66,
-						"metin": "TEST / RESET",
-						"n": "role",
-						"t": 1.79
-					},
-					{
-						"metin": "Sensing ring",
-						"n": "halka",
-						"t": 3.39
-					},
-					{
-						"metin": "GFCI in the outlet",
-						"n": "role",
-						"t": 5.8
-					}
-				],
-				"kacak": {
-					"metin": "Leak through a wet hand",
-					"t": 4.07
-				},
-				"yuk": "Appliance"
-			}
-		},
-		{
-			"ad": "kacakDetay-2",
-			"tip": "kacakDetay",
-			"p": {
-				"acma": {
-					"metin": "Power cut",
-					"t": 3.25
-				},
-				"baslik": "Residual current device",
-				"cihaz": "rcd",
-				"etiketler": [
-					{
-						"bitis": 3.25,
-						"metin": "Rated 30 mA",
-						"n": "halka",
-						"t": 2.41
-					},
-					{
-						"bitis": 5.29,
-						"metin": "US: in the outlet",
-						"n": "role",
-						"t": 4.54
-					},
-					{
-						"metin": "UK: consumer unit",
-						"n": "halka",
-						"t": 5.8
-					}
-				],
-				"kacak": {
-					"metin": "Current leaks away",
-					"t": 2.75
-				},
-				"yuk": "Bathroom"
-			}
-		},
-		{
-			"ad": "kacakDetay-3",
-			"tip": "kacakDetay",
-			"p": {
-				"acma": {
-					"metin": "Power cut",
-					"t": 5.7
-				},
-				"baslik": "Present job",
-				"cihaz": "rcd",
-				"etiketler": [
-					{
-						"delta": 2,
-						"metin": "RCD in the consumer unit",
-						"n": "role",
-						"t": 0.7
-					}
-				],
-				"kacak": {
-					"metin": "Current leaks",
-					"t": 4.2
-				},
-				"yuk": "Bathroom"
-			}
-		},
-		{
-			"ad": "kapak-1",
-			"tip": "kapak",
-			"p": {
-				"baslik": "Should you close your attic vents in winter?"
-			}
-		},
-		{
-			"ad": "katmanYakin-1",
-			"tip": "katmanYakin",
-			"p": {
-				"katmanlar": [
-					{
-						"ad": "Shingles",
-						"k": 0.01
-					},
-					{
-						"ad": "Roof deck",
-						"k": 0.02
-					},
-					{
-						"ad": "2-inch air space",
-						"k": 0.05
-					},
-					{
-						"ad": "Insulation",
-						"k": 0.2
-					}
-				],
-				"parcacik": "hava"
-			}
-		},
-		{
-			"ad": "kesit-1",
-			"tip": "kesit",
-			"p": {
-				"buz": true,
-				"etiketler": [
-					{
-						"metin": "Cold roof deck",
-						"n": "cati-sol",
-						"t": 3.22
-					},
-					{
-						"metin": "Moisture carried off",
-						"n": "tavan",
-						"t": 5.8
-					}
-				],
-				"kar": true,
-				"sacak": 0.5
-			}
-		},
-		{
-			"ad": "kesit-2",
-			"tip": "kesit",
-			"p": {
-				"buz": true,
-				"etiketler": [
-					{
-						"metin": "Ice at the eave",
-						"n": "sacak-ucu-sol",
-						"t": 0.51
-					},
-					{
-						"metin": "Deck above freezing",
-						"n": "cati-sag",
-						"t": 4.43
-					},
-					{
-						"metin": "Air below freezing",
-						"n": "sacak-ucu-sag",
-						"t": 5.8
-					}
-				],
-				"kar": true,
-				"sacak": 0.5
-			}
-		},
-		{
-			"ad": "kesit-3",
-			"tip": "kesit",
-			"p": {
-				"etiketler": [
-					{
-						"metin": "Vent at the eave",
-						"n": "sacak-ucu-sol",
-						"t": 1.2
-					},
-					{
-						"metin": "Vent at the ridge",
-						"n": "mahya",
-						"t": 2.4
-					}
-				],
-				"kar": true,
-				"sacak": 0.5
-			}
-		},
-		{
-			"ad": "kesit-4",
-			"tip": "kesit",
-			"p": {
-				"buz": false,
-				"etiketler": [
-					{
-						"metin": "Keeps the deck cold",
-						"n": "cati-sol",
-						"t": 4.68
-					},
-					{
-						"metin": "Keeps the attic dry",
-						"n": "tavan",
-						"t": 5.8
-					}
-				],
-				"kar": true,
-				"sacak": 0.5
-			}
-		},
-		{
-			"ad": "kesit-5",
-			"tip": "kesit",
-			"p": {
-				"etiketler": [
-					{
-						"metin": "The ceiling",
-						"n": "tavan",
-						"t": 3.5
-					},
-					{
-						"metin": "Attic above it",
-						"n": "cati-sol",
-						"t": 4.7
-					},
-					{
-						"metin": "Studs and plates",
-						"n": "dikme",
-						"t": 5
-					}
-				],
-				"kar": true,
-				"sacak": 0.5,
-				"cerceve": true
-			}
-		},
-		{
-			"ad": "malzemeBloklari-1",
-			"tip": "malzemeBloklari",
-			"p": {
-				"carpan": "×2",
-				"sag": {
-					"adet": 20,
-					"etiket": "Today: 1/150"
-				},
-				"sol": {
-					"adet": 10,
-					"etiket": "1942: 1/300"
-				},
-				"tCarpan": 3.2,
-				"tSag": 1.7,
-				"tSol": 0.7
-			}
-		},
-		{
-			"ad": "noktaHarita-1",
-			"tip": "noktaHarita",
-			"p": {
-				"bolgeler": [
-					{
-						"etiket": "Cold and mixed",
-						"lat": [
-							36,
-							49
-						],
-						"lon": [
-							-125,
-							-67
-						],
-						"t": 2.87
-					},
-					{
-						"etiket": "Warm, humid",
-						"lat": [
-							25,
-							33
-						],
-						"lon": [
-							-100,
-							-75
-						],
-						"t": 5.8
-					},
-					{
-						"etiket": "Upper Midwest",
-						"lat": [
-							42,
-							49
-						],
-						"lon": [
-							-97,
-							-84
-						],
-						"t": 4.3
-					}
-				],
-				"harita": "abd"
-			}
-		},
-		{
-			"ad": "noktaHarita-2",
-			"tip": "noktaHarita",
-			"p": {
-				"bolgeler": [
-					{
-						"etiket": "NFPA 70",
-						"lat": [
-							24,
-							50
-						],
-						"lon": [
-							-125,
-							-66
-						],
-						"t": 1.37
-					},
-					{
-						"lat": [
-							24,
-							50
-						],
-						"lon": [
-							-125,
-							-104
-						],
-						"renk": "#3f6fa8",
-						"t": 3.12
-					},
-					{
-						"etiket": "Adopted locally",
-						"lat": [
-							24,
-							50
-						],
-						"lon": [
-							-104,
-							-88
-						],
-						"renk": "#3f6fa8",
-						"t": 4.05
-					},
-					{
-						"lat": [
-							24,
-							50
-						],
-						"lon": [
-							-88,
-							-66
-						],
-						"renk": "#3f6fa8",
-						"t": 5.8
-					}
-				],
-				"harita": "abd"
-			}
-		},
-		{
-			"ad": "noktaHarita-3",
-			"tip": "noktaHarita",
-			"p": {
-				"bolgeler": [
-					{
-						"etiket": "Varies by state",
-						"t": 0.8
-					}
-				],
-				"harita": "abd"
-			}
-		},
-		{
-			"ad": "noktaHarita-4",
-			"tip": "noktaHarita",
-			"p": {
-				"harita": "abd",
-				"bolgeler": [
-					{
-						"etiket": "Basement share",
-						"t": 0.47
-					},
-					{
-						"etiket": "N. England 67.7%",
-						"lat": [
-							41,
-							47.5
-						],
-						"lon": [
-							-73.7,
-							-67
-						],
-						"t": 1.93,
-						"renk": "#b5525b"
-					},
-					{
-						"etiket": "N. Plains 64.4%",
-						"lat": [
-							36,
-							49
-						],
-						"lon": [
-							-104,
-							-89.5
-						],
-						"t": 3.13,
-						"renk": "#b5525b"
-					},
-					{
-						"etiket": "97.7% slab",
-						"lat": [
-							26,
-							37
-						],
-						"lon": [
-							-106.6,
-							-89
-						],
-						"t": 4.47,
-						"renk": "#9c9a94"
-					},
-					{
-						"etiket": "Basement = cold",
-						"t": 5.8
-					}
-				]
-			}
-		},
-		{
-			"ad": "pafta-1",
-			"tip": "pafta",
-			"p": {
-				"ad": "FULL SIZE",
-				"alt": "Back to where the video began",
-				"no": "A-5",
-				"olcek": "1:1"
-			}
-		},
-		{
-			"ad": "parselPlan-1",
-			"tip": "parselPlan",
-			"p": {
-				"pay": 0,
-				"etiket": "House",
-				"t0": 5.8
-			}
-		},
-		{
-			"ad": "revizyonNotu-1",
-			"tip": "revizyonNotu",
-			"p": {
-				"baslik": "Working note",
-				"eski": {
-					"metin": "More vents = no ice dams",
-					"t": 0.5
-				}
-			}
-		},
-		{
-			"ad": "rontgenDetay-1",
-			"tip": "rontgenDetay",
-			"p": {
-				"etiket": "Line to the consumer unit",
-				"ev": "besik",
-				"hat": {
-					"etiket": "Consumer unit",
-					"t": 0.8
-				},
-				"icerik": "duvar",
-				"t": 3.2
-			}
-		},
-		{
-			"ad": "sayac-1",
-			"tip": "sayac",
-			"p": {
-				"kadranlar": [
-					{
-						"birim": "V",
-						"deger": 230,
-						"etiket": "Britain",
-						"max": 250,
-						"t": 0.7
-					},
-					{
-						"birim": "V",
-						"deger": 120,
-						"etiket": "America",
-						"max": 250,
-						"t": 2.2
-					}
-				]
-			}
-		},
-		{
-			"ad": "sayac-2",
-			"tip": "sayac",
-			"p": {
-				"kadranlar": [
-					{
-						"birim": "attics",
-						"deger": 20,
-						"etiket": "Attics surveyed",
-						"max": 20,
-						"t": 0.54
-					},
-					{
-						"birim": "in²",
-						"deger": 70,
-						"etiket": "Openings: 30 to 70 in²",
-						"max": 100,
-						"t": 3.25
-					},
-					{
-						"birim": "%",
-						"deger": 50,
-						"etiket": "Up to half of leakage",
-						"max": 100,
-						"t": 4
-					}
-				]
-			}
-		},
-		{
-			"ad": "sifonDetay-1",
-			"tip": "sifonDetay",
-			"p": {
-				"baslik": "Stack venting",
-				"etiketler": [
-					{
-						"metin": "Stack doubles as vent",
-						"n": "kolon",
-						"t": 1.2
-					}
-				],
-				"hava": {
-					"t": 0.7
-				},
-				"mod": "sifon"
-			}
-		},
-		{
-			"ad": "sifonDetay-2",
-			"tip": "sifonDetay",
-			"p": {
-				"baslik": "LCC by-laws, 1911",
-				"cap": "2 in",
-				"etiketler": [
-					{
-						"metin": "Anti-siphon vent",
-						"n": "havalandirma",
-						"t": 4.87
-					}
-				],
-				"hava": {
-					"t": 5.8
-				},
-				"mod": "sifon"
-			}
-		},
-		{
-			"ad": "sifonDetay-3",
-			"tip": "sifonDetay",
-			"p": {
-				"baslik": "Approved Document H, Table 2",
-				"dallar": [
-					{
-						"ad": "Basin branch",
-						"cap": "32 mm",
-						"t": 4.92,
-						"uzunluk": 1.7
-					},
-					{
-						"ad": "Toilet branch",
-						"t": 5.8,
-						"uzunluk": 6
-					}
-				],
-				"mod": "dallar"
-			}
-		},
-		{
-			"ad": "sifonDetay-4",
-			"tip": "sifonDetay",
-			"p": {
-				"baslik": "US trap arm table",
-				"cap": "2 in",
-				"dusus": {
-					"metin": "2 in drop",
-					"t": 4.66
-				},
-				"egim": {
-					"metin": "1/4 in per ft",
-					"t": 3.86
-				},
-				"etiketler": [
-					{
-						"metin": "One fixture's bend",
-						"n": "sifon",
-						"t": 0.47
-					},
-					{
-						"metin": "Standing water",
-						"n": "su",
-						"t": 1.23
-					},
-					{
-						"metin": "Trap arm",
-						"n": "kol",
-						"t": 2.37
-					},
-					{
-						"metin": "Vent",
-						"n": "havalandirma",
-						"t": 2.83
-					}
-				],
-				"mod": "sifon",
-				"uzunluk": {
-					"metin": "8 ft max",
-					"t": 5.8
-				}
-			}
-		},
-		{
-			"ad": "sifonDetay-5",
-			"tip": "sifonDetay",
-			"p": {
-				"asim": {
-					"metin": "Vent opening below the weir",
-					"t": 5.8
-				},
-				"baslik": "Siphon and vent",
-				"emme": {
-					"t": 1.22
-				},
-				"etiketler": [
-					{
-						"metin": "Vent breaks siphon",
-						"n": "havalandirma",
-						"t": 1.8
-					},
-					{
-						"metin": "Weir",
-						"n": "savak",
-						"t": 4.02
-					}
-				],
-				"mod": "sifon"
-			}
-		},
-		{
-			"ad": "sokak-1",
-			"tip": "sokak",
-			"p": {
-				"evler": [
-					"kutu",
-					"egimli",
-					"ranch",
-					"kutu",
-					"egimli",
-					"kutu",
-					"kutu"
-				],
-				"aralik": 1.4
-			}
-		},
-		{
-			"ad": "temelKesit-1",
-			"tip": "temelKesit",
-			"p": {
-				"kolonlar": [
-					{
-						"tip": "bodrum",
-						"derinlik": 2.4,
-						"baslik": "Minnesota",
-						"merdiven": true,
-						"kat": 2,
-						"kar": true
-					},
-					{
-						"tip": "serit",
-						"derinlik": 0.45,
-						"baslik": "Britain",
-						"tugla": true,
-						"kat": 2,
-						"t": 3.65
-					}
-				],
-				"dis": {
-					"acilis": 0.71,
-					"kar": true
-				},
-				"dikisVurgu": {
-					"t": 2.12,
-					"kolon": 0
-				},
-				"cevap": {
-					"t": 4.04,
-					"metin": "Cold · land · space",
-					"iptal": 4.83,
-					"bitis": 5.22
-				},
-				"etiketler": [
-					{
-						"t": 1.35,
-						"kolon": 0,
-						"n": "merdiven",
-						"metin": "Last step",
-						"bitis": 1.8
-					},
-					{
-						"t": 2.12,
-						"kolon": 0,
-						"n": "dikis",
-						"metin": "Wall-floor seam"
-					},
-					{
-						"t": 3.42,
-						"kolon": 0,
-						"n": "oda",
-						"metin": "A whole room underground",
-						"bitis": 5.24
-					},
-					{
-						"t": 3.81,
-						"kolon": 1,
-						"n": "doseme",
-						"metin": "Nothing below the floor",
-						"bitis": 5.19
-					}
-				],
-				"yakin": [
-					{
-						"t": 0.2,
-						"kolon": 0,
-						"n": "ev",
-						"dy": -3,
-						"olcek": 0.55,
-						"goz": 1.8
-					},
-					{
-						"t": 0.58,
-						"kolon": 0,
-						"n": "ev",
-						"dy": -3.6,
-						"olcek": 0.45,
-						"goz": 1.6
-					},
-					{
-						"t": 0.58,
-						"kolon": 0,
-						"n": "ev",
-						"dy": -3.9,
-						"olcek": 0.36,
-						"goz": 1.5
-					},
-					{
-						"t": 0.81,
-						"kolon": 0,
-						"n": "merdiven",
-						"dy": 1.2,
-						"olcek": 0.34
-					},
-					{
-						"t": 1.04,
-						"kolon": 0,
-						"n": "oda",
-						"dy": 0.3,
-						"olcek": 0.45
-					},
-					{
-						"t": 1.35,
-						"kolon": 0,
-						"n": "merdiven",
-						"olcek": 0.36
-					},
-					{
-						"t": 1.93,
-						"kolon": 0,
-						"n": "dikis",
-						"dx": 1.5,
-						"dy": 0.3,
-						"olcek": 0.24
-					},
-					{
-						"t": 2.5,
-						"kolon": 0,
-						"n": "dikis",
-						"dx": 1.7,
-						"dy": 0.3,
-						"olcek": 0.21
-					},
-					{
-						"t": 2.96,
-						"n": "genel"
-					},
-					{
-						"t": 3.86,
-						"n": "genel"
-					},
-					{
-						"t": 5.29,
-						"n": "genel"
-					},
-					{
-						"t": 5.39,
-						"kolon": 0,
-						"n": "oda",
-						"olcek": 0.42
-					},
-					{
-						"t": 5.57,
-						"kolon": 0,
-						"n": "dikis",
-						"dx": 1.2,
-						"dy": 0.1,
-						"olcek": 0.27
-					},
-					{
-						"t": 5.8,
-						"kolon": 0,
-						"n": "temel",
-						"dy": 0.2,
-						"olcek": 0.25
-					}
-				]
-			}
-		},
-		{
-			"ad": "temelKesit-2",
-			"tip": "temelKesit",
-			"p": {
-				"kolonlar": [
-					{
-						"tip": "surunme",
-						"derinlik": 1.07,
-						"baslik": "Southern Minnesota",
-						"t": 0.28,
-						"don": 1.07,
-						"donT": 4.4,
-						"kat": 2
-					},
-					{
-						"tip": "surunme",
-						"derinlik": 1.52,
-						"baslik": "Northern Minnesota",
-						"t": 5,
-						"don": 1.52,
-						"kat": 2
-					}
-				],
-				"olcu": {
-					"kolon": 1,
-					"metin": "60 in",
-					"t": 5.6
-				},
-				"cevap": {
-					"t": 0.8,
-					"metin": "How far down?",
-					"bitis": 2.6
-				},
-				"etiketler": [
-					{
-						"t": 3.2,
-						"kolon": 0,
-						"n": "temel",
-						"metin": "Footing"
-					},
-					{
-						"t": 4.46,
-						"kolon": 0,
-						"n": "don-hatti",
-						"metin": "South: 42 in"
-					},
-					{
-						"t": 5.12,
-						"kolon": 1,
-						"n": "don-hatti",
-						"metin": "North: 60 in"
-					},
-					{
-						"t": 5.8,
-						"kolon": 1,
-						"n": "duvar",
-						"metin": "5 ft under the grass"
-					}
-				]
-			}
-		},
-		{
-			"ad": "temelKesit-3",
-			"tip": "temelKesit",
-			"p": {
-				"kolonlar": [
-					{
-						"tip": "surunme",
-						"derinlik": 1.52,
-						"baslik": "Trench and walls",
-						"t": 0.27,
-						"kat": 2
-					},
-					{
-						"tip": "bodrum",
-						"derinlik": 2.4,
-						"baslik": "Dig out the middle",
-						"merdiven": true,
-						"t": 4.23,
-						"kat": 2
-					}
-				],
-				"donHatti": {
-					"derinlik": 1.52,
-					"etiket": "Frost line",
-					"t": 0.87
-				},
-				"etiketler": [
-					{
-						"t": 0.98,
-						"kolon": 0,
-						"n": "temel",
-						"metin": "Trench, 5 ft deep"
-					},
-					{
-						"t": 2.89,
-						"kolon": 0,
-						"n": "duvar",
-						"metin": "Walls already standing"
-					},
-					{
-						"t": 4.57,
-						"kolon": 1,
-						"n": "taban",
-						"metin": "New floor + stairs"
-					},
-					{
-						"t": 5.8,
-						"kolon": 1,
-						"n": "oda",
-						"metin": "Marginal extra cost",
-						"isaret": true
-					}
-				]
-			}
-		},
-		{
-			"ad": "temelKesit-4",
-			"tip": "temelKesit",
-			"p": {
-				"kolonlar": [
-					{
-						"tip": "bodrum",
-						"derinlik": 2.4,
-						"baslik": "Southern Minnesota",
-						"t": 0.26,
-						"don": 1.07,
-						"kat": 2
-					},
-					{
-						"tip": "serit",
-						"derinlik": 0.45,
-						"baslik": "Britain",
-						"tugla": true,
-						"kat": 2,
-						"t": 0.67,
-						"don": 0.45,
-						"donT": 3.65,
-						"sira": true
-					}
-				],
-				"olcu": {
-					"kolon": 1,
-					"metin": "18 in",
-					"t": 3.65
-				},
-				"etiketler": [
-					{
-						"t": 2.78,
-						"kolon": 1,
-						"n": "temel",
-						"metin": "Much shallower",
-						"bitis": 4.51
-					},
-					{
-						"t": 4.08,
-						"kolon": 0,
-						"n": "don-hatti",
-						"metin": "42 in"
-					},
-					{
-						"t": 4.94,
-						"kolon": 1,
-						"n": "duvar",
-						"metin": "Short walls",
-						"bitis": 5.8
-					},
-					{
-						"t": 5.51,
-						"kolon": 1,
-						"n": "doseme",
-						"metin": "No box to reuse"
-					}
-				]
-			}
-		},
-		{
-			"ad": "temelKesit-5",
-			"tip": "temelKesit",
-			"p": {
-				"kolonlar": [
-					{
-						"tip": "bodrum",
-						"derinlik": 2.4,
-						"baslik": "Southern Minnesota",
-						"t": 0.26,
-						"kat": 2
-					},
-					{
-						"tip": "serit",
-						"derinlik": 1,
-						"baslik": "Britain, on clay",
-						"tugla": true,
-						"kat": 2,
-						"kil": true,
-						"dolgu": true,
-						"t": 1.13
-					}
-				],
-				"donHatti": {
-					"derinlik": 1.07,
-					"etiket": "Minnesota frost line",
-					"t": 3
-				},
-				"olcu": {
-					"kolon": 1,
-					"metin": "1.0 m",
-					"t": 2.53,
-					"hedef": "temel"
-				},
-				"etiketler": [
-					{
-						"t": 1.91,
-						"kolon": 1,
-						"n": "zemin",
-						"metin": "Swells wet, shrinks dry"
-					},
-					{
-						"t": 4.87,
-						"kolon": 1,
-						"n": "doseme",
-						"metin": "Same depth: no room"
-					},
-					{
-						"t": 5.33,
-						"kolon": 0,
-						"n": "duvar",
-						"metin": "Basement starts here"
-					},
-					{
-						"t": 5.8,
-						"kolon": 1,
-						"n": "temel",
-						"metin": "Digging stops here"
-					}
-				]
-			}
-		},
-		{
-			"ad": "tesisatKesit-1",
-			"tip": "tesisatKesit",
-			"p": {
-				"duvarVurgu": {
-					"kolon": 0,
-					"t": 5.8
-				},
-				"etiketler": [
-					{
-						"bitis": 4.59,
-						"kolon": 0,
-						"metin": "Water stays",
-						"n": "sifon",
-						"t": 2.69
-					}
-				],
-				"kolonlar": [
-					{
-						"kolon": "ic",
-						"t": 0.2,
-						"yerlesim": "tek-duvar"
-					}
-				],
-				"su": [
-					{
-						"kaynak": "lavabo",
-						"t": 0.31
-					}
-				],
-				"yakin": [
-					{
-						"kolon": 0,
-						"n": "lavabo",
-						"olcek": 0.3,
-						"t": 0.2
-					},
-					{
-						"kolon": 0,
-						"n": "sifon",
-						"olcek": 0.2,
-						"t": 2.4
-					},
-					{
-						"kolon": 0,
-						"n": "genel",
-						"olcek": 1,
-						"t": 4.7
-					}
-				]
-			},
-			"ortam": "aksam"
-		},
-		{
-			"ad": "tesisatKesit-2",
-			"tip": "tesisatKesit",
-			"p": {
-				"kolonlar": [
-					{
-						"baslik": "Scattered",
-						"t": 0.31,
-						"yerlesim": "daginik"
-					},
-					{
-						"baslik": "One wall",
-						"t": 0.65,
-						"yerlesim": "tek-duvar"
-					}
-				],
-				"yakin": [
-					{
-						"kolon": 1,
-						"n": "sifon",
-						"olcek": 0.25,
-						"t": 5.8
-					}
-				]
-			}
-		},
-		{
-			"ad": "tesisatKesit-3",
-			"tip": "tesisatKesit",
-			"p": {
-				"duvarVurgu": {
-					"kolon": 0,
-					"t": 1.52
-				},
-				"etiketler": [
-					{
-						"kolon": 0,
-						"metin": "Stack",
-						"n": "kolon",
-						"t": 2.84
-					},
-					{
-						"kolon": 0,
-						"metin": "Vent end",
-						"n": "cati-boru",
-						"t": 4.15
-					},
-					{
-						"kolon": 1,
-						"metin": "Outside stack",
-						"n": "kolon",
-						"t": 5.47
-					}
-				],
-				"hava": {
-					"t": 2.84
-				},
-				"kolonlar": [
-					{
-						"baslik": "American",
-						"kolon": "ic",
-						"t": 0.27,
-						"yerlesim": "tek-duvar"
-					},
-					{
-						"baslik": "British terrace",
-						"kolon": "dis",
-						"t": 0.27,
-						"tugla": true,
-						"yerlesim": "tek-duvar"
-					}
-				],
-				"su": [
-					{
-						"kaynak": "hepsi",
-						"t": 2.18
-					}
-				],
-				"yakin": [
-					{
-						"n": "genel",
-						"t": 0.2
-					},
-					{
-						"kolon": 0,
-						"n": "cati-boru",
-						"olcek": 0.45,
-						"t": 3.6
-					},
-					{
-						"kolon": 1,
-						"n": "kolon",
-						"olcek": 0.5,
-						"t": 4.92
-					},
-					{
-						"n": "genel",
-						"t": 5.8
-					}
-				]
-			}
-		},
-		{
-			"ad": "tesisatKesit-4",
-			"tip": "tesisatKesit",
-			"p": {
-				"duvarVurgu": {
-					"t": 4.4
-				},
-				"etiketler": [
-					{
-						"metin": "Close to one stack",
-						"n": "kolon",
-						"t": 1.83
-					},
-					{
-						"metin": "Upstairs over downstairs",
-						"n": "alt-banyo",
-						"t": 3.14
-					},
-					{
-						"metin": "Same wall",
-						"n": "dal",
-						"t": 4.49
-					}
-				],
-				"hava": {
-					"t": 5.8
-				},
-				"kolonlar": [
-					{
-						"altBanyo": true,
-						"t": 0.34,
-						"yerlesim": "tek-duvar"
-					}
-				],
-				"su": [
-					{
-						"kaynak": "hepsi",
-						"t": 2.07
-					}
-				]
-			}
-		},
-		{
-			"ad": "tesisatKesit-5",
-			"tip": "tesisatKesit",
-			"p": {
-				"etiketler": [
-					{
-						"kolon": 0,
-						"metin": "Drain vented by stack",
-						"n": "kanal",
-						"t": 2.78
-					},
-					{
-						"kolon": 0,
-						"metin": "Inside: above 3 storeys",
-						"n": "kolon",
-						"t": 3.22
-					},
-					{
-						"kolon": 0,
-						"metin": "Bathroom by the stack",
-						"n": "banyo",
-						"t": 5.37
-					}
-				],
-				"hava": {
-					"t": 2.35
-				},
-				"kolonlar": [
-					{
-						"baslik": "England",
-						"kolon": "dis",
-						"t": 0.33,
-						"tugla": true
-					}
-				],
-				"su": [
-					{
-						"kaynak": "hepsi",
-						"t": 5.8
-					}
-				],
-				"yakin": [
-					{
-						"n": "genel",
-						"t": 0.2
-					},
-					{
-						"kolon": 0,
-						"n": "kolon",
-						"olcek": 0.55,
-						"t": 3
-					},
-					{
-						"n": "genel",
-						"t": 4.29
-					}
-				]
-			}
-		},
-		{
-			"ad": "veriIzgara-1",
-			"tip": "veriIzgara",
-			"p": {
-				"adimlar": [
-					{
-						"etiket": "20 attics",
-						"oran": 0,
-						"t": 0.62
-					},
-					{
-						"etiket": "7 of 20",
-						"not": "Too wet for at least a month",
-						"oran": 0.35,
-						"t": 4.02
-					},
-					{
-						"etiket": "Humid air",
-						"not": "Wet with humid air inside",
-						"oran": 0.35,
-						"t": 5.8,
-						"yil": "1991"
-					}
-				],
-				"baslik": "Roof wood, 20 attics",
-				"satir": 4,
-				"sutun": 5
-			}
-		},
-		{
-			"ad": "veriIzgara-2",
-			"tip": "veriIzgara",
-			"p": {
-				"baslik": "New US homes with a basement",
-				"adimlar": [
-					{
-						"t": 0.67,
-						"oran": 0,
-						"yil": "2025",
-						"etiket": "?"
-					},
-					{
-						"t": 5.8,
-						"oran": 0.164,
-						"yil": "2025",
-						"etiket": "16.4%"
-					}
-				]
-			}
-		},
-		{
-			"ad": "veriIzgara-3",
-			"tip": "veriIzgara",
-			"p": {
-				"baslik": "New US homes on a slab",
-				"renk": "#9c9a94",
-				"adimlar": [
-					{
-						"t": 1,
-						"oran": 0.724,
-						"yil": "2025",
-						"etiket": "~3/4"
-					}
-				]
-			}
-		},
-		{
-			"ad": "vurguSira-1",
-			"tip": "vurguSira",
-			"p": {
-				"etiket": "5 Canadian houses",
-				"evler": [
-					{
-						"t": 3.93,
-						"tip": "besik",
-						"vurgu": "turuncu"
-					},
-					{
-						"t": 4.4,
-						"tip": "kirma",
-						"vurgu": "x"
-					},
-					{
-						"t": 4.87,
-						"tip": "besik",
-						"vurgu": "turuncu"
-					},
-					{
-						"t": 5.33,
-						"tip": "kirma",
-						"vurgu": "x"
-					},
-					{
-						"t": 5.8,
-						"tip": "besik",
-						"vurgu": "x"
-					}
-				]
-			}
-		},
-		{
-			"ad": "vurguSira-2",
-			"tip": "vurguSira",
-			"p": {
-				"etiket": "Water and electricity",
-				"evler": [
-					{
-						"t": 0.42,
-						"tip": "besik",
-						"vurgu": "turuncu"
-					},
-					{
-						"t": 0.73,
-						"tip": "besik",
-						"vurgu": "turuncu"
-					},
-					{
-						"t": 5.53,
-						"tip": "kutu",
-						"vurgu": "soru"
-					},
-					{
-						"t": 5.8,
-						"tip": "kutu",
-						"vurgu": "soru"
-					}
-				]
-			},
-			"ortam": "aksam"
-		},
-		{
-			"ad": "vurguSira-3",
-			"tip": "vurguSira",
-			"p": {
-				"evler": [
-					{
-						"t": 0.67,
-						"tip": "besik",
-						"vurgu": "turuncu"
-					},
-					{
-						"t": 4.87,
-						"tip": "kutu",
-						"vurgu": "soru"
-					},
-					{
-						"t": 5.8,
-						"tip": "kutu",
-						"vurgu": "soru"
-					}
-				]
-			},
-			"ortam": "aksam"
-		},
-		{
-			"ad": "vurguSira-4",
-			"tip": "vurguSira",
-			"p": {
-				"etiket": "Wired before 2008",
-				"evler": [
-					{
-						"t": 2.44,
-						"tip": "besik",
-						"vurgu": "turuncu"
-					},
-					{
-						"t": 3.56,
-						"tip": "kirma",
-						"vurgu": "turuncu"
-					},
-					{
-						"t": 5.8,
-						"tip": "besik",
-						"vurgu": "turuncu"
-					}
-				]
-			}
-		},
-		{
-			"ad": "vurguSira-5",
-			"tip": "vurguSira",
-			"p": {
-				"evler": [
-					{
-						"t": 1.2,
-						"tip": "besik",
-						"vurgu": "soru"
-					},
-					{
-						"t": 2.2,
-						"tip": "ranch",
-						"vurgu": "soru"
-					},
-					{
-						"t": 3.2,
-						"tip": "kirma",
-						"vurgu": "soru"
-					},
-					{
-						"t": 4.2,
-						"tip": "egimli",
-						"vurgu": "soru"
-					}
-				]
-			}
-		},
-		{
-			"ad": "zamanRayi-1",
-			"tip": "zamanRayi",
-			"p": {
-				"adim": 1,
-				"bantlar": [
-					{
-						"bas": 1939,
-						"etiket": "Less condensation",
-						"son": 1940,
-						"t": 2.4
-					}
-				],
-				"bas": 1935,
-				"olaylar": [
-					{
-						"etiket": "Small study",
-						"t": 1.2,
-						"yil": 1939
-					},
-					{
-						"etiket": "Vent rule",
-						"t": 3.7,
-						"yil": 1942
-					}
-				],
-				"son": 1945
-			}
-		},
-		{
-			"ad": "zamanRayi-2",
-			"tip": "zamanRayi",
-			"p": {
-				"adim": 4,
-				"bas": 2000,
-				"olaylar": [
-					{
-						"etiket": "BS 7671",
-						"t": 2.2,
-						"yil": 2001
-					}
-				],
-				"son": 2024
-			}
-		},
-		{
-			"ad": "zamanRayi-3",
-			"tip": "zamanRayi",
-			"p": {
-				"adim": 4,
-				"bas": 2000,
-				"olaylar": [
-					{
-						"etiket": "16th Ed. zones",
-						"t": 0.7,
-						"yil": 2001
-					},
-					{
-						"etiket": "BS 7671 amendment",
-						"t": 1,
-						"yil": 2022
-					}
-				],
-				"son": 2024
-			}
-		},
-		{
-			"ad": "zamanRayi-4",
-			"tip": "zamanRayi",
-			"p": {
-				"adim": 4,
-				"bantlar": [
-					{
-						"bas": 2008,
-						"etiket": "After 30 June 2008",
-						"son": 2024,
-						"t": 4.2
-					}
-				],
-				"bas": 2000,
-				"olaylar": [
-					{
-						"etiket": "17th Edition",
-						"t": 2.2,
-						"yil": 2008
-					}
-				],
-				"son": 2024
-			}
-		},
-		{
-			"ad": "zamanRayi-5",
-			"tip": "zamanRayi",
-			"p": {
-				"bas": 1900,
-				"son": 1970,
-				"adim": 10,
-				"olaylar": [
-					{
-						"yil": 1952,
-						"t": 2.6,
-						"etiket": "Great Smog"
-					},
-					{
-						"yil": 1956,
-						"t": 5.8,
-						"etiket": "Clean Air Act"
-					}
-				],
-				"bantlar": [
-					{
-						"bas": 1900,
-						"son": 1956,
-						"t": 0.68,
-						"etiket": "Coal by the sack"
-					},
-					{
-						"bas": 1956,
-						"son": 1970,
-						"t": 5,
-						"etiket": "Coal holes unused"
-					}
-				]
-			}
-		},
-		{
-			"ad": "sinirDuzlemi-1",
-			"tip": "sinirDuzlemi",
-			"p": {
-				"h0": 5,
-				"egim": 1.25,
-				"etiket": "Setback plane",
-				"solSacak": 0.6,
-				"t0": 1
-			}
-		},
-		{
-			"ad": "oranCubugu-1",
-			"tip": "oranCubugu",
-			"p": {
-				"ev": "besik",
-				"baslik": "Where the heat goes",
-				"parcalar": [
-					{
-						"ad": "Ceiling",
-						"oran": 45,
-						"t": 0.5
-					},
-					{
-						"ad": "Walls",
-						"oran": 35,
-						"t": 2
-					},
-					{
-						"ad": "Windows",
-						"oran": 20,
-						"t": 3.5
-					}
-				]
-			}
-		},
-		{
-			"ad": "odaKesit-1",
-			"tip": "odaKesit",
-			"p": {
-				"odalar": [
-					{
-						"baslik": "UK bathroom",
-						"nesneler": [
-							{
-								"nesne": "kuvet",
-								"duvar": "arka",
-								"hiza": "sag"
-							},
-							{
-								"nesne": "lavabo",
-								"duvar": "arka",
-								"x": -0.95
-							},
-							{
-								"nesne": "ayna",
-								"duvar": "arka",
-								"x": -0.95,
-								"bugu": true
-							},
-							{
-								"nesne": "klozet",
-								"duvar": "sol",
-								"z": 0.97
-							},
-							{
-								"nesne": "tavan-lambasi",
-								"duvar": "tavan",
-								"x": 0,
-								"z": 1.12
-							},
-							{
-								"nesne": "cekme-ip",
-								"duvar": "tavan",
-								"x": -1.1,
-								"z": 1.77
-							}
-						]
-					}
-				],
-				"isik": [
-					{
-						"t": 1
-					}
-				],
-				"alanlar": [
-					{
-						"t": 2.5,
-						"nesne": "kuvet",
-						"kip": "ic"
-					}
-				],
-				"etiketler": [
-					{
-						"t": 1.5,
-						"n": "cekme-ip.ip",
-						"metin": "Pull cord"
-					},
-					{
-						"t": 3,
-						"n": "alan0",
-						"metin": "Zone 0"
-					}
-				]
-			}
-		},
-		{
-			"ad": "odaKesit-2",
-			"tip": "odaKesit",
-			"p": {
-				"odalar": [
-					{
-						"baslik": "Kitchen corner",
-						"tema": "kagit",
-						"nesneler": [
-							{
-								"nesne": "ocak",
-								"duvar": "arka",
-								"x": -0.6
-							},
-							{
-								"nesne": "dolap",
-								"duvar": "arka",
-								"hiza": "sag"
-							},
-							{
-								"nesne": "tavan-lambasi",
-								"duvar": "tavan",
-								"x": 0,
-								"z": 1.1
-							},
-							{
-								"nesne": "duvar-dugmesi",
-								"duvar": "sol",
-								"z": 0.5
-							}
-						],
-						"supurgelik": true
-					}
-				],
-				"etiketler": [
-					{
-						"t": 1,
-						"n": "ocak",
-						"metin": "Cooker"
-					},
-					{
-						"t": 3,
-						"n": "supurgelik",
-						"metin": "Baseboard"
-					},
-					{
-						"t": 4.5,
-						"n": "kapi",
-						"metin": "Door"
-					}
-				]
-			}
-		}
-	]
+ "_aciklama": "Kit turu (araclar/kit-tur.mjs): her sahne tipi ve seçenek birleşiminden bir örnek. Geçmiş videoların taslaklarından toplandı; zamanlar sahne içi saniyedir. Yeni seçenek ya da tip eklenince buraya bir sahne ekle.",
+ "sahneler": [
+  {
+   "ad": "abKiyas-1",
+   "tip": "abKiyas",
+   "p": {
+    "sag": {
+     "baslik": "Shed",
+     "deger": "Clean edge",
+     "ev": "kulube",
+     "kar": true,
+     "t": 2.4
+    },
+    "sol": {
+     "baslik": "House",
+     "buz": true,
+     "deger": "Ice ridge",
+     "ev": "besik",
+     "kar": true,
+     "t": 0.31
+    },
+    "tDeger": 5.8,
+    "vurgu": "sol"
+   }
+  },
+  {
+   "ad": "abKiyas-2",
+   "tip": "abKiyas",
+   "p": {
+    "hazir": true,
+    "sag": {
+     "baslik": "Shed",
+     "deger": "No ice",
+     "ev": "kulube",
+     "kar": true,
+     "t": 0.7
+    },
+    "sol": {
+     "baslik": "House",
+     "buz": true,
+     "deger": "Ice ridge",
+     "ev": "besik",
+     "kar": true,
+     "t": 0.4
+    },
+    "tDeger": 3.7,
+    "vurgu": "sol"
+   }
+  },
+  {
+   "ad": "abKiyas-3",
+   "tip": "abKiyas",
+   "p": {
+    "sag": {
+     "baslik": "Ranch house",
+     "deger": "Sealed design",
+     "ev": "ranch",
+     "t": 3.22
+    },
+    "sol": {
+     "baslik": "Vented attic",
+     "deger": "Vents open",
+     "ev": "besik",
+     "kar": true,
+     "t": 0.46
+    },
+    "tDeger": 5.8,
+    "vurgu": "yok"
+   }
+  },
+  {
+   "ad": "abKiyas-4",
+   "tip": "abKiyas",
+   "p": {
+    "sag": {
+     "baslik": "American house",
+     "deger": "Wall switch",
+     "ev": "kutu",
+     "t": 3.8
+    },
+    "sol": {
+     "baslik": "British terrace",
+     "deger": "Pull cord",
+     "ev": "teras",
+     "t": 0.4
+    },
+    "tDeger": 5.8
+   }
+  },
+  {
+   "ad": "abKiyas-5",
+   "tip": "abKiyas",
+   "p": {
+    "sag": {
+     "baslik": "America",
+     "deger": "Wall switch",
+     "ev": "kutu",
+     "t": 3.2
+    },
+    "sol": {
+     "baslik": "Britain",
+     "deger": "Cord",
+     "ev": "besik",
+     "t": 0.7
+    },
+    "tDeger": 4.7
+   }
+  },
+  {
+   "ad": "akis-1",
+   "tip": "akis",
+   "p": {
+    "kar": true,
+    "yollar": [
+     {
+      "etiket": "Eave to ridge",
+      "noktalar": [
+       "sacak-ucu-sol",
+       "cati-sol",
+       "mahya"
+      ],
+      "t": 2.65,
+      "tur": "hava"
+     },
+     {
+      "noktalar": [
+       "sacak-ucu-sag",
+       "cati-sag",
+       "mahya"
+      ],
+      "t": 5.8,
+      "tur": "hava"
+     }
+    ]
+   }
+  },
+  {
+   "ad": "akis-2",
+   "tip": "akis",
+   "p": {
+    "buz": true,
+    "kar": true,
+    "yollar": [
+     {
+      "etiket": "Heated rooms",
+      "noktalar": [
+       "zemin-kat",
+       "ust-kat"
+      ],
+      "t": 3.07,
+      "tur": "isi"
+     },
+     {
+      "etiket": "Heat leaks up",
+      "noktalar": [
+       "ust-kat",
+       "tavan",
+       "cati-sol"
+      ],
+      "t": 4.53,
+      "tur": "isi"
+     },
+     {
+      "etiket": "Heat stays up here",
+      "noktalar": [
+       "tavan",
+       "cati-sol",
+       "mahya"
+      ],
+      "t": 5.8,
+      "tur": "isi"
+     },
+     {
+      "etiket": "Cold, dry roof",
+      "noktalar": [
+       "sacak-ucu-sol",
+       "cati-sol",
+       "mahya"
+      ],
+      "t": 0.43,
+      "tur": "hava"
+     }
+    ]
+   }
+  },
+  {
+   "ad": "akis-3",
+   "tip": "akis",
+   "p": {
+    "buz": true,
+    "kar": true,
+    "yollar": [
+     {
+      "etiket": "Under the shingles",
+      "noktalar": [
+       "sacak-ucu-sol",
+       "cati-sol"
+      ],
+      "t": 3.04,
+      "tur": "su"
+     },
+     {
+      "etiket": "Wet wood, mold",
+      "noktalar": [
+       "cati-sol",
+       "ic-duvar-sol",
+       "tavan"
+      ],
+      "t": 5.8,
+      "tur": "su"
+     }
+    ]
+   }
+  },
+  {
+   "ad": "akis-4",
+   "tip": "akis",
+   "p": {
+    "buz": true,
+    "kar": true,
+    "yollar": [
+     {
+      "etiket": "Cold roof deck",
+      "noktalar": [
+       "sacak-ucu-sol",
+       "cati-sol"
+      ],
+      "t": 0.51,
+      "tur": "hava"
+     },
+     {
+      "adet": 6,
+      "etiket": "Limit heat in",
+      "noktalar": [
+       "ust-kat",
+       "tavan"
+      ],
+      "t": 3.79,
+      "tur": "isi"
+     },
+     {
+      "etiket": "In at the eaves",
+      "noktalar": [
+       "sacak-ucu-sol",
+       "cati-sol",
+       "mahya"
+      ],
+      "t": 5.03,
+      "tur": "hava"
+     },
+     {
+      "etiket": "Out at the ridge",
+      "noktalar": [
+       "sacak-ucu-sag",
+       "cati-sag",
+       "mahya"
+      ],
+      "t": 5.8,
+      "tur": "hava"
+     }
+    ]
+   }
+  },
+  {
+   "ad": "akis-5",
+   "tip": "akis",
+   "p": {
+    "kar": true,
+    "yollar": [
+     {
+      "noktalar": [
+       "sacak-ucu-sol",
+       "cati-sol",
+       "mahya"
+      ],
+      "t": 0.6,
+      "tur": "hava"
+     },
+     {
+      "adet": 30,
+      "etiket": "Small amount of heat",
+      "noktalar": [
+       "tavan",
+       "cati-sag",
+       "mahya"
+      ],
+      "t": 3.7,
+      "tur": "isi"
+     }
+    ]
+   }
+  },
+  {
+   "ad": "asBuilt-1",
+   "tip": "asBuilt",
+   "p": {
+    "cevap": "Keep the vents open. Seal the ceiling gaps that warm the roof."
+   }
+  },
+  {
+   "ad": "banyoElektrik-1",
+   "tip": "banyoElektrik",
+   "p": {
+    "etiketler": [
+     {
+      "metin": "Pull cord",
+      "n": "ip",
+      "oda": 0,
+      "t": 2.12
+     },
+     {
+      "metin": "Ceiling switch",
+      "n": "tavan-dugme",
+      "oda": 0,
+      "t": 3.17
+     },
+     {
+      "metin": "Wall switch",
+      "n": "dugme",
+      "oda": 1,
+      "t": 5.09
+     }
+    ],
+    "isik": [
+     {
+      "oda": 0,
+      "t": 2.56
+     },
+     {
+      "oda": 1,
+      "t": 5.8
+     }
+    ],
+    "odalar": [
+     {
+      "baslik": "British bathroom",
+      "bugu": true,
+      "t": 0.2,
+      "ulke": "uk"
+     },
+     {
+      "baslik": "American bathroom",
+      "bugu": true,
+      "t": 3.65,
+      "ulke": "us"
+     }
+    ],
+    "yakin": [
+     {
+      "n": "kuvet",
+      "oda": 0,
+      "olcek": 0.5,
+      "t": 0.26
+     },
+     {
+      "n": "lavabo",
+      "oda": 0,
+      "olcek": 0.45,
+      "t": 0.87
+     },
+     {
+      "n": "ip",
+      "oda": 0,
+      "olcek": 0.35,
+      "t": 1.93
+     },
+     {
+      "n": "tavan-dugme",
+      "oda": 0,
+      "olcek": 0.4,
+      "t": 3.08
+     },
+     {
+      "n": "oda",
+      "oda": 0,
+      "olcek": 1,
+      "t": 3.65
+     },
+     {
+      "n": "dugme",
+      "oda": 1,
+      "olcek": 0.25,
+      "t": 4.8
+     }
+    ]
+   },
+   "ortam": "aksam"
+  },
+  {
+   "ad": "banyoElektrik-2",
+   "tip": "banyoElektrik",
+   "p": {
+    "etiketler": [
+     {
+      "metin": "Wall switch",
+      "n": "dugme",
+      "oda": 1,
+      "t": 0.43,
+      "bitis": 2.8
+     },
+     {
+      "metin": "Ceiling switch",
+      "n": "tavan-dugme",
+      "oda": 0,
+      "t": 5.8
+     }
+    ],
+    "odalar": [
+     {
+      "baslik": "Britain",
+      "t": 0.2,
+      "ulke": "uk"
+     },
+     {
+      "baslik": "America",
+      "t": 0.2,
+      "ulke": "us"
+     }
+    ],
+    "yakin": [
+     {
+      "n": "dugme",
+      "oda": 1,
+      "olcek": 0.25,
+      "t": 0.43
+     },
+     {
+      "n": "ip-ucu",
+      "oda": 0,
+      "olcek": 0.35,
+      "t": 3.2
+     },
+     {
+      "n": "ip",
+      "oda": 0,
+      "olcek": 0.45,
+      "t": 4.6
+     },
+     {
+      "n": "tavan-dugme",
+      "oda": 0,
+      "olcek": 0.4,
+      "t": 5.8
+     }
+    ]
+   },
+   "ortam": "aksam"
+  },
+  {
+   "ad": "banyoElektrik-3",
+   "tip": "banyoElektrik",
+   "p": {
+    "etiketler": [
+     {
+      "metin": "Switch out of reach",
+      "n": "tavan-dugme",
+      "oda": 0,
+      "t": 1.2
+     }
+    ],
+    "odalar": [
+     {
+      "t": 0.2,
+      "ulke": "uk"
+     }
+    ],
+    "yakin": [
+     {
+      "n": "tavan-dugme",
+      "oda": 0,
+      "olcek": 0.7,
+      "t": 0.2
+     }
+    ]
+   },
+   "ortam": "aksam"
+  },
+  {
+   "ad": "banyoElektrik-4",
+   "tip": "banyoElektrik",
+   "p": {
+    "etiketler": [
+     {
+      "metin": "No switch in the bath",
+      "n": "kuvet-ici",
+      "oda": 0,
+      "t": 2.2
+     }
+    ],
+    "kuvetAlani": {
+     "kisa": true,
+     "t": 1.7
+    },
+    "odalar": [
+     {
+      "t": 0.2,
+      "ulke": "uk"
+     }
+    ]
+   },
+   "ortam": "aksam"
+  },
+  {
+   "ad": "banyoElektrik-5",
+   "tip": "banyoElektrik",
+   "p": {
+    "etiketler": [
+     {
+      "metin": "Within reach",
+      "n": "ip-ucu",
+      "oda": 0,
+      "t": 1.32
+     },
+     {
+      "metin": "Switching parts",
+      "n": "tavan-dugme",
+      "oda": 0,
+      "t": 2.2
+     },
+     {
+      "metin": "Measured from the bather",
+      "n": "kuvet",
+      "oda": 0,
+      "t": 5.8
+     }
+    ],
+    "kablo": {
+     "oda": 0,
+     "t": 2.85
+    },
+    "odalar": [
+     {
+      "t": 0.2,
+      "ulke": "uk"
+     }
+    ],
+    "yakin": [
+     {
+      "n": "ip-ucu",
+      "oda": 0,
+      "olcek": 0.4,
+      "t": 1.08
+     },
+     {
+      "n": "tavan-dugme",
+      "oda": 0,
+      "olcek": 0.35,
+      "t": 1.97
+     },
+     {
+      "n": "oda",
+      "oda": 0,
+      "olcek": 1,
+      "t": 3.74
+     }
+    ]
+   },
+   "ortam": "aksam"
+  },
+  {
+   "ad": "belge-1",
+   "tip": "belge",
+   "p": {
+    "alinti": "out of reach of a person using the bath or shower",
+    "baslik": "IEE Wiring Regulations",
+    "kaynak": "IEE Wiring Regulations, 16th Edition",
+    "t": 2.2,
+    "yil": "16th Ed."
+   }
+  },
+  {
+   "ad": "detayPafta-1",
+   "tip": "detayPafta",
+   "p": {
+    "baslik": "Melt and refreeze",
+    "ogeler": [
+     {
+      "dolgu": "beyaz",
+      "g": 17,
+      "h": 5,
+      "id": "karKenar",
+      "metin": "Snow",
+      "tur": "kutu",
+      "x": 21,
+      "y": 12
+     },
+     {
+      "bitis": 1.23,
+      "dolgu": "beyaz",
+      "g": 45,
+      "h": 5,
+      "id": "karIc",
+      "metin": "Snow",
+      "tur": "kutu",
+      "x": 41,
+      "y": 12
+     },
+     {
+      "dolgu": "pirinc",
+      "g": 73,
+      "h": 4,
+      "id": "deck",
+      "metin": "Roof deck",
+      "tur": "kutu",
+      "x": 13,
+      "y": 19
+     },
+     {
+      "dolgu": "acik",
+      "g": 25,
+      "h": 6,
+      "id": "soguk",
+      "metin": "Cold edge",
+      "tur": "kutu",
+      "x": 13,
+      "y": 25
+     },
+     {
+      "dolgu": "kagitKoyu",
+      "g": 45,
+      "h": 6,
+      "id": "sicak",
+      "metin": "Warm part",
+      "tur": "kutu",
+      "x": 41,
+      "y": 25
+     },
+     {
+      "id": "su",
+      "kalinlik": 6,
+      "renk": "su",
+      "t": 1.41,
+      "tur": "kablo",
+      "yol": [
+       [
+        85,
+        18.5
+       ],
+       [
+        21,
+        18.5
+       ]
+      ]
+     },
+     {
+      "kablo": "su",
+      "renk": "su",
+      "t": 3.04,
+      "tur": "akis"
+     },
+     {
+      "dolgu": "su",
+      "g": 7.5,
+      "h": 5.5,
+      "id": "buz",
+      "metin": "Ice",
+      "t": 5.8,
+      "tur": "kutu",
+      "vurgu": {
+       "t": 5.8
+      },
+      "x": 13,
+      "y": 12.5
+     }
+    ]
+   }
+  },
+  {
+   "ad": "detayPafta-2",
+   "tip": "detayPafta",
+   "p": {
+    "baslik": "The 1942 rule",
+    "ogeler": [
+     {
+      "dolgu": "kagit",
+      "g": 60,
+      "h": 26,
+      "id": "alan",
+      "t": 0.5,
+      "tur": "kutu",
+      "x": 20,
+      "y": 13
+     },
+     {
+      "metin": "300 ft² of attic",
+      "stil": "kalin",
+      "t": 0.6,
+      "tur": "yazi",
+      "x": 50,
+      "y": 18
+     },
+     {
+      "dolgu": "kagitKoyu",
+      "g": 2.28,
+      "h": 2.28,
+      "id": "menfez",
+      "t": 2.8,
+      "tur": "kutu",
+      "vurgu": {
+       "t": 2.8
+      },
+      "x": 48.86,
+      "y": 24.86
+     },
+     {
+      "metin": "1 ft² of vent",
+      "stil": "vurgu",
+      "t": 3,
+      "tur": "yazi",
+      "x": 50,
+      "y": 32
+     }
+    ]
+   }
+  },
+  {
+   "ad": "detayPafta-3",
+   "tip": "detayPafta",
+   "p": {
+    "baslik": "Canadian attic test",
+    "ogeler": [
+     {
+      "dolgu": "kagit",
+      "g": 36,
+      "h": 14,
+      "id": "a",
+      "t": 0.28,
+      "tur": "kutu",
+      "x": 8,
+      "y": 16
+     },
+     {
+      "dolgu": "kagit",
+      "g": 36,
+      "h": 14,
+      "id": "b",
+      "t": 0.36,
+      "tur": "kutu",
+      "x": 56,
+      "y": 16
+     },
+     {
+      "id": "catiA",
+      "kalinlik": 5,
+      "renk": "grafit",
+      "t": 0.28,
+      "tur": "kablo",
+      "yol": [
+       [
+        6,
+        17
+       ],
+       [
+        26,
+        9.5
+       ],
+       [
+        46,
+        17
+       ]
+      ]
+     },
+     {
+      "id": "catiB",
+      "kalinlik": 5,
+      "renk": "grafit",
+      "t": 0.36,
+      "tur": "kablo",
+      "yol": [
+       [
+        54,
+        17
+       ],
+       [
+        74,
+        9.5
+       ],
+       [
+        94,
+        17
+       ]
+      ]
+     },
+     {
+      "g": 36,
+      "h": 3,
+      "id": "tavanA",
+      "tur": "tarama",
+      "x": 8,
+      "y": 30
+     },
+     {
+      "g": 36,
+      "h": 3,
+      "id": "tavanB",
+      "tur": "tarama",
+      "x": 56,
+      "y": 30
+     },
+     {
+      "id": "hava",
+      "kesikli": true,
+      "renk": "su",
+      "t": 3.43,
+      "tur": "kablo",
+      "yol": [
+       [
+        7,
+        17.8
+       ],
+       [
+        16,
+        14.4
+       ],
+       [
+        25,
+        11
+       ]
+      ]
+     },
+     {
+      "kablo": "hava",
+      "renk": "su",
+      "t": 3.46,
+      "tur": "akis"
+     },
+     {
+      "metin": "Vented to code",
+      "stil": "kalin",
+      "t": 3.43,
+      "tur": "yazi",
+      "x": 26,
+      "y": 23
+     },
+     {
+      "dolgu": "kagitKoyu",
+      "g": 2.5,
+      "h": 2.5,
+      "id": "muhur1",
+      "t": 4.28,
+      "tur": "kutu",
+      "vurgu": {
+       "t": 4.28
+      },
+      "x": 57,
+      "y": 13
+     },
+     {
+      "dolgu": "kagitKoyu",
+      "g": 2.5,
+      "h": 2.5,
+      "id": "muhur2",
+      "t": 4.35,
+      "tur": "kutu",
+      "vurgu": {
+       "t": 4.35
+      },
+      "x": 72.75,
+      "y": 6
+     },
+     {
+      "metin": "Vents sealed",
+      "stil": "vurgu",
+      "t": 4.3,
+      "tur": "yazi",
+      "x": 74,
+      "y": 23
+     },
+     {
+      "metin": "Results: nearly the same",
+      "stil": "kalin",
+      "t": 5.8,
+      "tur": "yazi",
+      "x": 50,
+      "y": 40
+     }
+    ]
+   }
+  },
+  {
+   "ad": "detayPafta-4",
+   "tip": "detayPafta",
+   "p": {
+    "baslik": "Ceiling, from the attic",
+    "etiketler": [
+     {
+      "bitis": 5.47,
+      "metin": "Light fixture",
+      "n": "lamba",
+      "t": 0.45,
+      "yon": "alt"
+     },
+     {
+      "bitis": 5.47,
+      "metin": "Pipe",
+      "n": "boru.bit",
+      "t": 1.02,
+      "yon": "alt"
+     },
+     {
+      "bitis": 5.47,
+      "metin": "Wire",
+      "n": "tel.bit",
+      "t": 1.6,
+      "yon": "sag"
+     },
+     {
+      "bitis": 5.47,
+      "metin": "Hatch",
+      "n": "kapak",
+      "t": 2.26,
+      "yon": "alt"
+     }
+    ],
+    "ogeler": [
+     {
+      "delikler": [
+       [
+        15,
+        20
+       ],
+       [
+        38,
+        40
+       ],
+       [
+        58,
+        59.5
+       ],
+       [
+        76,
+        86
+       ]
+      ],
+      "g": 88,
+      "h": 4,
+      "id": "tavan",
+      "tur": "tarama",
+      "x": 6,
+      "y": 20
+     },
+     {
+      "renk": "hata",
+      "t": 0.53,
+      "tur": "akis",
+      "yol": [
+       [
+        17.5,
+        24
+       ],
+       [
+        17.5,
+        10
+       ]
+      ]
+     },
+     {
+      "renk": "hata",
+      "t": 0.86,
+      "tur": "akis",
+      "yol": [
+       [
+        81,
+        24
+       ],
+       [
+        81,
+        10
+       ]
+      ]
+     },
+     {
+      "dolgu": "beyaz",
+      "g": 10,
+      "h": 2.5,
+      "id": "lamba",
+      "t": 0.36,
+      "tur": "kutu",
+      "x": 12.5,
+      "y": 25
+     },
+     {
+      "id": "boru",
+      "kalinlik": 14,
+      "renk": "grafit",
+      "t": 0.94,
+      "tur": "kablo",
+      "yol": [
+       [
+        39,
+        8
+       ],
+       [
+        39,
+        34
+       ]
+      ]
+     },
+     {
+      "id": "tel",
+      "kalinlik": 4,
+      "renk": "faz",
+      "t": 1.52,
+      "tur": "kablo",
+      "yol": [
+       [
+        58.7,
+        8
+       ],
+       [
+        58.7,
+        28
+       ],
+       [
+        64,
+        32
+       ]
+      ]
+     },
+     {
+      "dolgu": "kagitKoyu",
+      "g": 10,
+      "h": 1.6,
+      "id": "kapak",
+      "t": 2.18,
+      "tur": "kutu",
+      "x": 76,
+      "y": 25
+     },
+     {
+      "id": "tabak",
+      "kalinlik": 6,
+      "renk": "hata",
+      "rx": 6,
+      "ry": 1.9,
+      "t": 5.47,
+      "tur": "halka",
+      "x": 50,
+      "y": 22
+     },
+     {
+      "metin": "One hole, dinner-plate size",
+      "stil": "vurgu",
+      "t": 5.8,
+      "tur": "yazi",
+      "x": 50,
+      "y": 39
+     }
+    ]
+   }
+  },
+  {
+   "ad": "detayPafta-5",
+   "tip": "detayPafta",
+   "p": {
+    "baslik": "Where to seal",
+    "etiketler": [
+     {
+      "bitis": 5.46,
+      "metin": "Light fixture",
+      "n": "lamba",
+      "t": 2.83,
+      "yon": "alt"
+     },
+     {
+      "bitis": 5.46,
+      "metin": "Pipe",
+      "n": "boru.bit",
+      "t": 3.42,
+      "yon": "alt"
+     },
+     {
+      "bitis": 5.46,
+      "metin": "Wire",
+      "n": "tel.bit",
+      "t": 4.02,
+      "yon": "sag"
+     },
+     {
+      "bitis": 5.46,
+      "metin": "Hatch",
+      "n": "kapak",
+      "t": 4.7,
+      "yon": "alt"
+     }
+    ],
+    "ogeler": [
+     {
+      "delikler": [
+       [
+        15,
+        20
+       ],
+       [
+        38,
+        40
+       ],
+       [
+        58,
+        59.5
+       ],
+       [
+        76,
+        86
+       ]
+      ],
+      "g": 88,
+      "h": 4,
+      "id": "tavan",
+      "tur": "tarama",
+      "x": 6,
+      "y": 20
+     },
+     {
+      "renk": "hata",
+      "t": 2.92,
+      "tur": "akis",
+      "yol": [
+       [
+        17.5,
+        24
+       ],
+       [
+        17.5,
+        10
+       ]
+      ]
+     },
+     {
+      "renk": "hata",
+      "t": 3.25,
+      "tur": "akis",
+      "yol": [
+       [
+        81,
+        24
+       ],
+       [
+        81,
+        10
+       ]
+      ]
+     },
+     {
+      "dolgu": "beyaz",
+      "g": 10,
+      "h": 2.5,
+      "id": "lamba",
+      "t": 2.75,
+      "tur": "kutu",
+      "x": 12.5,
+      "y": 25
+     },
+     {
+      "id": "boru",
+      "kalinlik": 14,
+      "renk": "grafit",
+      "t": 3.34,
+      "tur": "kablo",
+      "yol": [
+       [
+        39,
+        8
+       ],
+       [
+        39,
+        34
+       ]
+      ]
+     },
+     {
+      "id": "tel",
+      "kalinlik": 4,
+      "renk": "faz",
+      "t": 3.93,
+      "tur": "kablo",
+      "yol": [
+       [
+        58.7,
+        8
+       ],
+       [
+        58.7,
+        28
+       ],
+       [
+        64,
+        32
+       ]
+      ]
+     },
+     {
+      "dolgu": "kagitKoyu",
+      "g": 10,
+      "h": 1.6,
+      "id": "kapak",
+      "t": 4.61,
+      "tur": "kutu",
+      "x": 76,
+      "y": 25
+     },
+     {
+      "metin": "Seal these gaps",
+      "stil": "vurgu",
+      "t": 5.8,
+      "tur": "yazi",
+      "x": 50,
+      "y": 39
+     }
+    ]
+   }
+  },
+  {
+   "ad": "dugmeDetay-1",
+   "tip": "dugmeDetay",
+   "p": {
+    "baslik": "Ceiling pull switch",
+    "cek": {
+     "t": 4.2
+    },
+    "etiketler": [
+     {
+      "metin": "Terminal screw",
+      "n": "vida",
+      "t": 1
+     },
+     {
+      "metin": "Pull turns the cam",
+      "n": "kam",
+      "t": 3.6
+     },
+     {
+      "metin": "Contacts close",
+      "n": "kontak",
+      "t": 4.8
+     }
+    ],
+    "kablolar": {
+     "cikis": "To the light",
+     "giris": "Live in",
+     "t": 0.8
+    }
+   }
+  },
+  {
+   "ad": "grafikLevha-1",
+   "tip": "grafikLevha",
+   "p": {
+    "baslik": "Farthest run to the vent",
+    "birim": "ft",
+    "degerler": [
+     8,
+     5.3
+    ],
+    "t0": 3.2,
+    "tur": "cubuk",
+    "vurgu": 1,
+    "xler": [
+     "1/4 in",
+     "3/8 in"
+    ],
+    "ymax": 10
+   }
+  },
+  {
+   "ad": "gunesAcisi-1",
+   "tip": "gunesAcisi",
+   "p": {
+    "sacak": 0.9,
+    "acilar": [
+     {
+      "t": 0.38,
+      "aci": 73,
+      "not": "Summer noon"
+     },
+     {
+      "t": 3.7,
+      "aci": 27,
+      "not": "Winter noon",
+      "etiket": "Light reaches in"
+     },
+     {
+      "t": 5.8,
+      "aci": 27,
+      "not": "With a house next door"
+     }
+    ],
+    "komsu": {
+     "t": 5.68,
+     "aralik": 1.5,
+     "h": 7.2
+    }
+   }
+  },
+  {
+   "ad": "icMekan-1",
+   "tip": "icMekan",
+   "p": {
+    "isaretler": [
+     {
+      "etiket": "Humidity indoors",
+      "n": "pencere",
+      "r": 44,
+      "t": 5.8
+     }
+    ],
+    "oda": "yatak",
+    "pencere": true
+   },
+   "ortam": "aksam"
+  },
+  {
+   "ad": "icMekan-2",
+   "tip": "icMekan",
+   "p": {
+    "isaretler": [
+     {
+      "etiket": "Humidity indoors",
+      "n": "pencere",
+      "r": 44,
+      "t": 5.8
+     }
+    ],
+    "oda": "oturma",
+    "pencere": true
+   },
+   "ortam": "aksam"
+  },
+  {
+   "ad": "isaretliEv-1",
+   "tip": "isaretliEv",
+   "p": {
+    "buz": true,
+    "ev": "besik",
+    "isaretler": [
+     {
+      "etiket": "Vents under the eave",
+      "n": "sacak",
+      "r": 46,
+      "t": 3.56
+     },
+     {
+      "etiket": "Heated rooms",
+      "n": "pencere-ust-sol",
+      "r": 40,
+      "t": 5.8
+     }
+    ],
+    "kar": true
+   }
+  },
+  {
+   "ad": "isaretliEv-2",
+   "tip": "isaretliEv",
+   "p": {
+    "buz": true,
+    "ev": "besik",
+    "isaretler": [
+     {
+      "etiket": "Heat from below",
+      "n": "sacak",
+      "r": 52,
+      "t": 3.7
+     }
+    ],
+    "kar": true
+   }
+  },
+  {
+   "ad": "isaretliEv-3",
+   "tip": "isaretliEv",
+   "p": {
+    "ev": "kutu",
+    "isaretler": [
+     {
+      "etiket": "Upstairs bathroom",
+      "n": "pencere-ust-sag",
+      "r": 44,
+      "t": 1.7
+     }
+    ]
+   }
+  },
+  {
+   "ad": "isaretliEv-4",
+   "tip": "isaretliEv",
+   "p": {
+    "ev": "kutu",
+    "isaretler": [
+     {
+      "t": 3.24,
+      "n": "yan-pencere-ust",
+      "r": 46,
+      "etiket": "Window faces siding"
+     },
+     {
+      "t": 5.8,
+      "n": "yan-bahce",
+      "r": 40,
+      "etiket": "The gap: about 4 ft"
+     }
+    ]
+   }
+  },
+  {
+   "ad": "isaretliEv-5",
+   "tip": "isaretliEv",
+   "p": {
+    "ev": "besik",
+    "isaretler": [
+     {
+      "etiket": "Vents on top",
+      "n": "cati",
+      "r": 46,
+      "t": 2.2
+     }
+    ],
+    "kar": true
+   }
+  },
+  {
+   "ad": "kacakDetay-1",
+   "tip": "kacakDetay",
+   "p": {
+    "acma": {
+     "metin": "Power cut",
+     "t": 4.98
+    },
+    "baslik": "The guard inside the outlet",
+    "cihaz": "gfci",
+    "etiketler": [
+     {
+      "bitis": 5.66,
+      "metin": "TEST / RESET",
+      "n": "role",
+      "t": 1.79
+     },
+     {
+      "metin": "Sensing ring",
+      "n": "halka",
+      "t": 3.39
+     },
+     {
+      "metin": "GFCI in the outlet",
+      "n": "role",
+      "t": 5.8
+     }
+    ],
+    "kacak": {
+     "metin": "Leak through a wet hand",
+     "t": 4.07
+    },
+    "yuk": "Appliance"
+   }
+  },
+  {
+   "ad": "kacakDetay-2",
+   "tip": "kacakDetay",
+   "p": {
+    "acma": {
+     "metin": "Power cut",
+     "t": 3.25
+    },
+    "baslik": "Residual current device",
+    "cihaz": "rcd",
+    "etiketler": [
+     {
+      "bitis": 3.25,
+      "metin": "Rated 30 mA",
+      "n": "halka",
+      "t": 2.41
+     },
+     {
+      "bitis": 5.29,
+      "metin": "US: in the outlet",
+      "n": "role",
+      "t": 4.54
+     },
+     {
+      "metin": "UK: consumer unit",
+      "n": "halka",
+      "t": 5.8
+     }
+    ],
+    "kacak": {
+     "metin": "Current leaks away",
+     "t": 2.75
+    },
+    "yuk": "Bathroom"
+   }
+  },
+  {
+   "ad": "kacakDetay-3",
+   "tip": "kacakDetay",
+   "p": {
+    "acma": {
+     "metin": "Power cut",
+     "t": 5.7
+    },
+    "baslik": "Present job",
+    "cihaz": "rcd",
+    "etiketler": [
+     {
+      "delta": 2,
+      "metin": "RCD in the consumer unit",
+      "n": "role",
+      "t": 0.7
+     }
+    ],
+    "kacak": {
+     "metin": "Current leaks",
+     "t": 4.2
+    },
+    "yuk": "Bathroom"
+   }
+  },
+  {
+   "ad": "kapak-1",
+   "tip": "kapak",
+   "p": {
+    "baslik": "Should you close your attic vents in winter?"
+   }
+  },
+  {
+   "ad": "katmanYakin-1",
+   "tip": "katmanYakin",
+   "p": {
+    "katmanlar": [
+     {
+      "ad": "Shingles",
+      "k": 0.01
+     },
+     {
+      "ad": "Roof deck",
+      "k": 0.02
+     },
+     {
+      "ad": "2-inch air space",
+      "k": 0.05
+     },
+     {
+      "ad": "Insulation",
+      "k": 0.2
+     }
+    ],
+    "parcacik": "hava"
+   }
+  },
+  {
+   "ad": "kesit-1",
+   "tip": "kesit",
+   "p": {
+    "buz": true,
+    "etiketler": [
+     {
+      "metin": "Cold roof deck",
+      "n": "cati-sol",
+      "t": 3.22
+     },
+     {
+      "metin": "Moisture carried off",
+      "n": "tavan",
+      "t": 5.8
+     }
+    ],
+    "kar": true,
+    "sacak": 0.5
+   }
+  },
+  {
+   "ad": "kesit-2",
+   "tip": "kesit",
+   "p": {
+    "buz": true,
+    "etiketler": [
+     {
+      "metin": "Ice at the eave",
+      "n": "sacak-ucu-sol",
+      "t": 0.51
+     },
+     {
+      "metin": "Deck above freezing",
+      "n": "cati-sag",
+      "t": 4.43
+     },
+     {
+      "metin": "Air below freezing",
+      "n": "sacak-ucu-sag",
+      "t": 5.8
+     }
+    ],
+    "kar": true,
+    "sacak": 0.5
+   }
+  },
+  {
+   "ad": "kesit-3",
+   "tip": "kesit",
+   "p": {
+    "etiketler": [
+     {
+      "metin": "Vent at the eave",
+      "n": "sacak-ucu-sol",
+      "t": 1.2
+     },
+     {
+      "metin": "Vent at the ridge",
+      "n": "mahya",
+      "t": 2.4
+     }
+    ],
+    "kar": true,
+    "sacak": 0.5
+   }
+  },
+  {
+   "ad": "kesit-4",
+   "tip": "kesit",
+   "p": {
+    "buz": false,
+    "etiketler": [
+     {
+      "metin": "Keeps the deck cold",
+      "n": "cati-sol",
+      "t": 4.68
+     },
+     {
+      "metin": "Keeps the attic dry",
+      "n": "tavan",
+      "t": 5.8
+     }
+    ],
+    "kar": true,
+    "sacak": 0.5
+   }
+  },
+  {
+   "ad": "kesit-5",
+   "tip": "kesit",
+   "p": {
+    "etiketler": [
+     {
+      "metin": "The ceiling",
+      "n": "tavan",
+      "t": 3.5
+     },
+     {
+      "metin": "Attic above it",
+      "n": "cati-sol",
+      "t": 4.7
+     },
+     {
+      "metin": "Studs and plates",
+      "n": "dikme",
+      "t": 5
+     }
+    ],
+    "kar": true,
+    "sacak": 0.5,
+    "cerceve": true
+   }
+  },
+  {
+   "ad": "malzemeBloklari-1",
+   "tip": "malzemeBloklari",
+   "p": {
+    "carpan": "×2",
+    "sag": {
+     "adet": 20,
+     "etiket": "Today: 1/150"
+    },
+    "sol": {
+     "adet": 10,
+     "etiket": "1942: 1/300"
+    },
+    "tCarpan": 3.2,
+    "tSag": 1.7,
+    "tSol": 0.7
+   }
+  },
+  {
+   "ad": "noktaHarita-1",
+   "tip": "noktaHarita",
+   "p": {
+    "bolgeler": [
+     {
+      "etiket": "Cold and mixed",
+      "lat": [
+       36,
+       49
+      ],
+      "lon": [
+       -125,
+       -67
+      ],
+      "t": 2.87
+     },
+     {
+      "etiket": "Warm, humid",
+      "lat": [
+       25,
+       33
+      ],
+      "lon": [
+       -100,
+       -75
+      ],
+      "t": 5.8
+     },
+     {
+      "etiket": "Upper Midwest",
+      "lat": [
+       42,
+       49
+      ],
+      "lon": [
+       -97,
+       -84
+      ],
+      "t": 4.3
+     }
+    ],
+    "harita": "abd"
+   }
+  },
+  {
+   "ad": "noktaHarita-2",
+   "tip": "noktaHarita",
+   "p": {
+    "bolgeler": [
+     {
+      "etiket": "NFPA 70",
+      "lat": [
+       24,
+       50
+      ],
+      "lon": [
+       -125,
+       -66
+      ],
+      "t": 1.37
+     },
+     {
+      "lat": [
+       24,
+       50
+      ],
+      "lon": [
+       -125,
+       -104
+      ],
+      "renk": "#3f6fa8",
+      "t": 3.12
+     },
+     {
+      "etiket": "Adopted locally",
+      "lat": [
+       24,
+       50
+      ],
+      "lon": [
+       -104,
+       -88
+      ],
+      "renk": "#3f6fa8",
+      "t": 4.05
+     },
+     {
+      "lat": [
+       24,
+       50
+      ],
+      "lon": [
+       -88,
+       -66
+      ],
+      "renk": "#3f6fa8",
+      "t": 5.8
+     }
+    ],
+    "harita": "abd"
+   }
+  },
+  {
+   "ad": "noktaHarita-3",
+   "tip": "noktaHarita",
+   "p": {
+    "bolgeler": [
+     {
+      "etiket": "Varies by state",
+      "t": 0.8
+     }
+    ],
+    "harita": "abd"
+   }
+  },
+  {
+   "ad": "noktaHarita-4",
+   "tip": "noktaHarita",
+   "p": {
+    "harita": "abd",
+    "bolgeler": [
+     {
+      "etiket": "Basement share",
+      "t": 0.47
+     },
+     {
+      "etiket": "N. England 67.7%",
+      "lat": [
+       41,
+       47.5
+      ],
+      "lon": [
+       -73.7,
+       -67
+      ],
+      "t": 1.93,
+      "renk": "#b5525b"
+     },
+     {
+      "etiket": "N. Plains 64.4%",
+      "lat": [
+       36,
+       49
+      ],
+      "lon": [
+       -104,
+       -89.5
+      ],
+      "t": 3.13,
+      "renk": "#b5525b"
+     },
+     {
+      "etiket": "97.7% slab",
+      "lat": [
+       26,
+       37
+      ],
+      "lon": [
+       -106.6,
+       -89
+      ],
+      "t": 4.47,
+      "renk": "#9c9a94"
+     },
+     {
+      "etiket": "Basement = cold",
+      "t": 5.8
+     }
+    ]
+   }
+  },
+  {
+   "ad": "pafta-1",
+   "tip": "pafta",
+   "p": {
+    "ad": "FULL SIZE",
+    "alt": "Back to where the video began",
+    "no": "A-5",
+    "olcek": "1:1"
+   }
+  },
+  {
+   "ad": "parselPlan-1",
+   "tip": "parselPlan",
+   "p": {
+    "pay": 0,
+    "etiket": "House",
+    "t0": 5.8
+   }
+  },
+  {
+   "ad": "revizyonNotu-1",
+   "tip": "revizyonNotu",
+   "p": {
+    "baslik": "Working note",
+    "eski": {
+     "metin": "More vents = no ice dams",
+     "t": 0.5
+    }
+   }
+  },
+  {
+   "ad": "rontgenDetay-1",
+   "tip": "rontgenDetay",
+   "p": {
+    "etiket": "Line to the consumer unit",
+    "ev": "besik",
+    "hat": {
+     "etiket": "Consumer unit",
+     "t": 0.8
+    },
+    "icerik": "duvar",
+    "t": 3.2
+   }
+  },
+  {
+   "ad": "sayac-1",
+   "tip": "sayac",
+   "p": {
+    "kadranlar": [
+     {
+      "birim": "V",
+      "deger": 230,
+      "etiket": "Britain",
+      "max": 250,
+      "t": 0.7
+     },
+     {
+      "birim": "V",
+      "deger": 120,
+      "etiket": "America",
+      "max": 250,
+      "t": 2.2
+     }
+    ]
+   }
+  },
+  {
+   "ad": "sayac-2",
+   "tip": "sayac",
+   "p": {
+    "kadranlar": [
+     {
+      "birim": "attics",
+      "deger": 20,
+      "etiket": "Attics surveyed",
+      "max": 20,
+      "t": 0.54
+     },
+     {
+      "birim": "in²",
+      "deger": 70,
+      "etiket": "Openings: 30 to 70 in²",
+      "max": 100,
+      "t": 3.25
+     },
+     {
+      "birim": "%",
+      "deger": 50,
+      "etiket": "Up to half of leakage",
+      "max": 100,
+      "t": 4
+     }
+    ]
+   }
+  },
+  {
+   "ad": "sifonDetay-1",
+   "tip": "sifonDetay",
+   "p": {
+    "baslik": "Stack venting",
+    "etiketler": [
+     {
+      "metin": "Stack doubles as vent",
+      "n": "kolon",
+      "t": 1.2
+     }
+    ],
+    "hava": {
+     "t": 0.7
+    },
+    "mod": "sifon"
+   }
+  },
+  {
+   "ad": "sifonDetay-2",
+   "tip": "sifonDetay",
+   "p": {
+    "baslik": "LCC by-laws, 1911",
+    "cap": "2 in",
+    "etiketler": [
+     {
+      "metin": "Anti-siphon vent",
+      "n": "havalandirma",
+      "t": 4.87
+     }
+    ],
+    "hava": {
+     "t": 5.8
+    },
+    "mod": "sifon"
+   }
+  },
+  {
+   "ad": "sifonDetay-3",
+   "tip": "sifonDetay",
+   "p": {
+    "baslik": "Approved Document H, Table 2",
+    "dallar": [
+     {
+      "ad": "Basin branch",
+      "cap": "32 mm",
+      "t": 4.92,
+      "uzunluk": 1.7
+     },
+     {
+      "ad": "Toilet branch",
+      "t": 5.8,
+      "uzunluk": 6
+     }
+    ],
+    "mod": "dallar"
+   }
+  },
+  {
+   "ad": "sifonDetay-4",
+   "tip": "sifonDetay",
+   "p": {
+    "baslik": "US trap arm table",
+    "cap": "2 in",
+    "dusus": {
+     "metin": "2 in drop",
+     "t": 4.66
+    },
+    "egim": {
+     "metin": "1/4 in per ft",
+     "t": 3.86
+    },
+    "etiketler": [
+     {
+      "metin": "One fixture's bend",
+      "n": "sifon",
+      "t": 0.47
+     },
+     {
+      "metin": "Standing water",
+      "n": "su",
+      "t": 1.23
+     },
+     {
+      "metin": "Trap arm",
+      "n": "kol",
+      "t": 2.37
+     },
+     {
+      "metin": "Vent",
+      "n": "havalandirma",
+      "t": 2.83
+     }
+    ],
+    "mod": "sifon",
+    "uzunluk": {
+     "metin": "8 ft max",
+     "t": 5.8
+    }
+   }
+  },
+  {
+   "ad": "sifonDetay-5",
+   "tip": "sifonDetay",
+   "p": {
+    "asim": {
+     "metin": "Vent opening below the weir",
+     "t": 5.8
+    },
+    "baslik": "Siphon and vent",
+    "emme": {
+     "t": 1.22
+    },
+    "etiketler": [
+     {
+      "metin": "Vent breaks siphon",
+      "n": "havalandirma",
+      "t": 1.8
+     },
+     {
+      "metin": "Weir",
+      "n": "savak",
+      "t": 4.02
+     }
+    ],
+    "mod": "sifon"
+   }
+  },
+  {
+   "ad": "sokak-1",
+   "tip": "sokak",
+   "p": {
+    "evler": [
+     "kutu",
+     "egimli",
+     "ranch",
+     "kutu",
+     "egimli",
+     "kutu",
+     "kutu"
+    ],
+    "aralik": 1.4
+   }
+  },
+  {
+   "ad": "temelKesit-1",
+   "tip": "temelKesit",
+   "p": {
+    "kolonlar": [
+     {
+      "tip": "bodrum",
+      "derinlik": 2.4,
+      "baslik": "Minnesota",
+      "merdiven": true,
+      "kat": 2,
+      "kar": true
+     },
+     {
+      "tip": "serit",
+      "derinlik": 0.45,
+      "baslik": "Britain",
+      "tugla": true,
+      "kat": 2,
+      "t": 3.65
+     }
+    ],
+    "dis": {
+     "acilis": 0.71,
+     "kar": true
+    },
+    "dikisVurgu": {
+     "t": 2.12,
+     "kolon": 0
+    },
+    "cevap": {
+     "t": 4.04,
+     "metin": "Cold · land · space",
+     "iptal": 4.83,
+     "bitis": 5.22
+    },
+    "etiketler": [
+     {
+      "t": 1.35,
+      "kolon": 0,
+      "n": "merdiven",
+      "metin": "Last step",
+      "bitis": 1.8
+     },
+     {
+      "t": 2.12,
+      "kolon": 0,
+      "n": "dikis",
+      "metin": "Wall-floor seam"
+     },
+     {
+      "t": 3.42,
+      "kolon": 0,
+      "n": "oda",
+      "metin": "A whole room underground",
+      "bitis": 5.24
+     },
+     {
+      "t": 3.81,
+      "kolon": 1,
+      "n": "doseme",
+      "metin": "Nothing below the floor",
+      "bitis": 5.19
+     }
+    ],
+    "yakin": [
+     {
+      "t": 0.2,
+      "kolon": 0,
+      "n": "ev",
+      "dy": -3,
+      "olcek": 0.55,
+      "goz": 1.8
+     },
+     {
+      "t": 0.58,
+      "kolon": 0,
+      "n": "ev",
+      "dy": -3.6,
+      "olcek": 0.45,
+      "goz": 1.6
+     },
+     {
+      "t": 0.58,
+      "kolon": 0,
+      "n": "ev",
+      "dy": -3.9,
+      "olcek": 0.36,
+      "goz": 1.5
+     },
+     {
+      "t": 0.81,
+      "kolon": 0,
+      "n": "merdiven",
+      "dy": 1.2,
+      "olcek": 0.34
+     },
+     {
+      "t": 1.04,
+      "kolon": 0,
+      "n": "oda",
+      "dy": 0.3,
+      "olcek": 0.45
+     },
+     {
+      "t": 1.35,
+      "kolon": 0,
+      "n": "merdiven",
+      "olcek": 0.36
+     },
+     {
+      "t": 1.93,
+      "kolon": 0,
+      "n": "dikis",
+      "dx": 1.5,
+      "dy": 0.3,
+      "olcek": 0.24
+     },
+     {
+      "t": 2.5,
+      "kolon": 0,
+      "n": "dikis",
+      "dx": 1.7,
+      "dy": 0.3,
+      "olcek": 0.21
+     },
+     {
+      "t": 2.96,
+      "n": "genel"
+     },
+     {
+      "t": 3.86,
+      "n": "genel"
+     },
+     {
+      "t": 5.29,
+      "n": "genel"
+     },
+     {
+      "t": 5.39,
+      "kolon": 0,
+      "n": "oda",
+      "olcek": 0.42
+     },
+     {
+      "t": 5.57,
+      "kolon": 0,
+      "n": "dikis",
+      "dx": 1.2,
+      "dy": 0.1,
+      "olcek": 0.27
+     },
+     {
+      "t": 5.8,
+      "kolon": 0,
+      "n": "temel",
+      "dy": 0.2,
+      "olcek": 0.25
+     }
+    ]
+   }
+  },
+  {
+   "ad": "temelKesit-2",
+   "tip": "temelKesit",
+   "p": {
+    "kolonlar": [
+     {
+      "tip": "surunme",
+      "derinlik": 1.07,
+      "baslik": "Southern Minnesota",
+      "t": 0.28,
+      "don": 1.07,
+      "donT": 4.4,
+      "kat": 2
+     },
+     {
+      "tip": "surunme",
+      "derinlik": 1.52,
+      "baslik": "Northern Minnesota",
+      "t": 5,
+      "don": 1.52,
+      "kat": 2
+     }
+    ],
+    "olcu": {
+     "kolon": 1,
+     "metin": "60 in",
+     "t": 5.6
+    },
+    "cevap": {
+     "t": 0.8,
+     "metin": "How far down?",
+     "bitis": 2.6
+    },
+    "etiketler": [
+     {
+      "t": 3.2,
+      "kolon": 0,
+      "n": "temel",
+      "metin": "Footing"
+     },
+     {
+      "t": 4.46,
+      "kolon": 0,
+      "n": "don-hatti",
+      "metin": "South: 42 in"
+     },
+     {
+      "t": 5.12,
+      "kolon": 1,
+      "n": "don-hatti",
+      "metin": "North: 60 in"
+     },
+     {
+      "t": 5.8,
+      "kolon": 1,
+      "n": "duvar",
+      "metin": "5 ft under the grass"
+     }
+    ]
+   }
+  },
+  {
+   "ad": "temelKesit-3",
+   "tip": "temelKesit",
+   "p": {
+    "kolonlar": [
+     {
+      "tip": "surunme",
+      "derinlik": 1.52,
+      "baslik": "Trench and walls",
+      "t": 0.27,
+      "kat": 2
+     },
+     {
+      "tip": "bodrum",
+      "derinlik": 2.4,
+      "baslik": "Dig out the middle",
+      "merdiven": true,
+      "t": 4.23,
+      "kat": 2
+     }
+    ],
+    "donHatti": {
+     "derinlik": 1.52,
+     "etiket": "Frost line",
+     "t": 0.87
+    },
+    "etiketler": [
+     {
+      "t": 0.98,
+      "kolon": 0,
+      "n": "temel",
+      "metin": "Trench, 5 ft deep"
+     },
+     {
+      "t": 2.89,
+      "kolon": 0,
+      "n": "duvar",
+      "metin": "Walls already standing"
+     },
+     {
+      "t": 4.57,
+      "kolon": 1,
+      "n": "taban",
+      "metin": "New floor + stairs"
+     },
+     {
+      "t": 5.8,
+      "kolon": 1,
+      "n": "oda",
+      "metin": "Marginal extra cost",
+      "isaret": true
+     }
+    ]
+   }
+  },
+  {
+   "ad": "temelKesit-4",
+   "tip": "temelKesit",
+   "p": {
+    "kolonlar": [
+     {
+      "tip": "bodrum",
+      "derinlik": 2.4,
+      "baslik": "Southern Minnesota",
+      "t": 0.26,
+      "don": 1.07,
+      "kat": 2
+     },
+     {
+      "tip": "serit",
+      "derinlik": 0.45,
+      "baslik": "Britain",
+      "tugla": true,
+      "kat": 2,
+      "t": 0.67,
+      "don": 0.45,
+      "donT": 3.65,
+      "sira": true
+     }
+    ],
+    "olcu": {
+     "kolon": 1,
+     "metin": "18 in",
+     "t": 3.65
+    },
+    "etiketler": [
+     {
+      "t": 2.78,
+      "kolon": 1,
+      "n": "temel",
+      "metin": "Much shallower",
+      "bitis": 4.51
+     },
+     {
+      "t": 4.08,
+      "kolon": 0,
+      "n": "don-hatti",
+      "metin": "42 in"
+     },
+     {
+      "t": 4.94,
+      "kolon": 1,
+      "n": "duvar",
+      "metin": "Short walls",
+      "bitis": 5.8
+     },
+     {
+      "t": 5.51,
+      "kolon": 1,
+      "n": "doseme",
+      "metin": "No box to reuse"
+     }
+    ]
+   }
+  },
+  {
+   "ad": "temelKesit-5",
+   "tip": "temelKesit",
+   "p": {
+    "kolonlar": [
+     {
+      "tip": "bodrum",
+      "derinlik": 2.4,
+      "baslik": "Southern Minnesota",
+      "t": 0.26,
+      "kat": 2
+     },
+     {
+      "tip": "serit",
+      "derinlik": 1,
+      "baslik": "Britain, on clay",
+      "tugla": true,
+      "kat": 2,
+      "kil": true,
+      "dolgu": true,
+      "t": 1.13
+     }
+    ],
+    "donHatti": {
+     "derinlik": 1.07,
+     "etiket": "Minnesota frost line",
+     "t": 3
+    },
+    "olcu": {
+     "kolon": 1,
+     "metin": "1.0 m",
+     "t": 2.53,
+     "hedef": "temel"
+    },
+    "etiketler": [
+     {
+      "t": 1.91,
+      "kolon": 1,
+      "n": "zemin",
+      "metin": "Swells wet, shrinks dry"
+     },
+     {
+      "t": 4.87,
+      "kolon": 1,
+      "n": "doseme",
+      "metin": "Same depth: no room"
+     },
+     {
+      "t": 5.33,
+      "kolon": 0,
+      "n": "duvar",
+      "metin": "Basement starts here"
+     },
+     {
+      "t": 5.8,
+      "kolon": 1,
+      "n": "temel",
+      "metin": "Digging stops here"
+     }
+    ]
+   }
+  },
+  {
+   "ad": "tesisatKesit-1",
+   "tip": "tesisatKesit",
+   "p": {
+    "duvarVurgu": {
+     "kolon": 0,
+     "t": 5.8
+    },
+    "etiketler": [
+     {
+      "bitis": 4.59,
+      "kolon": 0,
+      "metin": "Water stays",
+      "n": "sifon",
+      "t": 2.69
+     }
+    ],
+    "kolonlar": [
+     {
+      "kolon": "ic",
+      "t": 0.2,
+      "yerlesim": "tek-duvar"
+     }
+    ],
+    "su": [
+     {
+      "kaynak": "lavabo",
+      "t": 0.31
+     }
+    ],
+    "yakin": [
+     {
+      "kolon": 0,
+      "n": "lavabo",
+      "olcek": 0.3,
+      "t": 0.2
+     },
+     {
+      "kolon": 0,
+      "n": "sifon",
+      "olcek": 0.2,
+      "t": 2.4
+     },
+     {
+      "kolon": 0,
+      "n": "genel",
+      "olcek": 1,
+      "t": 4.7
+     }
+    ]
+   },
+   "ortam": "aksam"
+  },
+  {
+   "ad": "tesisatKesit-2",
+   "tip": "tesisatKesit",
+   "p": {
+    "kolonlar": [
+     {
+      "baslik": "Scattered",
+      "t": 0.31,
+      "yerlesim": "daginik"
+     },
+     {
+      "baslik": "One wall",
+      "t": 0.65,
+      "yerlesim": "tek-duvar"
+     }
+    ],
+    "yakin": [
+     {
+      "kolon": 1,
+      "n": "sifon",
+      "olcek": 0.25,
+      "t": 5.8
+     }
+    ]
+   }
+  },
+  {
+   "ad": "tesisatKesit-3",
+   "tip": "tesisatKesit",
+   "p": {
+    "duvarVurgu": {
+     "kolon": 0,
+     "t": 1.52
+    },
+    "etiketler": [
+     {
+      "kolon": 0,
+      "metin": "Stack",
+      "n": "kolon",
+      "t": 2.84
+     },
+     {
+      "kolon": 0,
+      "metin": "Vent end",
+      "n": "cati-boru",
+      "t": 4.15
+     },
+     {
+      "kolon": 1,
+      "metin": "Outside stack",
+      "n": "kolon",
+      "t": 5.47
+     }
+    ],
+    "hava": {
+     "t": 2.84
+    },
+    "kolonlar": [
+     {
+      "baslik": "American",
+      "kolon": "ic",
+      "t": 0.27,
+      "yerlesim": "tek-duvar"
+     },
+     {
+      "baslik": "British terrace",
+      "kolon": "dis",
+      "t": 0.27,
+      "tugla": true,
+      "yerlesim": "tek-duvar"
+     }
+    ],
+    "su": [
+     {
+      "kaynak": "hepsi",
+      "t": 2.18
+     }
+    ],
+    "yakin": [
+     {
+      "n": "genel",
+      "t": 0.2
+     },
+     {
+      "kolon": 0,
+      "n": "cati-boru",
+      "olcek": 0.45,
+      "t": 3.6
+     },
+     {
+      "kolon": 1,
+      "n": "kolon",
+      "olcek": 0.5,
+      "t": 4.92
+     },
+     {
+      "n": "genel",
+      "t": 5.8
+     }
+    ]
+   }
+  },
+  {
+   "ad": "tesisatKesit-4",
+   "tip": "tesisatKesit",
+   "p": {
+    "duvarVurgu": {
+     "t": 4.4
+    },
+    "etiketler": [
+     {
+      "metin": "Close to one stack",
+      "n": "kolon",
+      "t": 1.83
+     },
+     {
+      "metin": "Upstairs over downstairs",
+      "n": "alt-banyo",
+      "t": 3.14
+     },
+     {
+      "metin": "Same wall",
+      "n": "dal",
+      "t": 4.49
+     }
+    ],
+    "hava": {
+     "t": 5.8
+    },
+    "kolonlar": [
+     {
+      "altBanyo": true,
+      "t": 0.34,
+      "yerlesim": "tek-duvar"
+     }
+    ],
+    "su": [
+     {
+      "kaynak": "hepsi",
+      "t": 2.07
+     }
+    ]
+   }
+  },
+  {
+   "ad": "tesisatKesit-5",
+   "tip": "tesisatKesit",
+   "p": {
+    "etiketler": [
+     {
+      "kolon": 0,
+      "metin": "Drain vented by stack",
+      "n": "kanal",
+      "t": 2.78
+     },
+     {
+      "kolon": 0,
+      "metin": "Inside: above 3 storeys",
+      "n": "kolon",
+      "t": 3.22
+     },
+     {
+      "kolon": 0,
+      "metin": "Bathroom by the stack",
+      "n": "banyo",
+      "t": 5.37
+     }
+    ],
+    "hava": {
+     "t": 2.35
+    },
+    "kolonlar": [
+     {
+      "baslik": "England",
+      "kolon": "dis",
+      "t": 0.33,
+      "tugla": true
+     }
+    ],
+    "su": [
+     {
+      "kaynak": "hepsi",
+      "t": 5.8
+     }
+    ],
+    "yakin": [
+     {
+      "n": "genel",
+      "t": 0.2
+     },
+     {
+      "kolon": 0,
+      "n": "kolon",
+      "olcek": 0.55,
+      "t": 3
+     },
+     {
+      "n": "genel",
+      "t": 4.29
+     }
+    ]
+   }
+  },
+  {
+   "ad": "veriIzgara-1",
+   "tip": "veriIzgara",
+   "p": {
+    "adimlar": [
+     {
+      "etiket": "20 attics",
+      "oran": 0,
+      "t": 0.62
+     },
+     {
+      "etiket": "7 of 20",
+      "not": "Too wet for at least a month",
+      "oran": 0.35,
+      "t": 4.02
+     },
+     {
+      "etiket": "Humid air",
+      "not": "Wet with humid air inside",
+      "oran": 0.35,
+      "t": 5.8,
+      "yil": "1991"
+     }
+    ],
+    "baslik": "Roof wood, 20 attics",
+    "satir": 4,
+    "sutun": 5
+   }
+  },
+  {
+   "ad": "veriIzgara-2",
+   "tip": "veriIzgara",
+   "p": {
+    "baslik": "New US homes with a basement",
+    "adimlar": [
+     {
+      "t": 0.67,
+      "oran": 0,
+      "yil": "2025",
+      "etiket": "?"
+     },
+     {
+      "t": 5.8,
+      "oran": 0.164,
+      "yil": "2025",
+      "etiket": "16.4%"
+     }
+    ]
+   }
+  },
+  {
+   "ad": "veriIzgara-3",
+   "tip": "veriIzgara",
+   "p": {
+    "baslik": "New US homes on a slab",
+    "renk": "#9c9a94",
+    "adimlar": [
+     {
+      "t": 1,
+      "oran": 0.724,
+      "yil": "2025",
+      "etiket": "~3/4"
+     }
+    ]
+   }
+  },
+  {
+   "ad": "vurguSira-1",
+   "tip": "vurguSira",
+   "p": {
+    "etiket": "5 Canadian houses",
+    "evler": [
+     {
+      "t": 3.93,
+      "tip": "besik",
+      "vurgu": "turuncu"
+     },
+     {
+      "t": 4.4,
+      "tip": "kirma",
+      "vurgu": "x"
+     },
+     {
+      "t": 4.87,
+      "tip": "besik",
+      "vurgu": "turuncu"
+     },
+     {
+      "t": 5.33,
+      "tip": "kirma",
+      "vurgu": "x"
+     },
+     {
+      "t": 5.8,
+      "tip": "besik",
+      "vurgu": "x"
+     }
+    ]
+   }
+  },
+  {
+   "ad": "vurguSira-2",
+   "tip": "vurguSira",
+   "p": {
+    "etiket": "Water and electricity",
+    "evler": [
+     {
+      "t": 0.42,
+      "tip": "besik",
+      "vurgu": "turuncu"
+     },
+     {
+      "t": 0.73,
+      "tip": "besik",
+      "vurgu": "turuncu"
+     },
+     {
+      "t": 5.53,
+      "tip": "kutu",
+      "vurgu": "soru"
+     },
+     {
+      "t": 5.8,
+      "tip": "kutu",
+      "vurgu": "soru"
+     }
+    ]
+   },
+   "ortam": "aksam"
+  },
+  {
+   "ad": "vurguSira-3",
+   "tip": "vurguSira",
+   "p": {
+    "evler": [
+     {
+      "t": 0.67,
+      "tip": "besik",
+      "vurgu": "turuncu"
+     },
+     {
+      "t": 4.87,
+      "tip": "kutu",
+      "vurgu": "soru"
+     },
+     {
+      "t": 5.8,
+      "tip": "kutu",
+      "vurgu": "soru"
+     }
+    ]
+   },
+   "ortam": "aksam"
+  },
+  {
+   "ad": "vurguSira-4",
+   "tip": "vurguSira",
+   "p": {
+    "etiket": "Wired before 2008",
+    "evler": [
+     {
+      "t": 2.44,
+      "tip": "besik",
+      "vurgu": "turuncu"
+     },
+     {
+      "t": 3.56,
+      "tip": "kirma",
+      "vurgu": "turuncu"
+     },
+     {
+      "t": 5.8,
+      "tip": "besik",
+      "vurgu": "turuncu"
+     }
+    ]
+   }
+  },
+  {
+   "ad": "vurguSira-5",
+   "tip": "vurguSira",
+   "p": {
+    "evler": [
+     {
+      "t": 1.2,
+      "tip": "besik",
+      "vurgu": "soru"
+     },
+     {
+      "t": 2.2,
+      "tip": "ranch",
+      "vurgu": "soru"
+     },
+     {
+      "t": 3.2,
+      "tip": "kirma",
+      "vurgu": "soru"
+     },
+     {
+      "t": 4.2,
+      "tip": "egimli",
+      "vurgu": "soru"
+     }
+    ]
+   }
+  },
+  {
+   "ad": "zamanRayi-1",
+   "tip": "zamanRayi",
+   "p": {
+    "adim": 1,
+    "bantlar": [
+     {
+      "bas": 1939,
+      "etiket": "Less condensation",
+      "son": 1940,
+      "t": 2.4
+     }
+    ],
+    "bas": 1935,
+    "olaylar": [
+     {
+      "etiket": "Small study",
+      "t": 1.2,
+      "yil": 1939
+     },
+     {
+      "etiket": "Vent rule",
+      "t": 3.7,
+      "yil": 1942
+     }
+    ],
+    "son": 1945
+   }
+  },
+  {
+   "ad": "zamanRayi-2",
+   "tip": "zamanRayi",
+   "p": {
+    "adim": 4,
+    "bas": 2000,
+    "olaylar": [
+     {
+      "etiket": "BS 7671",
+      "t": 2.2,
+      "yil": 2001
+     }
+    ],
+    "son": 2024
+   }
+  },
+  {
+   "ad": "zamanRayi-3",
+   "tip": "zamanRayi",
+   "p": {
+    "adim": 4,
+    "bas": 2000,
+    "olaylar": [
+     {
+      "etiket": "16th Ed. zones",
+      "t": 0.7,
+      "yil": 2001
+     },
+     {
+      "etiket": "BS 7671 amendment",
+      "t": 1,
+      "yil": 2022
+     }
+    ],
+    "son": 2024
+   }
+  },
+  {
+   "ad": "zamanRayi-4",
+   "tip": "zamanRayi",
+   "p": {
+    "adim": 4,
+    "bantlar": [
+     {
+      "bas": 2008,
+      "etiket": "After 30 June 2008",
+      "son": 2024,
+      "t": 4.2
+     }
+    ],
+    "bas": 2000,
+    "olaylar": [
+     {
+      "etiket": "17th Edition",
+      "t": 2.2,
+      "yil": 2008
+     }
+    ],
+    "son": 2024
+   }
+  },
+  {
+   "ad": "zamanRayi-5",
+   "tip": "zamanRayi",
+   "p": {
+    "bas": 1900,
+    "son": 1970,
+    "adim": 10,
+    "olaylar": [
+     {
+      "yil": 1952,
+      "t": 2.6,
+      "etiket": "Great Smog"
+     },
+     {
+      "yil": 1956,
+      "t": 5.8,
+      "etiket": "Clean Air Act"
+     }
+    ],
+    "bantlar": [
+     {
+      "bas": 1900,
+      "son": 1956,
+      "t": 0.68,
+      "etiket": "Coal by the sack"
+     },
+     {
+      "bas": 1956,
+      "son": 1970,
+      "t": 5,
+      "etiket": "Coal holes unused"
+     }
+    ]
+   }
+  },
+  {
+   "ad": "sinirDuzlemi-1",
+   "tip": "sinirDuzlemi",
+   "p": {
+    "h0": 5,
+    "egim": 1.25,
+    "etiket": "Setback plane",
+    "solSacak": 0.6,
+    "t0": 1
+   }
+  },
+  {
+   "ad": "oranCubugu-1",
+   "tip": "oranCubugu",
+   "p": {
+    "ev": "besik",
+    "baslik": "Where the heat goes",
+    "parcalar": [
+     {
+      "ad": "Ceiling",
+      "oran": 45,
+      "t": 0.5
+     },
+     {
+      "ad": "Walls",
+      "oran": 35,
+      "t": 2
+     },
+     {
+      "ad": "Windows",
+      "oran": 20,
+      "t": 3.5
+     }
+    ]
+   }
+  },
+  {
+   "ad": "odaKesit-1",
+   "tip": "odaKesit",
+   "p": {
+    "odalar": [
+     {
+      "baslik": "UK bathroom",
+      "nesneler": [
+       {
+        "nesne": "kuvet",
+        "duvar": "arka",
+        "hiza": "sag"
+       },
+       {
+        "nesne": "lavabo",
+        "duvar": "arka",
+        "x": -0.95
+       },
+       {
+        "nesne": "ayna",
+        "duvar": "arka",
+        "x": -0.95,
+        "bugu": true
+       },
+       {
+        "nesne": "klozet",
+        "duvar": "sol",
+        "z": 0.97
+       },
+       {
+        "nesne": "tavan-lambasi",
+        "duvar": "tavan",
+        "x": 0,
+        "z": 1.12
+       },
+       {
+        "nesne": "cekme-ip",
+        "duvar": "tavan",
+        "x": -1.1,
+        "z": 1.77
+       }
+      ]
+     }
+    ],
+    "isik": [
+     {
+      "t": 1
+     }
+    ],
+    "alanlar": [
+     {
+      "t": 2.5,
+      "nesne": "kuvet",
+      "kip": "ic"
+     }
+    ],
+    "etiketler": [
+     {
+      "t": 1.5,
+      "n": "cekme-ip.ip",
+      "metin": "Pull cord"
+     },
+     {
+      "t": 3,
+      "n": "alan0",
+      "metin": "Zone 0"
+     }
+    ]
+   }
+  },
+  {
+   "ad": "odaKesit-2",
+   "tip": "odaKesit",
+   "p": {
+    "odalar": [
+     {
+      "baslik": "Kitchen corner",
+      "tema": "kagit",
+      "nesneler": [
+       {
+        "nesne": "ocak",
+        "duvar": "arka",
+        "x": -0.6
+       },
+       {
+        "nesne": "dolap",
+        "duvar": "arka",
+        "hiza": "sag"
+       },
+       {
+        "nesne": "tavan-lambasi",
+        "duvar": "tavan",
+        "x": 0,
+        "z": 1.1
+       },
+       {
+        "nesne": "duvar-dugmesi",
+        "duvar": "sol",
+        "z": 0.5
+       }
+      ],
+      "supurgelik": true
+     }
+    ],
+    "etiketler": [
+     {
+      "t": 1,
+      "n": "ocak",
+      "metin": "Cooker"
+     },
+     {
+      "t": 3,
+      "n": "supurgelik",
+      "metin": "Baseboard"
+     },
+     {
+      "t": 4.5,
+      "n": "kapi",
+      "metin": "Door"
+     }
+    ]
+   }
+  },
+  {
+   "ad": "isaretliEv-baca",
+   "tip": "isaretliEv",
+   "p": {
+    "ev": "kirma",
+    "baca": true,
+    "isaretler": [
+     {
+      "etiket": "Brick chimney",
+      "n": "baca",
+      "r": 46,
+      "t": 1.5
+     }
+    ]
+   }
+  },
+  {
+   "ad": "isaretliEv-pvc-baca",
+   "tip": "isaretliEv",
+   "p": {
+    "ev": "besik",
+    "kisaSacak": true,
+    "pvc": true,
+    "leke": {
+     "t": 0.5
+    },
+    "isaretler": [
+     {
+      "etiket": "Two plastic pipes",
+      "n": "pvc",
+      "r": 40,
+      "t": 1.5
+     },
+     {
+      "etiket": "Bare rake",
+      "n": "egik-kenar",
+      "r": 44,
+      "t": 2.5
+     }
+    ]
+   }
+  },
+  {
+   "ad": "kesit-baca",
+   "tip": "kesit",
+   "p": {
+    "sacak": 0.6,
+    "baca": true,
+    "ikinci": {
+     "sacak": 0.3,
+     "pvc": true
+    },
+    "olcu": {
+     "metin": "Deep eave",
+     "t": 0.5
+    },
+    "etiketler": [
+     {
+      "metin": "Furnace",
+      "n": "kazan",
+      "t": 1.5
+     },
+     {
+      "metin": "Chimney flue",
+      "n": "baca-ust",
+      "t": 2.5
+     }
+    ]
+   }
+  },
+  {
+   "ad": "abKiyas-baca",
+   "tip": "abKiyas",
+   "p": {
+    "sol": {
+     "baslik": "1925 house",
+     "deger": "Brick chimney",
+     "ev": "kirma",
+     "baca": true,
+     "t": 0.3
+    },
+    "sag": {
+     "baslik": "2025 house",
+     "deger": "Two pipes",
+     "ev": "besik",
+     "pvc": true,
+     "t": 2
+    },
+    "tDeger": 4,
+    "vurgu": "sag"
+   }
+  }
+ ]
 }

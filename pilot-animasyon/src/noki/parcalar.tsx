@@ -414,7 +414,7 @@ const kirmaCatiGeo = (W: number, D: number, o: number, egim: number) => {
 };
 
 /** kar: çatıda kar örtüsü; buz: saçak kenarında buz sırtı + sarkıtlar (yalnız beşik çatı; kırma çatıda yok sayılır). */
-export const EskiEv: React.FC<{k: V3; w?: number; d?: number; tip?: 'kirma' | 'beşik'; don?: number; saydam?: number; kar?: boolean; buz?: boolean; o?: number; yan?: number; leke?: number}> = ({
+export const EskiEv: React.FC<{k: V3; w?: number; d?: number; tip?: 'kirma' | 'beşik'; don?: number; saydam?: number; kar?: boolean; buz?: boolean; o?: number; yan?: number; leke?: number; baca?: boolean; pvc?: boolean}> = ({
 	k,
 	w = 7.6,
 	d = 6.8,
@@ -425,6 +425,8 @@ export const EskiEv: React.FC<{k: V3; w?: number; d?: number; tip?: 'kirma' | 'b
 	o = 0.9,
 	yan = 0.4,
 	leke = 0,
+	baca = false,
+	pvc = false,
 }) => {
 	const H = 5.7;
 	const egim = 0.42;
@@ -521,6 +523,20 @@ export const EskiEv: React.FC<{k: V3; w?: number; d?: number; tip?: 'kirma' | 'b
 			{leke > 0 ? <Kutu b={[0.024, 2.0 * leke, 0.13]} k={[w / 2 + 0.012, 4.32 - 2.0 * leke, -1.9]} renk="#6b5d4c" cizgi={0} golgeAt={false} denetim={{disi: true}} /> : null}
 			<Pencere eski w={0.8} h={1.0} k={[w / 2, 1.4, 1.2]} don={[0, Math.PI / 2, 0]} />
 			<Pencere eski w={0.8} h={1.0} k={[-w / 2, 3.8, 1.2]} don={[0, -Math.PI / 2, 0]} />
+			{/* tuğla baca: arka yamaçtan, mahyanın 1 m üstüne çıkar (çatıyı deler: denetim dışı) */}
+			{baca ? (
+				<group userData={{denetim: {disi: true}}}>
+					<Kutu b={[0.85, H + 2.6 - (H - 0.6), 0.75]} k={[-w / 4, H - 0.6, -0.75]} renk="#a4553d" cizgi={0.5} cizgiRenk="#6e3324" denetim={{disi: true}} />
+					<Kutu b={[1.0, 0.14, 0.9]} k={[-w / 4, H + 2.6, -0.75]} renk="#8a8178" cizgi={0.5} denetim={{disi: true}} />
+				</group>
+			) : null}
+			{/* yoğuşmalı kombinin iki beyaz PVC borusu: yan duvardan dışarı (emiş + egzoz) */}
+			{pvc ? (
+				<group userData={{denetim: {disi: true}}}>
+					<Kutu b={[0.4, 0.13, 0.13]} k={[w / 2 + 0.2, 0.95, 2.35]} renk="#f4f3ee" cizgi={0.5} denetim={{disi: true}} />
+					<Kutu b={[0.4, 0.13, 0.13]} k={[w / 2 + 0.2, 0.95, 2.75]} renk="#f4f3ee" cizgi={0.5} denetim={{disi: true}} />
+				</group>
+			) : null}
 			{/* kapı + kapı saçağı + basamak */}
 			<Kutu b={[0.95, 2.1, 0.06]} k={[-2.3, 0.4, on + 0.03]} renk="#d2cdc4" cizgi={0.55} golgeAt={false} />
 			<Kutu b={[1.5, 0.08, 0.7]} k={[-2.3, 2.7, on + 0.35]} renk="#e4dfd6" cizgi={0.5} />
