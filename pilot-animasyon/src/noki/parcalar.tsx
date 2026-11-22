@@ -549,8 +549,8 @@ export const EskiEv: React.FC<{k: V3; w?: number; d?: number; tip?: 'kirma' | 'b
 			{/* yoğuşmalı kombinin iki beyaz PVC borusu: yan duvardan dışarı (emiş + egzoz) */}
 			{pvc ? (
 				<group userData={{denetim: {disi: true}}}>
-					<Kutu b={[0.4, 0.13, 0.13]} k={[w / 2 + 0.2, 0.95, 2.35]} renk="#f4f3ee" cizgi={0.5} denetim={{disi: true}} />
-					<Kutu b={[0.4, 0.13, 0.13]} k={[w / 2 + 0.2, 0.95, 2.75]} renk="#f4f3ee" cizgi={0.5} denetim={{disi: true}} />
+					<Kutu b={[0.6, 0.22, 0.22]} k={[w / 2 + 0.3, 0.9, 2.3]} renk="#ffffff" cizgi={0.6} denetim={{disi: true}} />
+					<Kutu b={[0.6, 0.22, 0.22]} k={[w / 2 + 0.3, 0.9, 2.8]} renk="#ffffff" cizgi={0.6} denetim={{disi: true}} />
 				</group>
 			) : null}
 			{/* kapı + kapı saçağı + basamak */}

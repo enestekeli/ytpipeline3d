@@ -3423,6 +3423,26 @@
      }
     ]
    }
+  },
+  {
+   "ad": "kesit-metalboru",
+   "tip": "kesit",
+   "p": {
+    "cerceve": true,
+    "metalBoru": true,
+    "etiketler": [
+     {
+      "metin": "Metal pipe",
+      "n": "baca-ust",
+      "t": 1
+     },
+     {
+      "metin": "Through the framing",
+      "n": "dikme",
+      "t": 2
+     }
+    ]
+   }
   }
  ]
 }

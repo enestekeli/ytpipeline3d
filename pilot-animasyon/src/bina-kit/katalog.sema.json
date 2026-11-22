@@ -159,7 +159,7 @@
       "katmanlar": { "tur": "dizi", "enAzOge": 2, "enFazlaOge": 6, "oge": { "tur": "nesne", "alanlar": {
         "ad": { "tur": "metin", "enFazla": 18 }, "renk": { "tur": "renk", "zorunlu": true } } } } } },
     "kesit": { "enAzSure": 4, "p": {
-      "sacak": { "tur": "sayi", "enAz": 0, "enCok": 1.2 }, "kar": { "tur": "mantik" }, "buz": { "tur": "mantik" }, "cerceve": { "tur": "mantik" }, "ikinci": { "tur": "nesne", "alanlar": { "sacak": { "tur": "sayi", "zorunlu": true }, "baca": { "tur": "mantik" }, "pvc": { "tur": "mantik" } } }, "baca": { "tur": "mantik" }, "pvc": { "tur": "mantik" },
+      "sacak": { "tur": "sayi", "enAz": 0, "enCok": 1.2 }, "kar": { "tur": "mantik" }, "buz": { "tur": "mantik" }, "cerceve": { "tur": "mantik" }, "ikinci": { "tur": "nesne", "alanlar": { "sacak": { "tur": "sayi", "zorunlu": true }, "baca": { "tur": "mantik" }, "pvc": { "tur": "mantik" } } }, "baca": { "tur": "mantik" }, "pvc": { "tur": "mantik" }, "metalBoru": { "tur": "mantik" },
       "yagmur": { "tur": "nesne", "alanlar": { "t": { "tur": "zaman", "zorunlu": true }, "ruzgar": { "tur": "mantik" } } },
       "islak": { "tur": "nesne", "alanlar": { "t": { "tur": "zaman", "zorunlu": true }, "kuru": { "tur": "sayi", "zorunlu": true } } },
       "olcu": { "tur": "nesne", "alanlar": { "t": { "tur": "zaman", "zorunlu": true }, "metin": { "tur": "metin", "zorunlu": true, "enFazla": 10 } } },
@@ -202,7 +202,7 @@
         "t": { "tur": "zaman", "zorunlu": true }, "n": { "tur": "nokta", "zorunlu": true, "capa": "oda" }, "r": { "tur": "sayi", "enAz": 24, "enCok": 70 },
         "etiket": { "tur": "metin", "enFazla": 22 }, "yon": { "tur": "secenek", "secenek": ["sol", "sag", "ust"] } } } } } },
     "akis": { "enAzSure": 5, "p": {
-      "baca": { "tur": "mantik" }, "pvc": { "tur": "mantik" },
+      "baca": { "tur": "mantik" }, "pvc": { "tur": "mantik" }, "metalBoru": { "tur": "mantik" },
       "kesit": { "tur": "mantik" }, "kar": { "tur": "mantik" }, "buz": { "tur": "mantik" },
       "yollar": { "tur": "dizi", "zorunlu": true, "enAzOge": 1, "enFazlaOge": 4, "oge": { "tur": "nesne", "alanlar": {
         "noktalar": { "tur": "dizi", "zorunlu": true, "enAzOge": 2, "enFazlaOge": 10, "oge": { "tur": "nokta", "capa": "kesit" } },
