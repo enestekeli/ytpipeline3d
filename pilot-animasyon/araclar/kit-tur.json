@@ -3443,6 +3443,51 @@
      }
     ]
    }
+  },
+  {
+   "ad": "kesit-somine",
+   "tip": "kesit",
+   "p": {
+    "baca": true,
+    "somine": true,
+    "etiketler": [
+     {
+      "metin": "Fireplace",
+      "n": "somine",
+      "t": 1
+     },
+     {
+      "metin": "Furnace",
+      "n": "kazan",
+      "t": 1.5
+     },
+     {
+      "metin": "One flue",
+      "n": "baca-ust",
+      "t": 2
+     }
+    ]
+   }
+  },
+  {
+   "ad": "akis-somine",
+   "tip": "akis",
+   "p": {
+    "baca": true,
+    "somine": true,
+    "yollar": [
+     {
+      "boru": true,
+      "etiket": "Furnace exhaust",
+      "noktalar": [
+       "kazan",
+       "baca-ust"
+      ],
+      "t": 0.5,
+      "tur": "isi"
+     }
+    ]
+   }
   }
  ]
 }

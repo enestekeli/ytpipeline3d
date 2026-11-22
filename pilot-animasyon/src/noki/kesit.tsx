@@ -19,7 +19,7 @@ export const KESIT = {W: 7.2, D: 4.0, t: 0.18, ust: 6.15, egim: 0.4};
 
 /** Önü kesik iki katlı ev. sacak: çatı taşma (m). hayalet: blueprint görünümü.
  *  kar: çatıda kar örtüsü (kesitte kalınlığı görünür); buz: saçak ucunda buz sırtı + oluktan sarkıtlar. */
-export const KesitEv: React.FC<{k: V3; sacak?: number; opak?: number; hayalet?: boolean; kutuTip?: boolean; kar?: boolean; buz?: boolean; cerceve?: boolean; baca?: boolean; pvc?: boolean; metalBoru?: boolean}> = ({
+export const KesitEv: React.FC<{k: V3; sacak?: number; opak?: number; hayalet?: boolean; kutuTip?: boolean; kar?: boolean; buz?: boolean; cerceve?: boolean; baca?: boolean; pvc?: boolean; metalBoru?: boolean; somine?: boolean}> = ({
 	k,
 	sacak = 0.6,
 	opak = 1,
@@ -31,6 +31,7 @@ export const KesitEv: React.FC<{k: V3; sacak?: number; opak?: number; hayalet?: 
 	baca = false,
 	pvc = false,
 	metalBoru = false,
+	somine = false,
 }) => {
 	const {W, D, t, ust, egim} = KESIT;
 	const X = W / 2;
@@ -174,6 +175,13 @@ export const KesitEv: React.FC<{k: V3; sacak?: number; opak?: number; hayalet?: 
 			const ustY = sirt - bx * egim + 1.1;
 			parcalar.push(<Kutu key="bc" b={[0.62, ustY - 1.97, 0.62]} k={[bx, 1.97, bz]} renk="#a4553d" cizgi={0.5 * cz} cizgiRenk="#6e3324" opak={o(1)} denetim={{disi: true}} />);
 			parcalar.push(<Kutu key="bk" b={[0.78, 0.12, 0.78]} k={[bx, ustY, bz]} renk="#8a8178" cizgi={0.5 * cz} opak={o(1)} denetim={{disi: true}} />);
+			if (somine) {
+				// üst katta aynı bacaya bağlı şömine: tuğla çerçeve, koyu ocak ağzı, raf
+				const sx = bx - 0.81;
+				parcalar.push(<Kutu key="sm" b={[1.0, 0.95, 0.5]} k={[sx, 3.33, bz]} renk="#a4553d" cizgi={0.5 * cz} cizgiRenk="#6e3324" opak={o(1)} denetim={{disi: true}} />);
+				parcalar.push(<Kutu key="smo" b={[0.56, 0.5, 0.06]} k={[sx, 3.4, bz + 0.25]} renk="#2e2a27" cizgi={0.4 * cz} opak={o(1)} denetim={{disi: true}} />);
+				parcalar.push(<Kutu key="smr" b={[1.12, 0.06, 0.6]} k={[sx, 4.28, bz]} renk={AHSAP} cizgi={0.4 * cz} cizgiRenk={AHSAP_CIZGI} opak={o(1)} denetim={{disi: true}} />);
+			}
 		}
 		if (metalBoru) {
 			// yoğuşmasız kombi: kazandan çerçevenin içinden çatıya ince metal boru (tuğla yok)

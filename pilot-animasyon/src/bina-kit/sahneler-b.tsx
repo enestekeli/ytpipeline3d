@@ -657,6 +657,8 @@ export type KesitSahneP = {
 	baca?: boolean;
 	pvc?: boolean;
 	metalBoru?: boolean;
+	/** baca ile: üst katta aynı bacaya bağlı şömine */
+	somine?: boolean;
 	/** ruzgar: yağmur belirgin yatık (≈48°) yağar, duvara yandan vurur. */
 	yagmur?: {t: number; ruzgar?: boolean};
 	islak?: {t: number; kuru: number};
@@ -722,7 +724,7 @@ export const KesitSahne: SahneBilesen<KesitSahneP> = ({sn, p, kamera}) => {
 				);
 			}}
 		>
-			<KesitEv k={[solX, 0, 0]} sacak={sacak} kar={p.kar} buz={p.buz} cerceve={p.cerceve} baca={p.baca} pvc={p.pvc} metalBoru={p.metalBoru} />
+			<KesitEv k={[solX, 0, 0]} sacak={sacak} kar={p.kar} buz={p.buz} cerceve={p.cerceve} baca={p.baca} pvc={p.pvc} metalBoru={p.metalBoru} somine={p.somine} />
 			{p.ikinci ? <KesitEv k={[5.0, 0, 0]} sacak={p.ikinci.sacak} kutuTip={p.ikinci.sacak < 0.2} baca={p.ikinci.baca} pvc={p.ikinci.pvc} /> : null}
 			{isl > 0 && p.islak ? <IslakDuvar x={duvar - 0.012} y0={0.5} y1={KESIT.ust} D={KESIT.D} kuru={p.islak.kuru} opak={isl} /> : null}
 			{yag > 0 ? <Yagmur sn={sn} opak={yag} alan={[-24, 14, 0, 13, -7, 2.5]} egim={p.yagmur?.ruzgar ? 1.1 : 0.38} /> : null}

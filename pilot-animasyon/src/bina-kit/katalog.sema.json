@@ -159,7 +159,7 @@
       "katmanlar": { "tur": "dizi", "enAzOge": 2, "enFazlaOge": 6, "oge": { "tur": "nesne", "alanlar": {
         "ad": { "tur": "metin", "enFazla": 18 }, "renk": { "tur": "renk", "zorunlu": true } } } } } },
     "kesit": { "enAzSure": 4, "p": {
-      "sacak": { "tur": "sayi", "enAz": 0, "enCok": 1.2 }, "kar": { "tur": "mantik" }, "buz": { "tur": "mantik" }, "cerceve": { "tur": "mantik" }, "ikinci": { "tur": "nesne", "alanlar": { "sacak": { "tur": "sayi", "zorunlu": true }, "baca": { "tur": "mantik" }, "pvc": { "tur": "mantik" } } }, "baca": { "tur": "mantik" }, "pvc": { "tur": "mantik" }, "metalBoru": { "tur": "mantik" },
+      "sacak": { "tur": "sayi", "enAz": 0, "enCok": 1.2 }, "kar": { "tur": "mantik" }, "buz": { "tur": "mantik" }, "cerceve": { "tur": "mantik" }, "ikinci": { "tur": "nesne", "alanlar": { "sacak": { "tur": "sayi", "zorunlu": true }, "baca": { "tur": "mantik" }, "pvc": { "tur": "mantik" } } }, "baca": { "tur": "mantik" }, "pvc": { "tur": "mantik" }, "metalBoru": { "tur": "mantik" }, "somine": { "tur": "mantik" },
       "yagmur": { "tur": "nesne", "alanlar": { "t": { "tur": "zaman", "zorunlu": true }, "ruzgar": { "tur": "mantik" } } },
       "islak": { "tur": "nesne", "alanlar": { "t": { "tur": "zaman", "zorunlu": true }, "kuru": { "tur": "sayi", "zorunlu": true } } },
       "olcu": { "tur": "nesne", "alanlar": { "t": { "tur": "zaman", "zorunlu": true }, "metin": { "tur": "metin", "zorunlu": true, "enFazla": 10 } } },
@@ -202,7 +202,7 @@
         "t": { "tur": "zaman", "zorunlu": true }, "n": { "tur": "nokta", "zorunlu": true, "capa": "oda" }, "r": { "tur": "sayi", "enAz": 24, "enCok": 70 },
         "etiket": { "tur": "metin", "enFazla": 22 }, "yon": { "tur": "secenek", "secenek": ["sol", "sag", "ust"] } } } } } },
     "akis": { "enAzSure": 5, "p": {
-      "baca": { "tur": "mantik" }, "pvc": { "tur": "mantik" }, "metalBoru": { "tur": "mantik" },
+      "baca": { "tur": "mantik" }, "pvc": { "tur": "mantik" }, "metalBoru": { "tur": "mantik" }, "somine": { "tur": "mantik" },
       "kesit": { "tur": "mantik" }, "kar": { "tur": "mantik" }, "buz": { "tur": "mantik" },
       "yollar": { "tur": "dizi", "zorunlu": true, "enAzOge": 1, "enFazlaOge": 4, "oge": { "tur": "nesne", "alanlar": {
         "noktalar": { "tur": "dizi", "zorunlu": true, "enAzOge": 2, "enFazlaOge": 10, "oge": { "tur": "nokta", "capa": "kesit" } },
@@ -295,7 +295,7 @@
       "tavan": [0.25, 5.7, -0.6], "cati-sol": [-2, 6.72, -0.6], "cati-sag": [2, 6.72, -0.6], "mahya": [0.3, 7.42, -0.6],
       "sacak-ucu-sol": [-3.95, 5.96, -0.6], "sacak-ucu-sag": [3.95, 5.96, -0.6], "temel": [0, 0.2, -0.15],
       "dikme": [-1.85, 1.9, -3.9], "alt-plaka": [-1.85, 0.69, -3.9], "ust-plaka": [-1.85, 3.0, -3.9],
-      "kazan": [2.6, 1.3, -2.1], "su-isitici": [1.65, 1.2, -2.2], "baca-ust": [2.6, 7.4, -2.17], "pvc-cikis": [3.95, 1.7, -2.48]
+      "kazan": [2.6, 1.3, -2.1], "su-isitici": [1.65, 1.2, -2.2], "somine": [1.79, 3.75, -2.2], "baca-ust": [2.6, 7.4, -2.17], "pvc-cikis": [3.95, 1.7, -2.48]
     },
     "oda": {
       "tv": [-2.9, 1.15, 0], "kanepe": [0.9, 0.9, 0], "pencere": [1.6, 1.85, -2.35], "lamba": [-2.8, 1.5, -1.8], "arka-duvar": [-0.6, 1.9, -2.4],

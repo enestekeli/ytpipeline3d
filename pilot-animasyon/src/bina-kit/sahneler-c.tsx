@@ -187,6 +187,7 @@ export type AkisP = {
 	baca?: boolean;
 	pvc?: boolean;
 	metalBoru?: boolean;
+	somine?: boolean;
 	/** Akış yolları (sahne koordinatı). boru: saydam boru çiz. t: başlama saniyesi. */
 	yollar: {noktalar: V3[]; tur?: 'su' | 'isi' | 'hava'; boru?: boolean; t?: number; adet?: number; hiz?: number; etiket?: string}[];
 	/** Arka plan: kesit ev (varsayılan) ya da yok. */
@@ -219,7 +220,7 @@ export const Akis: SahneBilesen<AkisP> = ({sn, p, kamera}) => {
 			return girdi.length ? <KenarEtiketleri kutu={kutu} etiketler={girdi} /> : null;
 		}}
 	>
-		{p.kesit !== false ? <KesitEv k={[0, 0, 0]} sacak={0.6} kar={p.kar} buz={p.buz} baca={p.baca} pvc={p.pvc} metalBoru={p.metalBoru} /> : null}
+		{p.kesit !== false ? <KesitEv k={[0, 0, 0]} sacak={0.6} kar={p.kar} buz={p.buz} baca={p.baca} pvc={p.pvc} metalBoru={p.metalBoru} somine={p.somine} /> : null}
 		{p.yollar.map((y, i) => {
 			const op = ara(sn, [y.t ?? 0, (y.t ?? 0) + 0.5], [0, 1]);
 			return (
