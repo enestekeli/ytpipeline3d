@@ -33,6 +33,9 @@ export const TURLER = {
 	akis: {alanlar: ['yol', 'kablo', 'renk', 'adet', 'hiz', 'geri', 'kontak', 'dur', 'seyrel'], zorunlu: [], aciklama: 'dots running along a path or wire (current, water, air)'},
 	olcu: {alanlar: ['a', 'b', 'metin', 'kayma'], zorunlu: ['a', 'b', 'metin'], aciklama: 'dimension line with arrows and text'},
 	yazi: {alanlar: ['x', 'y', 'metin', 'stil', 'boy', 'renk', 'hiza'], zorunlu: ['x', 'y', 'metin'], aciklama: 'free text (y = centre of the line)'},
+	alev: {alanlar: ['x', 'y', 'g', 'h'], zorunlu: ['x', 'y', 'g', 'h'], aciklama: 'a burner flame flickering inside the box (base at the bottom edge)'},
+	termometre: {alanlar: ['x', 'y', 'g', 'h', 'seviye', 'dusus'], zorunlu: ['x', 'y', 'g', 'h'], aciklama: 'thermometer in the box: red column at seviye (0..1, default 0.85); dusus {t, seviye} drops it and it turns blue'},
+	damla: {alanlar: ['x', 'y', 'g', 'h', 'adet'], zorunlu: ['x', 'y', 'g', 'h'], aciklama: 'water drops forming at the top of the box and falling to its bottom (adet drops, default 3)'},
 };
 export const TUR_ADLARI = Object.keys(TURLER);
 export const ALANLAR = [...new Set([...ORTAK, ...Object.values(TURLER).flatMap((x) => x.alanlar)])];
@@ -124,6 +127,9 @@ export function ogeKutusu(o, cizgisiz = false) {
 	switch (o.tur) {
 		case 'tarama':
 		case 'kutu':
+		case 'alev':
+		case 'termometre':
+		case 'damla':
 			return {x0: o.x - yariK, y0: o.y - yariK, x1: o.x + o.g + yariK, y1: o.y + o.h + yariK};
 		case 'halka': {
 			const ry = o.ry ?? o.rx;
@@ -174,7 +180,7 @@ export function govdeler(o) {
 		if (x < k.x1) out.push({...k, x0: x});
 		return out;
 	}
-	if (['kutu', 'halka', 'vida', 'toprak', 'yazi'].includes(o.tur)) return [ogeKutusu(o, true)];
+	if (['kutu', 'halka', 'vida', 'toprak', 'yazi', 'alev', 'termometre', 'damla'].includes(o.tur)) return [ogeKutusu(o, true)];
 	if (o.tur === 'olcu') return [olcuYaziKutusu(o)];
 	return [];
 }
@@ -195,7 +201,10 @@ export function capalar(o, ogeler = []) {
 	const orta = (k) => [(k.x0 + k.x1) / 2, (k.y0 + k.y1) / 2];
 	switch (o.tur) {
 		case 'kutu':
-		case 'tarama': {
+		case 'tarama':
+		case 'alev':
+		case 'termometre':
+		case 'damla': {
 			const k = {x0: o.x, y0: o.y, x1: o.x + o.g, y1: o.y + o.h};
 			const [mx, my] = orta(k);
 			return {merkez: [mx, my], ust: [mx, k.y0], alt: [mx, k.y1], sol: [k.x0, my], sag: [k.x1, my]};

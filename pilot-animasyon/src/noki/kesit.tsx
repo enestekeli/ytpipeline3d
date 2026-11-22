@@ -19,7 +19,7 @@ export const KESIT = {W: 7.2, D: 4.0, t: 0.18, ust: 6.15, egim: 0.4};
 
 /** Önü kesik iki katlı ev. sacak: çatı taşma (m). hayalet: blueprint görünümü.
  *  kar: çatıda kar örtüsü (kesitte kalınlığı görünür); buz: saçak ucunda buz sırtı + oluktan sarkıtlar. */
-export const KesitEv: React.FC<{k: V3; sacak?: number; opak?: number; hayalet?: boolean; kutuTip?: boolean; kar?: boolean; buz?: boolean; cerceve?: boolean; baca?: boolean; pvc?: boolean; metalBoru?: boolean; somine?: boolean}> = ({
+export const KesitEv: React.FC<{k: V3; sacak?: number; opak?: number; hayalet?: boolean; kutuTip?: boolean; kar?: boolean; buz?: boolean; cerceve?: boolean; baca?: boolean; pvc?: boolean; metalBoru?: boolean; somine?: boolean; degisim?: number}> = ({
 	k,
 	sacak = 0.6,
 	opak = 1,
@@ -32,6 +32,7 @@ export const KesitEv: React.FC<{k: V3; sacak?: number; opak?: number; hayalet?: 
 	pvc = false,
 	metalBoru = false,
 	somine = false,
+	degisim,
 }) => {
 	const {W, D, t, ust, egim} = KESIT;
 	const X = W / 2;
@@ -167,9 +168,11 @@ export const KesitEv: React.FC<{k: V3; sacak?: number; opak?: number; hayalet?: 
 	if (baca || pvc || metalBoru) {
 		const bx = X - 1.0;
 		const bz = -D * 0.62;
-		// baca + pvc birlikte: fırın değişmiş; yeni (açık renk, alçak) fırın PVC ile çıkar, tuğla bacanın tabanı kapalı, bacada yalnız su ısıtıcı kalır
-		const yetim = baca && pvc;
-		parcalar.push(<K key="kz" b={[1.0, yetim ? 1.05 : 1.35, 0.8]} k={[bx, 0.62, bz]} renk={baca && !pvc ? "#6f6a63" : "#c9ccd0"} />);
+		// baca + pvc birlikte: fırın değişmiş; yeni (açık renk, alçak) fırın PVC ile çıkar, tuğla bacanın tabanı kapalı, bacada yalnız su ısıtıcı kalır.
+		// degisim (0..1, baca ile): bu değişimin canlandırması — fırın alçalıp renk değiştirir, PVC borular duvara doğru uzar, baca tabanı kapanır.
+		const yu = baca ? (degisim ?? (pvc ? 1 : 0)) : 0;
+		const yetim = baca && yu > 0;
+		parcalar.push(<K key="kz" b={[1.0, 1.35 - 0.3 * yu, 0.8]} k={[bx, 0.62, bz]} renk={baca && yu < 0.5 ? "#6f6a63" : "#c9ccd0"} />);
 		if (baca) {
 			// su ısıtıcı: kazanın solunda, bağlantı borusuyla aynı baca kanalına
 			parcalar.push(<K key="si" b={[0.55, 1.25, 0.55]} k={[bx - 0.95, 0.62, bz]} renk="#d9d4c8" />);
@@ -177,7 +180,7 @@ export const KesitEv: React.FC<{k: V3; sacak?: number; opak?: number; hayalet?: 
 			const ustY = sirt - bx * egim + 1.1;
 			parcalar.push(<Kutu key="bc" b={[0.62, ustY - 1.97, 0.62]} k={[bx, 1.97, bz]} renk="#a4553d" cizgi={0.5 * cz} cizgiRenk="#6e3324" opak={o(1)} denetim={{disi: true}} />);
 			parcalar.push(<Kutu key="bk" b={[0.78, 0.12, 0.78]} k={[bx, ustY, bz]} renk="#8a8178" cizgi={0.5 * cz} opak={o(1)} denetim={{disi: true}} />);
-			if (yetim) parcalar.push(<Kutu key="bta" b={[0.7, 0.08, 0.7]} k={[bx, 1.93, bz]} renk="#5d5852" cizgi={0.5 * cz} opak={o(1)} denetim={{disi: true}} />);
+			if (yetim) parcalar.push(<Kutu key="bta" b={[0.7, 0.08, 0.7]} k={[bx, 1.93, bz]} renk="#5d5852" cizgi={0.5 * cz} opak={o(Math.min(1, yu * 1.5))} denetim={{disi: true}} />);
 			if (somine) {
 				// üst katta aynı bacaya bağlı şömine: tuğla çerçeve, koyu ocak ağzı, raf
 				const sx = bx - 0.81;
@@ -192,10 +195,10 @@ export const KesitEv: React.FC<{k: V3; sacak?: number; opak?: number; hayalet?: 
 			parcalar.push(<Kutu key="mb" b={[0.24, ustY - 1.97, 0.24]} k={[bx, 1.97, bz]} renk="#9a9ea4" cizgi={0.5 * cz} opak={o(1)} denetim={{disi: true}} />);
 			parcalar.push(<Kutu key="mbk" b={[0.42, 0.12, 0.42]} k={[bx, ustY, bz]} renk="#6f7378" cizgi={0.5 * cz} opak={o(1)} denetim={{disi: true}} />);
 		}
-		if (pvc) {
-			// iki beyaz PVC boru, kazandan sağ duvarın dışına; uzak plandan da seçilecek kalınlıkta
+		if (pvc || yetim) {
+			// iki beyaz PVC boru, kazandan sağ duvarın dışına; uzak plandan da seçilecek kalınlıkta (değişimde duvara doğru uzar)
 			const x0 = bx + 0.5;
-			const x1 = X + 0.7;
+			const x1 = x0 + (X + 0.7 - x0) * (baca ? Math.max(0.02, yu) : 1);
 			for (const [i, y] of [1.45, 1.85].entries()) parcalar.push(<Kutu key={`pv${i}`} b={[x1 - x0, 0.2, 0.2]} k={[(x0 + x1) / 2, y, bz]} renk="#ffffff" cizgi={0.6 * cz} opak={o(1)} denetim={{disi: true}} />);
 		}
 	}

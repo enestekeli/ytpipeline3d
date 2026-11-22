@@ -188,8 +188,10 @@ export type AkisP = {
 	pvc?: boolean;
 	metalBoru?: boolean;
 	somine?: boolean;
-	/** Akış yolları (sahne koordinatı). boru: saydam boru çiz. t: başlama saniyesi. */
-	yollar: {noktalar: V3[]; tur?: 'su' | 'isi' | 'hava'; boru?: boolean; t?: number; adet?: number; hiz?: number; etiket?: string}[];
+	/** baca ile: t'de fırın değişir (eski fırın bacadan kopar, yenisi PVC ile duvardan çıkar; bacada su ısıtıcı kalır). */
+	degisim?: {t: number};
+	/** Akış yolları (sahne koordinatı). boru: saydam boru çiz. t: başlama, bitis: sönme saniyesi. */
+	yollar: {noktalar: V3[]; tur?: 'su' | 'isi' | 'hava'; boru?: boolean; t?: number; bitis?: number; adet?: number; hiz?: number; etiket?: string}[];
 	/** Arka plan: kesit ev (varsayılan) ya da yok. */
 	kesit?: boolean;
 	/** Kesit evin çatısında kar örtüsü / saçakta buz sırtı + sarkıtlar. */
@@ -198,7 +200,8 @@ export type AkisP = {
 };
 
 export const Akis: SahneBilesen<AkisP> = ({sn, p, kamera}) => {
-	const etkinCapalar = Object.fromEntries(p.yollar.flatMap((y, i) => y.etiket && ara(sn, [(y.t ?? 0) + 0.6, (y.t ?? 0) + 1.1], [0, 1]) > 0.5 ? [[`yol-${i}`, y.noktalar[Math.floor(y.noktalar.length / 2)]]] : [])) as Record<string, V3>;
+	const yolSonu = (y: AkisP['yollar'][number]) => (y.bitis === undefined ? 1 : 1 - ara(sn, [y.bitis, y.bitis + 0.6], [0, 1]));
+	const etkinCapalar = Object.fromEntries(p.yollar.flatMap((y, i) => y.etiket && ara(sn, [(y.t ?? 0) + 0.6, (y.t ?? 0) + 1.1], [0, 1]) * yolSonu(y) > 0.5 ?[[`yol-${i}`, y.noktalar[Math.floor(y.noktalar.length / 2)]]] : [])) as Record<string, V3>;
 	return (
 	<Sahne3D
 		sn={sn}
@@ -215,17 +218,17 @@ export const Akis: SahneBilesen<AkisP> = ({sn, p, kamera}) => {
 			const girdi = p.yollar.flatMap((y, i) => {
 				if (!y.etiket) return [];
 				const s = izd(y.noktalar[Math.floor(y.noktalar.length / 2)]);
-				return [{ax: s.x, ay: s.y, metin: y.etiket, op: ara(sn, [(y.t ?? 0) + 0.6, (y.t ?? 0) + 1.1], [0, 1]), capaId: `yol-${i}`, capaGorunur: capaGorunurluk[`yol-${i}`]?.gorunur}];
+				return [{ax: s.x, ay: s.y, metin: y.etiket, op: ara(sn, [(y.t ?? 0) + 0.6, (y.t ?? 0) + 1.1], [0, 1]) * yolSonu(y), capaId: `yol-${i}`, capaGorunur: capaGorunurluk[`yol-${i}`]?.gorunur}];
 			});
 			return girdi.length ? <KenarEtiketleri kutu={kutu} etiketler={girdi} /> : null;
 		}}
 	>
-		{p.kesit !== false ? <KesitEv k={[0, 0, 0]} sacak={0.6} kar={p.kar} buz={p.buz} baca={p.baca} pvc={p.pvc} metalBoru={p.metalBoru} somine={p.somine} /> : null}
+		{p.kesit !== false ? <KesitEv k={[0, 0, 0]} sacak={0.6} kar={p.kar} buz={p.buz} baca={p.baca} pvc={p.pvc} metalBoru={p.metalBoru} somine={p.somine} degisim={p.degisim ? yumusat(ara(sn, [p.degisim.t, p.degisim.t + 1.6], [0, 1])) : undefined} /> : null}
 		{p.yollar.map((y, i) => {
-			const op = ara(sn, [y.t ?? 0, (y.t ?? 0) + 0.5], [0, 1]);
+			const op = ara(sn, [y.t ?? 0, (y.t ?? 0) + 0.5], [0, 1]) * yolSonu(y);
 			return (
 				<React.Fragment key={i}>
-					{y.boru ? <Boru yol={y.noktalar} /> : null}
+					{y.boru && (y.bitis === undefined || sn < y.bitis + 0.6) ? <Boru yol={y.noktalar} /> : null}
 					{op > 0 ? <Parcaciklar sn={sn - (y.t ?? 0)} yol={y.noktalar} tur={y.tur} adet={y.adet} hiz={y.hiz} op={op} /> : null}
 				</React.Fragment>
 			);

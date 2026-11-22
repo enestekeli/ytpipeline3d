@@ -263,6 +263,82 @@ export const DetayPafta: SahneBilesen<DetayPaftaP> = ({sn, sure, p}) => {
 					</g>
 				);
 			}
+			case 'alev': {
+				// brülör alevi: kutunun alt kenarından titreyen dilimler (dış turuncu, iç sarı, dipte mavi)
+				const x0 = o.x! * B;
+				const w = o.g! * B;
+				const H = o.h! * B;
+				const taban = (o.y! + o.h!) * B;
+				const n = Math.max(3, Math.round(o.g! / 2.2));
+				const dil = (cx: number, ww: number, hh: number) => `M ${cx - ww / 2} ${taban} Q ${cx - ww / 2} ${taban - hh * 0.55} ${cx} ${taban - hh} Q ${cx + ww / 2} ${taban - hh * 0.55} ${cx + ww / 2} ${taban} Z`;
+				return (
+					<g key={i} opacity={g} transform={tasi}>
+						{Array.from({length: n}, (_, k) => {
+							const cx = x0 + ((k + 0.5) * w) / n;
+							const ww = (w / n) * 1.3;
+							const hh = H * (0.72 + 0.2 * Math.sin(sn * 9 + k * 1.7) + 0.08 * Math.sin(sn * 23 + k * 3.1));
+							return (
+								<g key={k}>
+									<path d={dil(cx, ww, hh)} fill={vr ? hataRenk : '#e8762b'} opacity={0.92} />
+									<path d={dil(cx, ww * 0.55, hh * 0.62)} fill="#f6c343" />
+									<path d={dil(cx, ww * 0.32, hh * 0.22)} fill="#4f86c6" />
+								</g>
+							);
+						})}
+					</g>
+				);
+			}
+			case 'termometre': {
+				// termometre: dolan sütun; dusus'ta iner ve kırmızıdan maviye döner
+				const tw = Math.min(o.g!, 2.2) * B;
+				const cx = (o.x! + o.g! / 2) * B;
+				const r = tw * 0.95;
+				const ust = o.y! * B + tw / 2;
+				const hazne = (o.y! + o.h!) * B - r;
+				const boy = hazne - ust;
+				const lv0 = o.seviye ?? 0.85;
+				const u = o.dusus ? yumusat(ara(sn, [o.dusus.t, o.dusus.t + 2.2], [0, 1])) : 0;
+				const lv = o.dusus ? lv0 + (o.dusus.seviye - lv0) * u : lv0;
+				const karis = (a: string, b: string, k: number) => '#' + [1, 3, 5].map((j) => Math.round(parseInt(a.slice(j, j + 2), 16) * (1 - k) + parseInt(b.slice(j, j + 2), 16) * k).toString(16).padStart(2, '0')).join('');
+				const sutun = karis(hataRenk, suRenk, u);
+				const tepe = hazne - boy * lv;
+				return (
+					<g key={i} opacity={g} transform={tasi}>
+						<rect x={cx - tw / 2} y={ust - tw / 2} width={tw} height={boy + tw / 2} rx={tw / 2} fill="#fbfaf6" stroke={PAFTA.grafit} strokeWidth={3} />
+						<circle cx={cx} cy={hazne} r={r} fill={sutun} stroke={PAFTA.grafit} strokeWidth={3} />
+						<rect x={cx - tw * 0.22} y={tepe} width={tw * 0.44} height={hazne - tepe} fill={sutun} />
+						{Array.from({length: 6}, (_, k) => {
+							const yy = ust + (boy * (k + 0.5)) / 6;
+							return <line key={k} x1={cx + tw / 2} y1={yy} x2={cx + tw / 2 + (k % 2 ? 8 : 14)} y2={yy} stroke={PAFTA.grafit} strokeWidth={2} />;
+						})}
+					</g>
+				);
+			}
+			case 'damla': {
+				// su damlaları: üst kenarda büyür, alt kenara düşer
+				const x0 = o.x! * B;
+				const w = o.g! * B;
+				const y0 = o.y! * B;
+				const H = o.h! * B;
+				const n = o.adet ?? 3;
+				const damla = (cx: number, cy: number, rr: number) => `M ${cx} ${cy - rr * 1.8} Q ${cx + rr * 1.1} ${cy - rr * 0.2} ${cx} ${cy + rr} Q ${cx - rr * 1.1} ${cy - rr * 0.2} ${cx} ${cy - rr * 1.8} Z`;
+				return (
+					<g key={i} opacity={g} transform={tasi}>
+						{Array.from({length: n}, (_, k) => {
+							const f = (((sn * 0.75 + k / n + k * 0.13) % 1) + 1) % 1;
+							const cx = x0 + ((k + 0.5) * w) / n;
+							const R = Math.min(w / n / 3, 12);
+							if (f < 0.4) {
+								const rr = R * (0.3 + 0.7 * (f / 0.4));
+								return <path key={k} d={damla(cx, y0 + rr * 1.8, rr)} fill={suRenk} />;
+							}
+							const d = (f - 0.4) / 0.6;
+							const cy = y0 + R * 1.8 + (H - R * 2.8) * d * d;
+							return <path key={k} d={damla(cx, cy, R)} fill={suRenk} opacity={1 - ara(d, [0.85, 1], [0, 1])} />;
+						})}
+					</g>
+				);
+			}
 			default:
 				return null;
 		}

@@ -3,7 +3,7 @@ export type Kutu = {x0: number; y0: number; x1: number; y1: number};
 export type StilAdi = 'baslik' | 'mono' | 'kalin' | 'vurgu' | 'not';
 export type RenkAdi = 'faz' | 'notr' | 'toprak' | 'hata' | 'su' | 'grafit' | 'grafitAcik' | 'pirinc' | 'ip' | 'kagit';
 export type DolguAdi = 'yok' | 'kagit' | 'kagitKoyu' | 'beyaz' | 'pirinc' | 'ip' | 'acik' | 'su';
-export type TurAdi = 'tarama' | 'kutu' | 'halka' | 'vida' | 'toprak' | 'kablo' | 'kontak' | 'akis' | 'olcu' | 'yazi';
+export type TurAdi = 'tarama' | 'kutu' | 'halka' | 'vida' | 'toprak' | 'kablo' | 'kontak' | 'akis' | 'olcu' | 'yazi' | 'alev' | 'termometre' | 'damla';
 export type DetayOge = {
 	tur: TurAdi;
 	id?: string;
@@ -47,6 +47,8 @@ export type DetayOge = {
 	dur?: number;
 	seyrel?: {t: number; adet: number};
 	kayma?: number;
+	seviye?: number;
+	dusus?: {t: number; seviye: number};
 };
 export type Stil = {font: 'teknik' | 'mono'; boy: number; kalin: number; ls: number; renk: RenkAdi};
 

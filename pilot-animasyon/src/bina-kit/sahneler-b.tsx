@@ -8,6 +8,8 @@ import * as THREE from 'three';
 import {KESIT, IslakDuvar, KesitEv, Yagmur} from '../noki/kesit';
 import {Agac, Araba, BlokDuvar, Direk, EskiEv, GunesEv, Kutu, KutuEv, P, RanchEv, Serit, Teller} from '../noki/parcalar';
 import type {SahneBilesen} from './sahneler-a';
+import {kameraBeklet, kameraOrnekle} from './sahne-cekirdegi';
+import type {Anahtar} from '../noki/kamera';
 import {KenarEtiketleri} from './sahneler-d';
 import {Delta, RevizyonBulutu} from './pafta';
 import {Etiket, Kimlik, KirmiziDaire, PAFTA, RENK, SERIF, Sahne3D, Sayi, TEKNIK, type V3, ara, tohumlu, useYazi, yumusat} from './temel';
@@ -44,6 +46,8 @@ export type IsaretliEvP = {
 	kutuBaca?: boolean;
 	/** n: 3D nokta (ev merkezine göre), r: piksel yarıçap, etiket: yan yazı. */
 	isaretler: {t: number; n: V3; r?: number; etiket?: string; carpi?: boolean}[];
+	/** yakın plan: t'de kamera n noktasına olcek × genel uzaklıktan bakar; n yoksa genel kadraja döner. */
+	yakin?: {t: number; n?: V3; olcek?: number}[];
 };
 
 /** Evin kaba sınır kutusu (saçak dahil): etiketler bunun dışına yerleşir. */
@@ -97,16 +101,36 @@ const DisEtiket: React.FC<{ax: number; ay: number; r: number; x: number; y: numb
 	);
 };
 
-export const IsaretliEv: SahneBilesen<IsaretliEvP> = ({sn, p, kamera}) => {
+const EV_GENEL: Anahtar[] = [
+	{t: 0, p: [11.5, 7.2, 19], h: [0, 3.6, 0]},
+	{t: 12, p: [10.5, 7.0, 17.5], h: [0, 3.6, 0]},
+];
+/** isaretliEv yakın planı: genel bakış yönünden noktaya olcek × genel uzaklıkla; anahtarlar arasında kamera bekler. */
+const evYakinKamera = (yakin: NonNullable<IsaretliEvP['yakin']>, sure: number): Anahtar[] => {
+	const genel = (t: number): Anahtar => {
+		const u = Math.min(1, t / 12);
+		const [a, b] = EV_GENEL;
+		return {t, p: [a.p[0] + (b.p[0] - a.p[0]) * u, a.p[1] + (b.p[1] - a.p[1]) * u, a.p[2] + (b.p[2] - a.p[2]) * u], h: a.h};
+	};
+	const anahtar = [...yakin].sort((x, y) => x.t - y.t).map((y): Anahtar => {
+		const g = genel(y.t);
+		if (!y.n) return g;
+		const o = Math.min(1, Math.max(0.15, y.olcek ?? 0.4));
+		return {t: y.t, p: [y.n[0] + (g.p[0] - g.h[0]) * o, y.n[1] + (g.p[1] - g.h[1]) * o, y.n[2] + (g.p[2] - g.h[2]) * o], h: y.n};
+	});
+	if (anahtar[0].t > 0.3) anahtar.unshift(genel(0));
+	const yol = kameraBeklet(anahtar);
+	const son = yol[yol.length - 1];
+	return kameraOrnekle([...yol, {...son, t: Math.max(sure, son.t + 1)}]);
+};
+
+export const IsaretliEv: SahneBilesen<IsaretliEvP> = ({sn, sure, p, kamera}) => {
 	const tip = p.ev ?? 'kutu';
 	const pafta = React.useContext(Kimlik) === 'pafta';
 	return (
 		<Sahne3D
 			sn={sn}
-			kamera={kamera ?? [
-				{t: 0, p: [11.5, 7.2, 19], h: [0, 3.6, 0]},
-				{t: 12, p: [10.5, 7.0, 17.5], h: [0, 3.6, 0]},
-			]}
+			kamera={kamera ?? (p.yakin?.length ? evYakinKamera(p.yakin, sure) : EV_GENEL)}
 			golgeAlan={14}
 			ust={(an, izd) => {
 				const kutu = ekranKutusu(tip, izd);
@@ -665,6 +689,8 @@ export type KesitSahneP = {
 	metalBoru?: boolean;
 	/** baca ile: üst katta aynı bacaya bağlı şömine */
 	somine?: boolean;
+	/** baca ile: t'de fırın değişir (eski fırın bacadan kopar, yenisi PVC ile duvardan çıkar; bacada su ısıtıcı kalır). */
+	degisim?: {t: number};
 	/** ruzgar: yağmur belirgin yatık (≈48°) yağar, duvara yandan vurur. */
 	yagmur?: {t: number; ruzgar?: boolean};
 	islak?: {t: number; kuru: number};
@@ -730,7 +756,7 @@ export const KesitSahne: SahneBilesen<KesitSahneP> = ({sn, p, kamera}) => {
 				);
 			}}
 		>
-			<KesitEv k={[solX, 0, 0]} sacak={sacak} kar={p.kar} buz={p.buz} cerceve={p.cerceve} baca={p.baca} pvc={p.pvc} metalBoru={p.metalBoru} somine={p.somine} />
+			<KesitEv k={[solX, 0, 0]} sacak={sacak} kar={p.kar} buz={p.buz} cerceve={p.cerceve} baca={p.baca} pvc={p.pvc} metalBoru={p.metalBoru} somine={p.somine} degisim={p.degisim ? yumusat(ara(sn, [p.degisim.t, p.degisim.t + 1.6], [0, 1])) : undefined} />
 			{p.ikinci ? <KesitEv k={[5.0, 0, 0]} sacak={p.ikinci.sacak} kutuTip={p.ikinci.sacak < 0.2} baca={p.ikinci.baca} pvc={p.ikinci.pvc} /> : null}
 			{isl > 0 && p.islak ? <IslakDuvar x={duvar - 0.012} y0={0.5} y1={KESIT.ust} D={KESIT.D} kuru={p.islak.kuru} opak={isl} /> : null}
 			{yag > 0 ? <Yagmur sn={sn} opak={yag} alan={[-24, 14, 0, 13, -7, 2.5]} egim={p.yagmur?.ruzgar ? 1.1 : 0.38} /> : null}
