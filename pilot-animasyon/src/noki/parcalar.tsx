@@ -542,8 +542,8 @@ export const EskiEv: React.FC<{k: V3; w?: number; d?: number; tip?: 'kirma' | 'b
 			{/* hazır şöminenin sidingli kutusu: sağ kalkan duvarı boyunca (kameraya dönük, pencereden uzak) çatı hizasının üstüne çıkar, metal başlıklı */}
 			{kutuBaca ? (
 				<group userData={{denetim: {disi: true}}}>
-					<Kutu b={[0.9, H + 1.9, 0.9]} k={[w / 2 + 0.47, 0, -2.55]} renk="#ffffff" map={duvar} cizgi={0.45} denetim={{disi: true}} />
-					<Kutu b={[1.05, 0.14, 1.05]} k={[w / 2 + 0.47, H + 1.9, -2.55]} renk="#7d8186" cizgi={0.5} denetim={{disi: true}} />
+					<Kutu b={[0.9, H + 1.5, 0.9]} k={[w / 2 + 0.47, 0, -2.55]} renk="#ffffff" map={duvar} cizgi={0.45} denetim={{disi: true}} />
+					<Kutu b={[1.05, 0.14, 1.05]} k={[w / 2 + 0.47, H + 1.5, -2.55]} renk="#7d8186" cizgi={0.5} denetim={{disi: true}} />
 				</group>
 			) : null}
 			{/* yoğuşmalı kombinin iki beyaz PVC borusu: yan duvardan dışarı (emiş + egzoz) */}
