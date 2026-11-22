@@ -414,7 +414,7 @@ const kirmaCatiGeo = (W: number, D: number, o: number, egim: number) => {
 };
 
 /** kar: çatıda kar örtüsü; buz: saçak kenarında buz sırtı + sarkıtlar (yalnız beşik çatı; kırma çatıda yok sayılır). */
-export const EskiEv: React.FC<{k: V3; w?: number; d?: number; tip?: 'kirma' | 'beşik'; don?: number; saydam?: number; kar?: boolean; buz?: boolean; o?: number; yan?: number; leke?: number; baca?: boolean; pvc?: boolean}> = ({
+export const EskiEv: React.FC<{k: V3; w?: number; d?: number; tip?: 'kirma' | 'beşik'; don?: number; saydam?: number; kar?: boolean; buz?: boolean; o?: number; yan?: number; leke?: number; baca?: boolean; pvc?: boolean; metalBoru?: boolean; kutuBaca?: boolean}> = ({
 	k,
 	w = 7.6,
 	d = 6.8,
@@ -427,6 +427,8 @@ export const EskiEv: React.FC<{k: V3; w?: number; d?: number; tip?: 'kirma' | 'b
 	leke = 0,
 	baca = false,
 	pvc = false,
+	metalBoru = false,
+	kutuBaca = false,
 }) => {
 	const H = 5.7;
 	const egim = 0.42;
@@ -528,6 +530,20 @@ export const EskiEv: React.FC<{k: V3; w?: number; d?: number; tip?: 'kirma' | 'b
 				<group userData={{denetim: {disi: true}}}>
 					<Kutu b={[0.85, H + 2.0 - (H - 0.6), 0.75]} k={[-w / 4, H - 0.6, -0.75]} renk="#a4553d" cizgi={0.5} cizgiRenk="#6e3324" denetim={{disi: true}} />
 					<Kutu b={[1.0, 0.14, 0.9]} k={[-w / 4, H + 2.0, -0.75]} renk="#8a8178" cizgi={0.5} denetim={{disi: true}} />
+				</group>
+			) : null}
+			{/* çatıdan çıkan ince metal baca borusu (yoğuşmasız kombi: çift cidarlı boru) */}
+			{metalBoru ? (
+				<group userData={{denetim: {disi: true}}}>
+					<Kutu b={[0.2, 1.9, 0.2]} k={[w / 4, H, -0.8]} renk="#9a9ea4" cizgi={0.5} denetim={{disi: true}} />
+					<Kutu b={[0.36, 0.12, 0.36]} k={[w / 4, H + 1.9, -0.8]} renk="#6f7378" cizgi={0.5} denetim={{disi: true}} />
+				</group>
+			) : null}
+			{/* hazır şöminenin sidingli kutusu: sağ kalkan duvarı boyunca (kameraya dönük, pencereden uzak) çatı hizasının üstüne çıkar, metal başlıklı */}
+			{kutuBaca ? (
+				<group userData={{denetim: {disi: true}}}>
+					<Kutu b={[0.9, H + 1.9, 0.9]} k={[w / 2 + 0.47, 0, -2.55]} renk="#ffffff" map={duvar} cizgi={0.45} denetim={{disi: true}} />
+					<Kutu b={[1.05, 0.14, 1.05]} k={[w / 2 + 0.47, H + 1.9, -2.55]} renk="#7d8186" cizgi={0.5} denetim={{disi: true}} />
 				</group>
 			) : null}
 			{/* yoğuşmalı kombinin iki beyaz PVC borusu: yan duvardan dışarı (emiş + egzoz) */}

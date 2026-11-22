@@ -183,6 +183,9 @@ const Boru: React.FC<{yol: V3[]; r?: number}> = ({yol, r = 0.11}) => {
 };
 
 export type AkisP = {
+	/** kesitte kazan + tuğla baca kanalı (su ısıtıcıyla) / kazan + yan duvardan PVC borular */
+	baca?: boolean;
+	pvc?: boolean;
 	/** Akış yolları (sahne koordinatı). boru: saydam boru çiz. t: başlama saniyesi. */
 	yollar: {noktalar: V3[]; tur?: 'su' | 'isi' | 'hava'; boru?: boolean; t?: number; adet?: number; hiz?: number; etiket?: string}[];
 	/** Arka plan: kesit ev (varsayılan) ya da yok. */
@@ -215,7 +218,7 @@ export const Akis: SahneBilesen<AkisP> = ({sn, p, kamera}) => {
 			return girdi.length ? <KenarEtiketleri kutu={kutu} etiketler={girdi} /> : null;
 		}}
 	>
-		{p.kesit !== false ? <KesitEv k={[0, 0, 0]} sacak={0.6} kar={p.kar} buz={p.buz} /> : null}
+		{p.kesit !== false ? <KesitEv k={[0, 0, 0]} sacak={0.6} kar={p.kar} buz={p.buz} baca={p.baca} pvc={p.pvc} /> : null}
 		{p.yollar.map((y, i) => {
 			const op = ara(sn, [y.t ?? 0, (y.t ?? 0) + 0.5], [0, 1]);
 			return (
@@ -375,7 +378,9 @@ export const AbKiyas: SahneBilesen<AbKiyasP> = ({sn, p, kamera}) => {
 				// kamera tek eve yakınken başlık 150 px'e sıkışıp çatının üstüne biniyordu: sıkışacağı yerde söner
 				const baslikGor = ara(hamY, [70, 140], [0, 1]);
 				return taraflar.map((s, i) => {
-					const ust = {...izd([s.x, EV_YUK[s.ev] + tablaH + 1.0, 0]), y: baslikY};
+					// bacalı evde başlık sağa kayar: baca evin sol çeyreğinden yükselir, başlığın "A" harfine biniyordu
+					const ham = izd([s.x, EV_YUK[s.ev] + tablaH + 1.0, 0]);
+					const ust = {...ham, x: ham.x + (s.baca ? 90 : 0), y: baslikY};
 					const alt = izd([s.x, 0, 4.8]);
 					const op = ara(sn, [(s.t ?? 0) + 0.3, (s.t ?? 0) + 0.8], [0, 1]);
 					const dop = ara(sn, [p.tDeger ?? 2, (p.tDeger ?? 2) + 0.5], [0, 1]);

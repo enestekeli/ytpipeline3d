@@ -3347,6 +3347,82 @@
      }
     ]
    }
+  },
+  {
+   "ad": "vurguSira-baca2",
+   "tip": "vurguSira",
+   "p": {
+    "etiket": "Seen from the sidewalk",
+    "evler": [
+     {
+      "tip": "besik",
+      "baca": true,
+      "t": 0.5,
+      "vurgu": "turuncu"
+     },
+     {
+      "tip": "kirma",
+      "metalBoru": true,
+      "t": 1.2,
+      "vurgu": "turuncu"
+     },
+     {
+      "tip": "kirma",
+      "pvc": true,
+      "t": 1.9,
+      "vurgu": "turuncu"
+     },
+     {
+      "tip": "kutu",
+      "t": 2.6,
+      "vurgu": "soru"
+     }
+    ]
+   }
+  },
+  {
+   "ad": "isaretliEv-kutubaca2",
+   "tip": "isaretliEv",
+   "p": {
+    "ev": "besik",
+    "kisaSacak": true,
+    "kutuBaca": true,
+    "isaretler": [
+     {
+      "etiket": "Sided box",
+      "n": "kutu-baca",
+      "r": 50,
+      "t": 1
+     },
+     {
+      "etiket": "Metal pipe",
+      "n": "metal-boru",
+      "r": 40,
+      "t": 2
+     }
+    ],
+    "metalBoru": true
+   }
+  },
+  {
+   "ad": "akis-baca2",
+   "tip": "akis",
+   "p": {
+    "baca": true,
+    "yollar": [
+     {
+      "boru": true,
+      "etiket": "Furnace + water heater",
+      "noktalar": [
+       "su-isitici",
+       "kazan",
+       "baca-ust"
+      ],
+      "t": 1,
+      "tur": "isi"
+     }
+    ]
+   }
   }
  ]
 }
