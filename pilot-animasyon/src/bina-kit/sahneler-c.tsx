@@ -370,7 +370,7 @@ export const AbKiyas: SahneBilesen<AbKiyasP> = ({sn, p, kamera}) => {
 			golgeAlan={22}
 			ust={(an, izd) => {
 				// iki başlık aynı satırda (perspektifte biri yukarı kaçmasın), antet şeridinin ve üst kenarın altında
-				const hamY = Math.min(...taraflar.map((s) => izd([s.x, EV_YUK[s.ev] + tablaH + 1.0, 0]).y));
+				const hamY = Math.min(...taraflar.map((s) => izd([s.x, EV_YUK[s.ev] + (s.baca ? 0.6 : 0) + tablaH + 1.0, 0]).y));
 				const baslikY = Math.max(150, hamY);
 				// kamera tek eve yakınken başlık 150 px'e sıkışıp çatının üstüne biniyordu: sıkışacağı yerde söner
 				const baslikGor = ara(hamY, [70, 140], [0, 1]);

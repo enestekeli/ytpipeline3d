@@ -526,8 +526,8 @@ export const EskiEv: React.FC<{k: V3; w?: number; d?: number; tip?: 'kirma' | 'b
 			{/* tuğla baca: arka yamaçtan, mahyanın 1 m üstüne çıkar (çatıyı deler: denetim dışı) */}
 			{baca ? (
 				<group userData={{denetim: {disi: true}}}>
-					<Kutu b={[0.85, H + 2.6 - (H - 0.6), 0.75]} k={[-w / 4, H - 0.6, -0.75]} renk="#a4553d" cizgi={0.5} cizgiRenk="#6e3324" denetim={{disi: true}} />
-					<Kutu b={[1.0, 0.14, 0.9]} k={[-w / 4, H + 2.6, -0.75]} renk="#8a8178" cizgi={0.5} denetim={{disi: true}} />
+					<Kutu b={[0.85, H + 2.0 - (H - 0.6), 0.75]} k={[-w / 4, H - 0.6, -0.75]} renk="#a4553d" cizgi={0.5} cizgiRenk="#6e3324" denetim={{disi: true}} />
+					<Kutu b={[1.0, 0.14, 0.9]} k={[-w / 4, H + 2.0, -0.75]} renk="#8a8178" cizgi={0.5} denetim={{disi: true}} />
 				</group>
 			) : null}
 			{/* yoğuşmalı kombinin iki beyaz PVC borusu: yan duvardan dışarı (emiş + egzoz) */}
