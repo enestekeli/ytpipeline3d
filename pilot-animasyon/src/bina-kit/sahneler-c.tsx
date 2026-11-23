@@ -622,7 +622,9 @@ export const ZamanRayi: SahneBilesen<ZamanRayiP> = ({sn, p, kamera}) => {
 	const xYil = (y: number) => -L / 2 + ((y - p.bas) / (p.son - p.bas)) * L;
 	const adim = p.adim ?? 10;
 	const yillar: number[] = [];
-	for (let y = Math.ceil(p.bas / adim) * adim; y <= p.son; y += adim) if (Math.abs(y - p.bas) >= 3 && Math.abs(y - p.son) >= 3) yillar.push(y);
+	// uç yıllara ve olay yıllarına çok yakın ara çentik yazısı atlanır ("20202025", "18991900" iç içe geçiyordu)
+	const pay = Math.max(3, adim * 0.6);
+	for (let y = Math.ceil(p.bas / adim) * adim; y <= p.son; y += adim) if (Math.abs(y - p.bas) >= pay && Math.abs(y - p.son) >= pay && p.olaylar.every((o) => Math.abs(y - o.yil) >= pay || y === o.yil)) yillar.push(y);
 	yillar.unshift(p.bas);
 	yillar.push(p.son);
 	const yazi = useYazi();
