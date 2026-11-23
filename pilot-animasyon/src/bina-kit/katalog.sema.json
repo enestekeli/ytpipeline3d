@@ -39,7 +39,7 @@
       "evler": { "tur": "dizi", "zorunlu": true, "enAzOge": 3, "enFazlaOge": 7, "oge": { "tur": "nesne", "alanlar": {
         "tip": { "tur": "secenek", "zorunlu": true, "secenek": ["kutu", "egimli", "kirma", "besik", "ranch"] },
         "vurgu": { "tur": "secenek", "secenek": ["turuncu", "kirmizi", "x", "soru"] }, "t": { "tur": "zaman" }, "baca": { "tur": "mantik" }, "pvc": { "tur": "mantik" }, "metalBoru": { "tur": "mantik" }, "kutuBaca": { "tur": "mantik" } } } },
-      "etiket": { "tur": "metin", "enFazla": 28 }, "iptal": { "tur": "zaman" } } },
+      "etiket": { "tur": "metin", "enFazla": 28 }, "iptal": { "tur": "zaman" }, "yakin": { "tur": "mantik" } } },
     "isaretliEv": { "enAzSure": 4, "p": {
       "ev": { "tur": "secenek", "secenek": ["kutu", "egimli", "kirma", "besik"] }, "kar": { "tur": "mantik" }, "buz": { "tur": "mantik" },
       "kisaSacak": { "tur": "mantik" }, "baca": { "tur": "mantik" }, "pvc": { "tur": "mantik" }, "metalBoru": { "tur": "mantik" }, "kutuBaca": { "tur": "mantik" }, "leke": { "tur": "nesne", "alanlar": { "t": { "tur": "zaman", "zorunlu": true } } },
@@ -196,7 +196,7 @@
     "noktaHarita": { "enAzSure": 5, "p": {
       "harita": { "tur": "secenek", "secenek": ["abd", "britanya"] },
       "bolgeler": { "tur": "dizi", "zorunlu": true, "enAzOge": 1, "enFazlaOge": 5, "oge": { "tur": "nesne", "alanlar": {
-        "lon": { "tur": "dizi", "enAzOge": 2, "enFazlaOge": 2, "oge": { "tur": "sayi" } }, "lat": { "tur": "dizi", "enAzOge": 2, "enFazlaOge": 2, "oge": { "tur": "sayi" } },
+        "lon": { "tur": "dizi", "enAzOge": 2, "enFazlaOge": 2, "oge": { "tur": "sayi" } }, "lat": { "tur": "dizi", "enAzOge": 2, "enFazlaOge": 2, "oge": { "tur": "sayi" } }, "poligon": { "tur": "dizi", "enAzOge": 3, "enFazlaOge": 40, "oge": { "tur": "dizi", "enAzOge": 2, "enFazlaOge": 2, "oge": { "tur": "sayi" } } },
         "t": { "tur": "zaman", "zorunlu": true }, "etiket": { "tur": "metin", "enFazla": 16 }, "renk": { "tur": "renk" } } } } } },
     "icMekan": { "enAzSure": 4, "p": {
       "oda": { "tur": "secenek", "secenek": ["oturma", "yatak"] }, "pencere": { "tur": "mantik" },

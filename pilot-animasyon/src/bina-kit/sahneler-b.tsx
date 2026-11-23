@@ -312,32 +312,47 @@ const icinde = (x: number, y: number, pol: [number, number][]) => {
 	return ic;
 };
 
-type Bolge = {lon?: [number, number]; lat?: [number, number]; t: number; etiket?: string; renk?: string};
+type Bolge = {lon?: [number, number]; lat?: [number, number]; poligon?: [number, number][]; t: number; etiket?: string; renk?: string};
 export type NoktaHaritaP = {
 	harita?: keyof typeof HARITALAR;
-	/** Boylam ve/veya enlem aralığına göre bölgeler; t: belirme saniyesi. İç içe kutularda nokta en küçük kutuya düşer. */
+	/** Boylam ve/veya enlem aralığına ya da [lon, lat] çokgenine (eyalet sınırlarını izleyen bölge) göre bölgeler; t: belirme saniyesi.
+	 *  İç içe bölgelerde nokta en küçük bölgeye düşer. */
 	bolgeler: Bolge[];
 	adim?: number;
 };
 
 type Nokta = {x: number; z: number; lon: number; lat: number; r: number};
+/** Bölgenin sınırı var mı (kutu ya da çokgen); yoksa "bütün ülke" başlığıdır. */
+const sinirli = (g: Bolge) => !!(g.lon || g.lat || g.poligon);
+/** Nokta bölgenin içinde mi: çokgen verildiyse çokgen, yoksa kutu. */
+const kapsar = (g: Bolge, lon: number, lat: number) =>
+	g.poligon ? icinde(lon, lat, g.poligon) : (!g.lon || (lon >= g.lon[0] && lon < g.lon[1])) && (!g.lat || (lat >= g.lat[0] && lat < g.lat[1]));
+/** Aynı sınır (aynı kutu ya da aynı çokgen) mı: ikinci kez verilen bölge ilkinin etiketini değiştirir. */
+const sinirAnahtari = (g: Bolge) => JSON.stringify([g.lon ?? null, g.lat ?? null, g.poligon ?? null]);
+const bolgeAlani = (g: Bolge) => {
+	if (g.poligon) {
+		let a = 0;
+		for (let i = 0, j = g.poligon.length - 1; i < g.poligon.length; j = i++) a += (g.poligon[j][0] + g.poligon[i][0]) * (g.poligon[j][1] - g.poligon[i][1]);
+		return Math.abs(a / 2);
+	}
+	return (g.lon ? g.lon[1] - g.lon[0] : 360) * (g.lat ? g.lat[1] - g.lat[0] : 180);
+};
 // sınırlı bölgeler (lon/lat verilmiş) önce: "bütün ülke" bölgesi listenin başında olsa da yalnız kalan noktaları alır
 const bolgeBul = (n: Nokta, bolgeler: Bolge[]) => {
-	const uyar = (g: Bolge) => (!g.lon || (n.lon >= g.lon[0] && n.lon < g.lon[1])) && (!g.lat || (n.lat >= g.lat[0] && n.lat < g.lat[1]));
+	const uyar = (g: Bolge) => kapsar(g, n.lon, n.lat);
 	// koordinatsız bölge ("bütün ülke", "Not every year") nokta boyamaz: kalan noktaları koyulaştırınca gelecek
 	// bölgelerin şekli önceden görünüyordu; onun etiketi haritanın üstünde başlık olur
 	// iç içe kutularda nokta EN KÜÇÜK (en özel) kutuya düşer: güney İngiltere İngiltere'nin içindeyken kendi
 	// noktası ve etiketi olur (2026-11-20: ilk eşleşen kazandığı için iç bölgenin etiketi dıştakinin yerine geçiyordu).
 	// Aynı kutu iki kez verilirse ilki kalır (sonraki etiketi değiştirir).
-	const alan = (g: Bolge) => (g.lon ? g.lon[1] - g.lon[0] : 360) * (g.lat ? g.lat[1] - g.lat[0] : 180);
 	let en = -1;
 	bolgeler.forEach((g, i) => {
-		if (!(g.lon || g.lat) || !uyar(g)) return;
-		if (en < 0 || alan(g) < alan(bolgeler[en]) - 1e-9) en = i;
+		if (!sinirli(g) || !uyar(g)) return;
+		if (en < 0 || bolgeAlani(g) < bolgeAlani(bolgeler[en]) - 1e-9) en = i;
 	});
 	return en;
 };
-const sinirsiz = (g: Bolge) => !g.lon && !g.lat;
+const sinirsiz = (g: Bolge) => !sinirli(g);
 
 /** Rengi verilmeyen bölgelerin sırayla aldığı renkler; bölge dışı noktalar ZEMIN_NOKTA rengindedir. */
 const BOLGE_RENK = ['#b5523b', '#2f6f8f', '#d29a3a', '#5f8a4c', '#7a5c8e'];
@@ -347,13 +362,12 @@ const TUM_ULKE = '#9d9384';
 const bolgeRengi = (bolgeler: Bolge[], bi: number) => {
 	const b = bolgeler[bi];
 	if (b?.renk) return b.renk;
-	if (b && !b.lon && !b.lat) return TUM_ULKE;
+	if (b && !sinirli(b)) return TUM_ULKE;
 	// aynı kutu ikinci kez verildiyse (etiketi değiştirmek için) ilk bölgenin rengini alır: noktalar ikinci
 	// renge dönüp lejant karesi ilk renkte kalıyordu (2026-11-22 baca videosu, "82% heat pump")
-	const ayniKutu = (g: Bolge) => JSON.stringify(g.lon ?? null) === JSON.stringify(b?.lon ?? null) && JSON.stringify(g.lat ?? null) === JSON.stringify(b?.lat ?? null);
-	const ilk = bolgeler.findIndex((g, j) => j < bi && (g.lon || g.lat) && ayniKutu(g));
+	const ilk = bolgeler.findIndex((g, j) => j < bi && sinirli(g) && sinirAnahtari(g) === sinirAnahtari(b));
 	if (ilk >= 0) return bolgeRengi(bolgeler, ilk);
-	const tekil = bolgeler.slice(0, bi + 1).filter((g, j) => (g.lon || g.lat) && !bolgeler.slice(0, j).some((h) => (h.lon || h.lat) && JSON.stringify(h.lon ?? null) === JSON.stringify(g.lon ?? null) && JSON.stringify(h.lat ?? null) === JSON.stringify(g.lat ?? null)));
+	const tekil = bolgeler.slice(0, bi + 1).filter((g, j) => sinirli(g) && !bolgeler.slice(0, j).some((h) => sinirli(h) && sinirAnahtari(h) === sinirAnahtari(g)));
 	const sira = tekil.length - 1;
 	return BOLGE_RENK[Math.max(0, sira) % BOLGE_RENK.length];
 };
@@ -376,9 +390,7 @@ const Noktalar: React.FC<{sn: number; nokta: Nokta[]; bolgeler: Bolge[]; boy: nu
 			c.set(ZEMIN_NOKTA);
 			let zip = 0;
 			bolgeler.forEach((g, k) => {
-				if (!(g.lon || g.lat)) return;
-				if (g.lon && !(n.lon >= g.lon[0] && n.lon < g.lon[1])) return;
-				if (g.lat && !(n.lat >= g.lat[0] && n.lat < g.lat[1])) return;
+				if (!sinirli(g) || !kapsar(g, n.lon, n.lat)) return;
 				const u = yumusat(ara(sn, [g.t + n.r * 0.8, g.t + n.r * 0.8 + 0.4], [0, 1]));
 				if (u <= 0) return;
 				c.lerp(new THREE.Color(bolgeRengi(bolgeler, k)), u);
@@ -430,13 +442,12 @@ export const NoktaHarita: SahneBilesen<NoktaHaritaP> = ({sn, p, kamera}) => {
 	// noktası kalmayan sınırlı bölge (önceki bir bölgeyle aynı kutu): o bölgenin etiketini değiştirir
 	const hedef = p.bolgeler.map((b, i) => {
 		if (sinirsiz(b) || merkezler[i]) return i;
-		const j = p.bolgeler.findIndex((g, k) => k < i && merkezler[k] && JSON.stringify(g.lon ?? null) === JSON.stringify(b.lon ?? null) && JSON.stringify(g.lat ?? null) === JSON.stringify(b.lat ?? null));
+		const j = p.bolgeler.findIndex((g, k) => k < i && merkezler[k] && sinirAnahtari(g) === sinirAnahtari(b));
 		if (j >= 0) return j;
 		// kutusu öncekilerin içinde kalan bölge: noktalarının çoğunu alan bölgeye bağlanır
 		const say = new Map<number, number>();
 		for (const n of nokta) {
-			const uy = (!b.lon || (n.lon >= b.lon[0] && n.lon < b.lon[1])) && (!b.lat || (n.lat >= b.lat[0] && n.lat < b.lat[1]));
-			if (uy) {
+			if (kapsar(b, n.lon, n.lat)) {
 				const k = bolgeBul(n, p.bolgeler);
 				if (k >= 0) say.set(k, (say.get(k) ?? 0) + 1);
 			}
@@ -514,24 +525,40 @@ export type VurguSiraP = {
 	etiket?: string;
 	/** Bu anda etiketin (yaygın cevap) üstü kırmızı çizgiyle çizilir, soru işaretleri söner. */
 	iptal?: number;
+	/** true: kamera vurgulanan her eve kendi t'sinde yaklaşır (baca, borular okunur), sonunda sıraya geri açılır. */
+	yakin?: boolean;
 };
 
 /** Renk kabuğu boyutu: yalnız duvar gövdesini sarar, çatıya/saçağa girmez. */
 const kabuk = (tip: EvTip, h: number): [number, number, number] =>
 	tip === 'ranch' ? [8.2, 3.26, 6.64] : tip === 'kirma' || tip === 'besik' ? [6.72, 5.62, 6.32] : tip === 'egimli' ? [5.52, 5.3, 6.12] : [5.52, h - 0.02, 6.12];
 
-export const VurguSira: SahneBilesen<VurguSiraP> = ({sn, p, kamera}) => {
+export const VurguSira: SahneBilesen<VurguSiraP> = ({sn, sure, p, kamera}) => {
 	const ad = 10.8; // komşu saçaklar perspektifte değmesin
 	const x0 = (-(p.evler.length - 1) * ad) / 2;
 	// kadraj ev sayısına göre: sıranın tamamı + iki yanda 4 m pay
 	const uz = Math.max(30, (((p.evler.length - 1) * ad) / 2 + 8.5) * 2.15);
+	const genel: Anahtar[] = [
+		{t: 0, p: [2, uz * 0.16, uz], h: [0, 6.2, -3]},
+		{t: 12, p: [1.5, uz * 0.16, uz * 0.95], h: [0, 6.2, -3]},
+	];
+	// yakın plan: isaretliEv'in bakış yönünden (sağ önden), evin 0,6'sı uzaklıktan; yan duvardaki borular ve çatıdaki baca okunur
+	const yakinKam = (): Anahtar[] => {
+		const sirali = p.evler.map((e, i) => ({e, i})).filter(({e}) => e.vurgu && e.t !== undefined).sort((a, b) => a.e.t! - b.e.t!);
+		if (!sirali.length) return genel;
+		const anahtar: Anahtar[] = [{...genel[0]}];
+		for (const {e, i} of sirali) {
+			const x = x0 + i * ad;
+			anahtar.push({t: e.t! + 0.5, p: [x + 6.9, 5.8, 8.4], h: [x, 3.6, -3]});
+		}
+		const son = anahtar[anahtar.length - 1];
+		const geri = Math.max(son.t + 2.2, sure - 1.2);
+		return kameraOrnekle([...kameraBeklet(anahtar), {...son, t: geri - 1.4}, {...genel[0], t: geri}, {...genel[0], t: Math.max(sure, geri + 0.5)}].sort((a, b) => a.t - b.t));
+	};
 	return (
 		<Sahne3D
 			sn={sn}
-			kamera={kamera ?? [
-				{t: 0, p: [2, uz * 0.16, uz], h: [0, 6.2, -3]},
-				{t: 12, p: [1.5, uz * 0.16, uz * 0.95], h: [0, 6.2, -3]},
-			]}
+			kamera={kamera ?? (p.yakin ? yakinKam() : genel)}
 			// uzun sırada kamera 60–100 m geride: varsayılan sis (40–140) evleri soldurur, sis kameraya göre ötelenir
 			sis={[uz + 20, uz * 2.6 + 60]}
 			golgeAlan={30}
