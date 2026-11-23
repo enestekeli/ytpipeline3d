@@ -3488,6 +3488,92 @@
      }
     ]
    }
+  },
+  {
+   "ad": "isaretliEv-tuglaon",
+   "tip": "isaretliEv",
+   "p": {
+    "ev": "kirma",
+    "tuglaOn": true,
+    "isaretler": [
+     {
+      "etiket": "Brick front",
+      "n": "pencere-ust-sol",
+      "r": 50,
+      "t": 1
+     },
+     {
+      "etiket": "Siding side",
+      "n": "yan-pencere-ust",
+      "r": 44,
+      "t": 2
+     }
+    ]
+   }
+  },
+  {
+   "ad": "isaretliEv-tuglaon-besik",
+   "tip": "isaretliEv",
+   "p": {
+    "ev": "besik",
+    "kisaSacak": true,
+    "tuglaOn": true,
+    "isaretler": [
+     {
+      "etiket": "Brick face",
+      "n": "pencere-alt",
+      "r": 50,
+      "t": 1
+     }
+    ]
+   }
+  },
+  {
+   "ad": "abKiyas-tuglaon",
+   "tip": "abKiyas",
+   "p": {
+    "sol": {
+     "baslik": "Old house",
+     "deger": "Solid brick",
+     "ev": "besik",
+     "t": 0.3,
+     "tuglaTum": true
+    },
+    "sag": {
+     "baslik": "New house",
+     "deger": "Brick face",
+     "ev": "kirma",
+     "tuglaOn": true,
+     "t": 1.2
+    },
+    "tDeger": 3,
+    "vurgu": "sag"
+   }
+  },
+  {
+   "ad": "vurguSira-tuglaon",
+   "tip": "vurguSira",
+   "p": {
+    "etiket": "Brick on the front",
+    "evler": [
+     {
+      "tip": "kirma",
+      "tuglaOn": true,
+      "vurgu": "turuncu",
+      "t": 1
+     },
+     {
+      "tip": "besik",
+      "t": 1.6
+     },
+     {
+      "tip": "kirma",
+      "tuglaOn": true,
+      "vurgu": "turuncu",
+      "t": 2.2
+     }
+    ]
+   }
   }
  ]
 }

@@ -29,8 +29,8 @@ const TerasSira: React.FC<{k: V3}> = ({k}) => (
 	</group>
 );
 /** kar/buz yalnız beşik çatıda ve kulübede çizilir (derleyici diğer tiplerde reddeder). */
-const Ev: React.FC<{tip: EvTip; k: V3; kar?: boolean; buz?: boolean; baca?: boolean; pvc?: boolean}> = ({tip, k, kar, buz, baca, pvc}) =>
-	tip === 'ranch' ? <RanchEv k={k} /> : tip === 'kulube' ? <Kulube k={k} kar={kar} buz={buz} /> : tip === 'teras' ? <TerasSira k={k} /> : tip === 'kutu' ? <KutuEv k={k} w={5.4} d={6.0} h={5.8} /> : tip === 'egimli' ? <GunesEv k={k} w={5.4} d={6.0} hAlt={5.4} hUst={7.1} /> : <EskiEv k={k} w={6.6} d={6.2} tip={tip === 'besik' ? 'beşik' : 'kirma'} kar={kar} buz={buz} baca={baca} pvc={pvc} />;
+const Ev: React.FC<{tip: EvTip; k: V3; kar?: boolean; buz?: boolean; baca?: boolean; pvc?: boolean; metalBoru?: boolean; kutuBaca?: boolean; tuglaOn?: boolean; tuglaTum?: boolean}> = ({tip, k, kar, buz, baca, pvc, metalBoru, kutuBaca, tuglaOn, tuglaTum}) =>
+	tip === 'ranch' ? <RanchEv k={k} /> : tip === 'kulube' ? <Kulube k={k} kar={kar} buz={buz} /> : tip === 'teras' ? <TerasSira k={k} /> : tip === 'kutu' ? <KutuEv k={k} w={5.4} d={6.0} h={5.8} /> : tip === 'egimli' ? <GunesEv k={k} w={5.4} d={6.0} hAlt={5.4} hUst={7.1} /> : <EskiEv k={k} w={6.6} d={6.2} tip={tip === 'besik' ? 'beşik' : 'kirma'} kar={kar} buz={buz} baca={baca} pvc={pvc} metalBoru={metalBoru} kutuBaca={kutuBaca} tuglaOn={tuglaOn} tuglaTum={tuglaTum} />;
 const EV_YUK: Record<EvTip, number> = {kutu: 6.1, egimli: 7.2, kirma: 7.6, besik: 7.6, teras: 7.6, kulube: 3.0, ranch: 4.5};
 
 /** Vurgu işareti: pafta kimliğinde revizyon bulutu + delta, değilse kırmızı daire. */
@@ -341,8 +341,8 @@ export const Belge: SahneBilesen<BelgeP> = ({sn, p, kamera}) => {
 // ================================================================ B8. A/B YAN YANA KIYAS
 export type AbKiyasP = {
 	/** kar: çatıda kar örtüsü; buz: saçakta buz sırtı + sarkıtlar (besik ve kulube). */
-	sol: {ev: EvTip; baslik: string; deger?: string; t?: number; kar?: boolean; buz?: boolean; baca?: boolean; pvc?: boolean};
-	sag: {ev: EvTip; baslik: string; deger?: string; t?: number; kar?: boolean; buz?: boolean; baca?: boolean; pvc?: boolean};
+	sol: {ev: EvTip; baslik: string; deger?: string; t?: number; kar?: boolean; buz?: boolean; baca?: boolean; pvc?: boolean; metalBoru?: boolean; kutuBaca?: boolean; tuglaOn?: boolean; tuglaTum?: boolean};
+	sag: {ev: EvTip; baslik: string; deger?: string; t?: number; kar?: boolean; buz?: boolean; baca?: boolean; pvc?: boolean; metalBoru?: boolean; kutuBaca?: boolean; tuglaOn?: boolean; tuglaTum?: boolean};
 	/** Değerlerin belirme saniyesi. */
 	tDeger?: number;
 	/** Hangi tarafın değeri vurgu renginde (kırmızı) yazılır; varsayılan sag. Sorunlu taraf solda ise "sol". */
@@ -412,7 +412,7 @@ export const AbKiyas: SahneBilesen<AbKiyasP> = ({sn, p, kamera}) => {
 						{u > 0.01 ? (
 							<group position={[0, (1 - u) * -0.001, 0]} scale={[1, Math.max(0.001, u), 1]}>
 								<group userData={{denetim: {sinif: 'ev'}}}>
-									<Ev tip={s.ev} k={[s.x, tablaH, 0]} kar={s.kar} buz={s.buz} baca={s.baca} pvc={s.pvc} />
+									<Ev tip={s.ev} k={[s.x, tablaH, 0]} kar={s.kar} buz={s.buz} baca={s.baca} pvc={s.pvc} metalBoru={s.metalBoru} kutuBaca={s.kutuBaca} tuglaOn={s.tuglaOn} tuglaTum={s.tuglaTum} />
 								</group>
 							</group>
 						) : null}

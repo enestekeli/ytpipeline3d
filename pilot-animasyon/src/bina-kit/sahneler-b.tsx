@@ -15,7 +15,7 @@ import {Delta, RevizyonBulutu} from './pafta';
 import {Etiket, Kimlik, KirmiziDaire, PAFTA, RENK, SERIF, Sahne3D, Sayi, TEKNIK, type V3, ara, tohumlu, useYazi, yumusat} from './temel';
 
 type EvTip = 'kutu' | 'egimli' | 'kirma' | 'besik' | 'ranch';
-const Ev: React.FC<{tip: EvTip; k: V3; h?: number; kar?: boolean; buz?: boolean; kisa?: boolean; leke?: number; baca?: boolean; pvc?: boolean; metalBoru?: boolean; kutuBaca?: boolean}> = ({tip, k, h, kar, buz, kisa, leke, baca, pvc, metalBoru, kutuBaca}) =>
+const Ev: React.FC<{tip: EvTip; k: V3; h?: number; kar?: boolean; buz?: boolean; kisa?: boolean; leke?: number; baca?: boolean; pvc?: boolean; metalBoru?: boolean; kutuBaca?: boolean; tuglaOn?: boolean; tuglaTum?: boolean}> = ({tip, k, h, kar, buz, kisa, leke, baca, pvc, metalBoru, kutuBaca, tuglaOn, tuglaTum}) =>
 	tip === 'kutu' ? (
 		<KutuEv k={k} w={5.4} d={6.0} h={h ?? 5.8} />
 	) : tip === 'egimli' ? (
@@ -23,9 +23,9 @@ const Ev: React.FC<{tip: EvTip; k: V3; h?: number; kar?: boolean; buz?: boolean;
 	) : tip === 'ranch' ? (
 		<RanchEv k={k} />
 	) : tip === 'kirma' ? (
-		<EskiEv k={k} w={6.6} d={6.2} baca={baca} pvc={pvc} metalBoru={metalBoru} kutuBaca={kutuBaca} />
+		<EskiEv k={k} w={6.6} d={6.2} baca={baca} pvc={pvc} metalBoru={metalBoru} kutuBaca={kutuBaca} tuglaOn={tuglaOn} tuglaTum={tuglaTum} />
 	) : (
-		<EskiEv k={k} w={6.6} d={6.2} tip="beşik" kar={kar} buz={buz} o={kisa ? 0.3 : 0.9} yan={kisa ? 0.06 : 0.4} leke={leke} baca={baca} pvc={pvc} metalBoru={metalBoru} kutuBaca={kutuBaca} />
+		<EskiEv k={k} w={6.6} d={6.2} tip="beşik" kar={kar} buz={buz} o={kisa ? 0.3 : 0.9} yan={kisa ? 0.06 : 0.4} leke={leke} baca={baca} pvc={pvc} metalBoru={metalBoru} kutuBaca={kutuBaca} tuglaOn={tuglaOn} tuglaTum={tuglaTum} />
 	);
 
 // ================================================================ 6. İŞARETLİ EV
@@ -44,6 +44,10 @@ export type IsaretliEvP = {
 	/** çatıdan çıkan metal baca borusu / yan duvarda sidingli şömine kutusu (kirma, besik). */
 	metalBoru?: boolean;
 	kutuBaca?: boolean;
+	/** kirma/besik: ön duvar tek sıra tuğla kaplama (köşeden 0,6 m döner), yanlar ve arka siding. */
+	tuglaOn?: boolean;
+	/** kirma/besik: dört duvar tuğla (eski dolu tuğla ev görünümü). */
+	tuglaTum?: boolean;
 	/** n: 3D nokta (ev merkezine göre), r: piksel yarıçap, etiket: yan yazı. */
 	isaretler: {t: number; n: V3; r?: number; etiket?: string; carpi?: boolean}[];
 	/** yakın plan: t'de kamera n noktasına olcek × genel uzaklıktan bakar; n yoksa genel kadraja döner. */
@@ -190,7 +194,7 @@ export const IsaretliEv: SahneBilesen<IsaretliEvP> = ({sn, sure, p, kamera}) => 
 				});
 			}}
 		>
-			<Ev tip={tip} k={[0, 0, 0]} kar={p.kar} buz={p.buz} kisa={p.kisaSacak} baca={p.baca} pvc={p.pvc} metalBoru={p.metalBoru} kutuBaca={p.kutuBaca} leke={p.leke ? yumusat(ara(sn, [p.leke.t, p.leke.t + 1.6], [0, 1])) : 0} />
+			<Ev tip={tip} k={[0, 0, 0]} kar={p.kar} buz={p.buz} kisa={p.kisaSacak} baca={p.baca} pvc={p.pvc} metalBoru={p.metalBoru} kutuBaca={p.kutuBaca} tuglaOn={p.tuglaOn} tuglaTum={p.tuglaTum} leke={p.leke ? yumusat(ara(sn, [p.leke.t, p.leke.t + 1.6], [0, 1])) : 0} />
 		</Sahne3D>
 	);
 };
@@ -521,7 +525,7 @@ export const NoktaHarita: SahneBilesen<NoktaHaritaP> = ({sn, p, kamera}) => {
 
 // ================================================================ 9. VURGULU SIRA
 export type VurguSiraP = {
-	evler: {tip: EvTip; vurgu?: 'turuncu' | 'kirmizi' | 'x' | 'soru'; t?: number; baca?: boolean; pvc?: boolean; metalBoru?: boolean; kutuBaca?: boolean}[];
+	evler: {tip: EvTip; vurgu?: 'turuncu' | 'kirmizi' | 'x' | 'soru'; t?: number; baca?: boolean; pvc?: boolean; metalBoru?: boolean; kutuBaca?: boolean; tuglaOn?: boolean; tuglaTum?: boolean}[];
 	etiket?: string;
 	/** Bu anda etiketin (yaygın cevap) üstü kırmızı çizgiyle çizilir, soru işaretleri söner. */
 	iptal?: number;
@@ -616,7 +620,7 @@ export const VurguSira: SahneBilesen<VurguSiraP> = ({sn, sure, p, kamera}) => {
 				const u = renkli ? yumusat(ara(sn, [e.t ?? 1, (e.t ?? 1) + 0.6], [0, 1])) * (sn < sonT ? 1 : ara(sn, [sonT, sonT + 0.6], [1, 0.3])) : 0;
 				return (
 					<group key={i}>
-						<Ev tip={e.tip} k={[x, 0, -3]} h={[5.8, 5.5, 5.9, 5.6, 5.7][i % 5]} baca={e.baca} pvc={e.pvc} metalBoru={e.metalBoru} kutuBaca={e.kutuBaca} />
+						<Ev tip={e.tip} k={[x, 0, -3]} h={[5.8, 5.5, 5.9, 5.6, 5.7][i % 5]} baca={e.baca} pvc={e.pvc} metalBoru={e.metalBoru} kutuBaca={e.kutuBaca} tuglaOn={e.tuglaOn} tuglaTum={e.tuglaTum} />
 						{u > 0 ? (
 							<mesh position={[x, kabuk(e.tip, [5.8, 5.5, 5.9, 5.6, 5.7][i % 5])[1] / 2 + 0.01, -3]} userData={{denetim: {disi: true}}}>
 								<boxGeometry args={kabuk(e.tip, [5.8, 5.5, 5.9, 5.6, 5.7][i % 5])} />

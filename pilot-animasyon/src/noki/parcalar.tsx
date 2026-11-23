@@ -40,7 +40,7 @@ const tuval = (w: number, h: number, ciz: (g: CanvasRenderingContext2D) => void,
 };
 
 const dokuOnbellek = new Map<string, THREE.Texture>();
-export const doku = (ad: 'siding' | 'eskiSiding' | 'izgara' | 'blok' | 'kiremit' | 'gunes') => {
+export const doku = (ad: 'siding' | 'eskiSiding' | 'izgara' | 'blok' | 'kiremit' | 'gunes' | 'tugla') => {
 	const var_ = dokuOnbellek.get(ad);
 	if (var_) return var_;
 	let t: THREE.Texture;
@@ -95,6 +95,20 @@ export const doku = (ad: 'siding' | 'eskiSiding' | 'izgara' | 'blok' | 'kiremit'
 					g.moveTo(x, y);
 					g.lineTo(x, y + 32);
 					g.stroke();
+				}
+			}
+		});
+	} else if (ad === 'tugla') {
+		// kırmızı tuğla, şaşırtmalı örgü: doku 0,8 m × 0,54 m (4 tuğla × 8 sıra; tuğla 0,2 m × 0,0675 m harçla)
+		t = tuval(256, 256, (g) => {
+			g.fillStyle = '#d9d2c4';
+			g.fillRect(0, 0, 256, 256);
+			const renkler = ['#a4553d', '#9a4c36', '#ad5e44', '#93503a', '#a85a40'];
+			for (let r = 0; r < 8; r++) {
+				const k = r % 2 ? 32 : 0;
+				for (let c = -1; c < 4; c++) {
+					g.fillStyle = renkler[(r * 3 + c + 5) % renkler.length];
+					g.fillRect(c * 64 + k + 3, r * 32 + 3, 58, 26);
 				}
 			}
 		});
@@ -414,7 +428,7 @@ const kirmaCatiGeo = (W: number, D: number, o: number, egim: number) => {
 };
 
 /** kar: çatıda kar örtüsü; buz: saçak kenarında buz sırtı + sarkıtlar (yalnız beşik çatı; kırma çatıda yok sayılır). */
-export const EskiEv: React.FC<{k: V3; w?: number; d?: number; tip?: 'kirma' | 'beşik'; don?: number; saydam?: number; kar?: boolean; buz?: boolean; o?: number; yan?: number; leke?: number; baca?: boolean; pvc?: boolean; metalBoru?: boolean; kutuBaca?: boolean}> = ({
+export const EskiEv: React.FC<{k: V3; w?: number; d?: number; tip?: 'kirma' | 'beşik'; don?: number; saydam?: number; kar?: boolean; buz?: boolean; o?: number; yan?: number; leke?: number; baca?: boolean; pvc?: boolean; metalBoru?: boolean; kutuBaca?: boolean; tuglaOn?: boolean; tuglaTum?: boolean}> = ({
 	k,
 	w = 7.6,
 	d = 6.8,
@@ -429,7 +443,11 @@ export const EskiEv: React.FC<{k: V3; w?: number; d?: number; tip?: 'kirma' | 'b
 	pvc = false,
 	metalBoru = false,
 	kutuBaca = false,
+	tuglaOn = false,
+	tuglaTum = false,
 }) => {
+	// tuğla kaplamanın kalınlığı: ön duvar öğeleri (pencere, kapı) bunun önüne çıkar
+	const tk = tuglaOn || tuglaTum ? 0.1 : 0;
 	const H = 5.7;
 	const egim = 0.42;
 	const duvar = tekrarliDoku('eskiSiding', w / 2.4, H / 2.4);
@@ -516,15 +534,25 @@ export const EskiEv: React.FC<{k: V3; w?: number; d?: number; tip?: 'kirma' | 'b
 						: null}
 				</group>
 			)}
-			{/* pencereler (turuncu çerçeve) */}
-			<Pencere eski w={1.7} h={1.0} k={[-1.6, 3.7, on]} />
-			<Pencere eski w={1.7} h={1.0} k={[1.6, 3.7, on]} />
-			<Pencere eski w={2.4} h={1.8} k={[1.0, 0.75, on]} />
-			<Pencere eski w={0.8} h={1.0} k={[w / 2, 3.8, -1.4]} don={[0, Math.PI / 2, 0]} />
+			{/* tuğla ön cephe (yeni evin "tuğla yüzü"): yalnız ön duvarda tek sıra tuğla kaplama, köşeden 0,6 m yanlara döner; yanlar ve arka siding kalır */}
+			{tuglaOn || tuglaTum ? (
+				<group userData={{denetim: {disi: true}}}>
+					<Kutu b={[w + 0.12, H - 0.4, 0.1]} k={[0, 0.4, on + 0.05]} renk="#ffffff" map={tekrarliDoku('tugla', (w + 0.12) / 0.8, (H - 0.4) / 0.54)} cizgi={0.4} cizgiRenk="#6e3324" denetim={{disi: true}} />
+					{tuglaTum ? <Kutu b={[w + 0.12, H - 0.4, 0.1]} k={[0, 0.4, -on - 0.05]} renk="#ffffff" map={tekrarliDoku('tugla', (w + 0.12) / 0.8, (H - 0.4) / 0.54)} cizgi={0.4} cizgiRenk="#6e3324" denetim={{disi: true}} /> : null}
+					{[1, -1].map((sx) => (
+						<Kutu key={sx} b={[0.1, H - 0.4, tuglaTum ? d : 0.6]} k={[sx * (w / 2 + 0.05), 0.4, tuglaTum ? 0 : on - 0.3]} renk="#ffffff" map={tekrarliDoku('tugla', (tuglaTum ? d : 0.6) / 0.8, (H - 0.4) / 0.54)} cizgi={0.4} cizgiRenk="#6e3324" denetim={{disi: true}} />
+					))}
+				</group>
+			) : null}
+			{/* pencereler (turuncu çerçeve); tuğla cephede tuğlanın önüne çıkar */}
+			<Pencere eski w={1.7} h={1.0} k={[-1.6, 3.7, on + tk]} />
+			<Pencere eski w={1.7} h={1.0} k={[1.6, 3.7, on + tk]} />
+			<Pencere eski w={2.4} h={1.8} k={[1.0, 0.75, on + tk]} />
+			<Pencere eski w={0.8} h={1.0} k={[w / 2 + (tuglaTum ? 0.1 : 0), 3.8, -1.4]} don={[0, Math.PI / 2, 0]} />
 			{/* üst yan pencerenin arka üst köşesinden aşağı inen koyu yağmur izi (kalkan duvarında) */}
 			{leke > 0 ? <Kutu b={[0.024, 2.0 * leke, 0.13]} k={[w / 2 + 0.012, 4.32 - 2.0 * leke, -1.9]} renk="#6b5d4c" cizgi={0} golgeAt={false} denetim={{disi: true}} /> : null}
-			<Pencere eski w={0.8} h={1.0} k={[w / 2, 1.4, 1.2]} don={[0, Math.PI / 2, 0]} />
-			<Pencere eski w={0.8} h={1.0} k={[-w / 2, 3.8, 1.2]} don={[0, -Math.PI / 2, 0]} />
+			<Pencere eski w={0.8} h={1.0} k={[w / 2 + (tuglaTum ? 0.1 : 0), 1.4, 1.2]} don={[0, Math.PI / 2, 0]} />
+			<Pencere eski w={0.8} h={1.0} k={[-w / 2 - (tuglaTum ? 0.1 : 0), 3.8, 1.2]} don={[0, -Math.PI / 2, 0]} />
 			{/* tuğla baca: arka yamaçtan, mahyanın 1 m üstüne çıkar (çatıyı deler: denetim dışı) */}
 			{baca ? (
 				<group userData={{denetim: {disi: true}}}>
@@ -560,9 +588,9 @@ export const EskiEv: React.FC<{k: V3; w?: number; d?: number; tip?: 'kirma' | 'b
 				</group>
 			) : null}
 			{/* kapı + kapı saçağı + basamak */}
-			<Kutu b={[0.95, 2.1, 0.06]} k={[-2.3, 0.4, on + 0.03]} renk="#d2cdc4" cizgi={0.55} golgeAt={false} />
-			<Kutu b={[1.5, 0.08, 0.7]} k={[-2.3, 2.7, on + 0.35]} renk="#e4dfd6" cizgi={0.5} />
-			<Kutu b={[1.4, 0.2, 0.6]} k={[-2.3, 0, on + 0.3]} renk={P.kil} cizgi={0.4} />
+			<Kutu b={[0.95, 2.1, 0.06]} k={[-2.3, 0.4, on + tk + 0.03]} renk="#d2cdc4" cizgi={0.55} golgeAt={false} />
+			<Kutu b={[1.5, 0.08, 0.7]} k={[-2.3, 2.7, on + tk + 0.35]} renk="#e4dfd6" cizgi={0.5} />
+			<Kutu b={[1.4, 0.2, 0.6]} k={[-2.3, 0, on + tk + 0.3]} renk={P.kil} cizgi={0.4} />
 		</group>
 	);
 };
