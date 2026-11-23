@@ -543,9 +543,11 @@ export const GrafikLevha: SahneBilesen<GrafikLevhaP> = ({sn, p, kamera}) => {
 			g.fillText(x, xAt(i) - g.measureText(x).width / 2, oy + 44);
 		});
 		// yüzde birimi değerlerin içinde yazılı: eksen başına ayrıca yazılmaz (ilk değerin üstüne biniyordu)
-		if (p.birim && p.birim !== '%') g.fillText(p.birim, ox - 10, oy - gh - 20);
+		if (p.birim && p.birim !== '%' && p.birim !== '$') g.fillText(p.birim, ox - 10, oy - gh - 20);
 		const son = u * (n - 1);
-		const deger = (v: number) => `${Number.isInteger(v) ? v : v.toFixed(1)}${p.birim === '%' ? '%' : ''}`;
+		// para: "$197,554" (binlik ayraçlı, işaret başta); büyük sayılar binlik ayraçla
+		const sayi = (v: number) => (Number.isInteger(v) ? (Math.abs(v) >= 10000 ? v.toLocaleString('en-US') : String(v)) : v.toFixed(1));
+		const deger = (v: number) => `${p.birim === '$' ? '$' : ''}${sayi(v)}${p.birim === '%' ? '%' : ''}`;
 		if ((p.tur ?? 'cizgi') === 'cubuk') {
 			p.degerler.forEach((v, i) => {
 				const k = Math.max(0, Math.min(1, son - i + 1));
