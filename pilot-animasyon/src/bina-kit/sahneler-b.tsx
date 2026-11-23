@@ -548,16 +548,24 @@ export const VurguSira: SahneBilesen<VurguSiraP> = ({sn, sure, p, kamera}) => {
 		const sirali = p.evler.map((e, i) => ({e, i})).filter(({e}) => e.vurgu && e.t !== undefined).sort((a, b) => a.e.t! - b.e.t!);
 		if (!sirali.length) return genel;
 		const yon: V3 = [11.5, 3.6, 19];
-		const anahtar: Anahtar[] = [{...genel[0]}];
-		for (const {e, i} of sirali) {
+		const bakis = sirali.map(({e, i}) => {
 			const x = x0 + i * ad;
 			const [n, o]: [V3, number] = e.pvc ? [[3.5, 1, 2.55], 0.34] : e.baca ? [[-1.65, 7.0, -0.75], 0.5] : e.metalBoru ? [[1.65, 7.0, -0.8], 0.5] : [[0, 3.6, 0], 0.9];
 			const h: V3 = [x + n[0], n[1], -3 + n[2]];
-			anahtar.push({t: e.t! + 0.5, p: [h[0] + yon[0] * o, h[1] + yon[1] * o, h[2] + yon[2] * o], h});
-		}
+			return {t: e.t! + 0.4, p: [h[0] + yon[0] * o, h[1] + yon[1] * o, h[2] + yon[2] * o] as V3, h};
+		});
+		// her evde durur: kamera bir sonraki eve son 0,9 sn'de gider (evler 1–2 sn arayla anılır; durmadan kayınca baca yolda kalıyordu)
+		const anahtar: Anahtar[] = [{...genel[0]}];
+		if (bakis[0].t - 1.6 > 0.05) anahtar.push({...genel[0], t: bakis[0].t - 1.6});
+		bakis.forEach((b, k) => {
+			anahtar.push(b);
+			const sonraki = bakis[k + 1];
+			const ayril = sonraki ? sonraki.t - 0.9 : b.t;
+			if (ayril > b.t + 0.05) anahtar.push({...b, t: ayril});
+		});
 		const son = anahtar[anahtar.length - 1];
 		const geri = Math.max(son.t + 2.2, sure - 1.2);
-		return kameraOrnekle([...kameraBeklet(anahtar), {...son, t: geri - 1.4}, {...genel[0], t: geri}, {...genel[0], t: Math.max(sure, geri + 0.5)}].sort((a, b) => a.t - b.t));
+		return kameraOrnekle([...anahtar, {...son, t: geri - 1.4}, {...genel[0], t: geri}, {...genel[0], t: Math.max(sure, geri + 0.5)}].sort((a, b) => a.t - b.t));
 	};
 	return (
 		<Sahne3D
