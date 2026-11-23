@@ -538,6 +538,10 @@ export const EskiEv: React.FC<{k: V3; w?: number; d?: number; tip?: 'kirma' | 'b
 			{tuglaOn || tuglaTum ? (
 				<group userData={{denetim: {disi: true}}}>
 					<Kutu b={[w + 0.12, H - 0.4, 0.1]} k={[0, 0.4, on + 0.05]} renk="#ffffff" map={tekrarliDoku('tugla', (w + 0.12) / 0.8, (H - 0.4) / 0.54)} cizgi={0.4} cizgiRenk="#6e3324" denetim={{disi: true}} />
+					{/* ağlama delikleri (weep holes): alt sırada ~0,8 m arayla (kapının önü hariç) ve büyük pencerenin üstünde; koyu küçük boşluklar */}
+					{[-1.25, -0.45, 0.35, 1.15, 1.95, 2.75].filter((x) => x < w / 2 - 0.2).concat([0.4, 1.0, 1.6]).map((x, i) => (
+						<Kutu key={'ag' + i} b={[0.07, 0.065, 0.02]} k={[x, i < 6 ? 0.43 : 2.62, on + 0.105]} renk="#2b2622" cizgi={0} golgeAt={false} denetim={{disi: true}} />
+					))}
 					{tuglaTum ? <Kutu b={[w + 0.12, H - 0.4, 0.1]} k={[0, 0.4, -on - 0.05]} renk="#ffffff" map={tekrarliDoku('tugla', (w + 0.12) / 0.8, (H - 0.4) / 0.54)} cizgi={0.4} cizgiRenk="#6e3324" denetim={{disi: true}} /> : null}
 					{[1, -1].map((sx) => (
 						<Kutu key={sx} b={[0.1, H - 0.4, tuglaTum ? d : 0.6]} k={[sx * (w / 2 + 0.05), 0.4, tuglaTum ? 0 : on - 0.3]} renk="#ffffff" map={tekrarliDoku('tugla', (tuglaTum ? d : 0.6) / 0.8, (H - 0.4) / 0.54)} cizgi={0.4} cizgiRenk="#6e3324" denetim={{disi: true}} />
