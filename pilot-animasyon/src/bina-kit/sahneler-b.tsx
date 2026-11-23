@@ -542,14 +542,18 @@ export const VurguSira: SahneBilesen<VurguSiraP> = ({sn, sure, p, kamera}) => {
 		{t: 0, p: [2, uz * 0.16, uz], h: [0, 6.2, -3]},
 		{t: 12, p: [1.5, uz * 0.16, uz * 0.95], h: [0, 6.2, -3]},
 	];
-	// yakın plan: isaretliEv'in bakış yönünden (sağ önden), evin 0,6'sı uzaklıktan; yan duvardaki borular ve çatıdaki baca okunur
+	// yakın plan: isaretliEv'in bakış yönünden (sağ önden) evin adı geçen parçasına: tuğla baca / metal boru (çatı),
+	// PVC borular (yan duvarın dibi); parçası olmayan ev bütün olarak. Çapalar katalog.sema.json capalar.ev ile aynı.
 	const yakinKam = (): Anahtar[] => {
 		const sirali = p.evler.map((e, i) => ({e, i})).filter(({e}) => e.vurgu && e.t !== undefined).sort((a, b) => a.e.t! - b.e.t!);
 		if (!sirali.length) return genel;
+		const yon: V3 = [11.5, 3.6, 19];
 		const anahtar: Anahtar[] = [{...genel[0]}];
 		for (const {e, i} of sirali) {
 			const x = x0 + i * ad;
-			anahtar.push({t: e.t! + 0.5, p: [x + 6.9, 5.8, 8.4], h: [x, 3.6, -3]});
+			const [n, o]: [V3, number] = e.pvc ? [[3.5, 1, 2.55], 0.34] : e.baca ? [[-1.65, 7.0, -0.75], 0.5] : e.metalBoru ? [[1.65, 7.0, -0.8], 0.5] : [[0, 3.6, 0], 0.9];
+			const h: V3 = [x + n[0], n[1], -3 + n[2]];
+			anahtar.push({t: e.t! + 0.5, p: [h[0] + yon[0] * o, h[1] + yon[1] * o, h[2] + yon[2] * o], h});
 		}
 		const son = anahtar[anahtar.length - 1];
 		const geri = Math.max(son.t + 2.2, sure - 1.2);
