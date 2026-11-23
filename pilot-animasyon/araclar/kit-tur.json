@@ -3497,15 +3497,15 @@
     "tuglaOn": true,
     "isaretler": [
      {
-      "etiket": "Brick front",
-      "n": "pencere-ust-sol",
-      "r": 50,
+      "etiket": "Brick stops here",
+      "n": "tugla-kose",
+      "r": 44,
       "t": 1
      },
      {
-      "etiket": "Siding side",
-      "n": "yan-pencere-ust",
-      "r": 44,
+      "etiket": "Weep holes",
+      "n": "aglama",
+      "r": 36,
       "t": 2
      }
     ]
@@ -3547,7 +3547,8 @@
      "t": 1.2
     },
     "tDeger": 3,
-    "vurgu": "sag"
+    "vurgu": "sag",
+    "yan": true
    }
   },
   {
