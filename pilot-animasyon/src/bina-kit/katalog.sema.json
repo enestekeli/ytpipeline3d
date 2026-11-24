@@ -56,6 +56,7 @@
       "hava": { "tur": "nesne", "alanlar": { "t": { "tur": "zaman", "zorunlu": true } } },
       "kuru": { "tur": "nesne", "alanlar": { "t": { "tur": "zaman", "zorunlu": true }, "sure": { "tur": "sayi", "enAz": 1, "enCok": 30 } } },
       "gaz": { "tur": "nesne", "alanlar": { "t": { "tur": "zaman", "zorunlu": true } } },
+      "kadraj": { "tur": "secenek", "secenek": ["banyo", "ev"] },
       "duvarVurgu": { "tur": "nesne", "alanlar": { "t": { "tur": "zaman", "zorunlu": true }, "kolon": { "tur": "sayi", "enAz": 0, "enCok": 1 } } },
       "etiketler": { "tur": "dizi", "enFazlaOge": 4, "oge": { "tur": "nesne", "alanlar": {
         "t": { "tur": "zaman", "zorunlu": true }, "kolon": { "tur": "sayi", "enAz": 0, "enCok": 1 },
