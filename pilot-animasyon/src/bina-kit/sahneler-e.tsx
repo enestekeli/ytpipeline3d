@@ -952,7 +952,7 @@ export const SifonDetay: SahneBilesen<SifonDetayP> = ({sn, sure, p}) => {
 					<div style={{position: 'absolute', left: Math.min(ventX - 300, 1880 - 600), width: 600, top: ventY + 178, textAlign: 'center', fontFamily: yazi, fontWeight: 700, fontSize: 38, color: PAFTA.redline, opacity: asimU, whiteSpace: 'nowrap'}}>{p.asim.metin}</div>
 				) : null}
 				{p.buharlasma?.metin ? (
-					<div style={{position: 'absolute', right: 1920 - (dibX - 150 - R - 30), top: savak - 150, textAlign: 'right', fontFamily: MONO, fontSize: 30, color: PAFTA.mavi, opacity: yumusat(ara(sn, [p.buharlasma.t, p.buharlasma.t + 0.6], [0, 1])), whiteSpace: 'nowrap'}}>
+					<div style={{position: 'absolute', right: 1920 - (dibX - 150 - R - 30), top: suzgec ? agizY + 62 : savak - 150, textAlign: 'right', fontFamily: MONO, fontSize: 30, color: PAFTA.mavi, opacity: yumusat(ara(sn, [p.buharlasma.t, p.buharlasma.t + 0.6], [0, 1])), whiteSpace: 'nowrap'}}>
 						{p.buharlasma.metin}
 					</div>
 				) : null}
