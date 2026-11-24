@@ -957,10 +957,10 @@ export const SifonDetay: SahneBilesen<SifonDetayP> = ({sn, sure, p}) => {
 					</div>
 				) : null}
 				{p.dolum?.metin ? (
-					<div style={{position: 'absolute', left: dibX - 150 + R + 34, top: suzgec ? agizY - 110 : 196, fontFamily: yazi, fontWeight: 700, fontSize: 38, color: PAFTA.mavi, opacity: yumusat(ara(sn, [p.dolum.t + 0.4, p.dolum.t + 0.9], [0, 1])), whiteSpace: 'nowrap'}}>{p.dolum.metin}</div>
+					<div style={{position: 'absolute', left: dibX - 150 + R + 34, top: suzgec ? agizY - 80 : 196, fontFamily: yazi, fontWeight: 700, fontSize: 38, color: PAFTA.mavi, opacity: yumusat(ara(sn, [p.dolum.t + 0.4, p.dolum.t + 0.9], [0, 1])), whiteSpace: 'nowrap'}}>{p.dolum.metin}</div>
 				) : null}
 				{p.gaz?.metin ? (
-					<div style={{position: 'absolute', left: dibX - 150 + R + 34, top: suzgec ? agizY - 110 : 196, fontFamily: yazi, fontWeight: 700, fontSize: 38, color: '#6f7636', opacity: gazU, whiteSpace: 'nowrap'}}>{p.gaz.metin}</div>
+					<div style={{position: 'absolute', left: dibX - 150 + R + 34, top: suzgec ? agizY - 80 : 196, fontFamily: yazi, fontWeight: 700, fontSize: 38, color: '#6f7636', opacity: gazU, whiteSpace: 'nowrap'}}>{p.gaz.metin}</div>
 				) : null}
 				{/* etiketler: kılavuz çizgili, çapanın solunda (sağ kenar taşmasın) */}
 				{etiketler.map((e, i) => {
