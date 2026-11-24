@@ -639,7 +639,7 @@ export const TesisatKesit: SahneBilesen<TesisatKesitP> = ({sn, sure, p, kamera})
 };
 
 // ================================================================ SİFON DETAYI (2B pafta çizimi)
-export type SifonDetayCapa = 'sifon' | 'su' | 'savak' | 'kol' | 'havalandirma' | 'kolon' | 'dusus' | 'gaz';
+export type SifonDetayCapa = 'sifon' | 'su' | 'savak' | 'kol' | 'havalandirma' | 'kolon' | 'dusus' | 'gaz' | 'agiz';
 export type SifonDetayP = {
 	mod?: 'sifon' | 'dallar';
 	baslik?: string;
@@ -662,6 +662,14 @@ export type SifonDetayP = {
 	buharlasma?: {t: number; sure?: number; metin?: string};
 	/** Conta koptuktan sonra kanalizasyon gazı havalandırma/kol tarafından sifonun üstünden geçip odaya çıkar. */
 	gaz?: {t: number; metin?: string};
+	/** Giriş: 'lavabo' (varsayılan, lavabodan inen boru) | 'suzgec' (yer süzgeci: döşeme kesiti ve ızgara, ağız döşeme hizasında). */
+	giris?: 'lavabo' | 'suzgec';
+	/** Sifondaki sıvı: 'su' (mavi) | 'glikol' (yeşil antifriz, buharlaşmaz). */
+	sivi?: 'su' | 'glikol';
+	/** Başlangıç: 'dolu' (varsayılan) | 'kuru' (conta baştan kopuk, dipte ince birikinti). */
+	bas?: 'dolu' | 'kuru';
+	/** Su dökülür: ağızdan inen akış, seviye savağa yükselir, conta geri gelir (gaz durur). */
+	dolum?: {t: number; metin?: string};
 	etiketler?: {t: number; n: SifonDetayCapa; metin: string; bitis?: number}[];
 	// --- dallar modu
 	dallar?: {ad: string; uzunluk: number; cap?: string; t?: number}[];
@@ -669,7 +677,8 @@ export type SifonDetayP = {
 
 
 export const SifonDetay: SahneBilesen<SifonDetayP> = ({sn, sure, p}) => {
-	const suRenk = useKavramRengi('su', SU);
+	const suRenk0 = useKavramRengi('su', SU);
+	const suRenk = p.sivi === 'glikol' ? '#6fae4f' : suRenk0;
 	const yazi = useYazi();
 	const olc = 1 + 0.02 * ara(sn, [0, Math.max(1, sure)], [0, 1]);
 	const cizU = yumusat(ara(sn, [0.05, 0.9], [0, 1]));
@@ -764,11 +773,18 @@ export const SifonDetay: SahneBilesen<SifonDetayP> = ({sn, sure, p}) => {
 	const buhU = p.buharlasma ? ara(sn, [p.buharlasma.t, p.buharlasma.t + buhSure], [0, 1]) : 0;
 	const dip = dibY + 75 - R;
 	const kuruSeviye = dibY + 75 + R * 0.45;
-	const suSeviye = suSeviye0 + (kuruSeviye - suSeviye0) * buhU;
-	// contanın koptuğu an: seviye dip + 3'ü geçtiği an; gaz bundan önce başlamaz
-	const tKop = p.buharlasma ? p.buharlasma.t + buhSure * Math.min(1, Math.max(0, (dip + 3 - savak) / (kuruSeviye - savak))) : Infinity;
+	const kuruBas = p.bas === 'kuru';
+	const dolU = p.dolum ? yumusat(ara(sn, [p.dolum.t + 0.3, p.dolum.t + 1.7], [0, 1])) : 0;
+	const seviye1 = kuruBas ? kuruSeviye : suSeviye0;
+	const seviye2 = seviye1 + (kuruSeviye - seviye1) * buhU;
+	const suSeviye = seviye2 + (savak - seviye2) * dolU;
+	// contanın koptuğu an: seviye dip + 3'ü geçtiği an; gaz bundan önce başlamaz; su dökülünce durur
+	const tKop = kuruBas ? 0 : p.buharlasma ? p.buharlasma.t + buhSure * Math.min(1, Math.max(0, (dip + 3 - savak) / (kuruSeviye - savak))) : Infinity;
 	const gazBas = p.gaz ? Math.max(p.gaz.t, tKop) : Infinity;
-	const gazU = sn >= gazBas ? yumusat(ara(sn, [gazBas, gazBas + 0.8], [0, 1])) : 0;
+	const gazU = (sn >= gazBas ? yumusat(ara(sn, [gazBas, gazBas + 0.8], [0, 1])) : 0) * (1 - dolU);
+	// giriş ağzı: lavabo borusu üstte (y 170), yer süzgeci döşeme hizasında (y 250)
+	const suzgec = p.giris === 'suzgec';
+	const agizY = suzgec ? 250 : 170;
 	// gazın yolu: ana borudan havalandırma T'sine, kol boyunca, dirseğin üstündeki boşluktan, giriş bacağından yukarı odaya
 	const gazYol: [number, number][] = [
 		[ventX, ventY + 150],
@@ -778,16 +794,17 @@ export const SifonDetay: SahneBilesen<SifonDetayP> = ({sn, sure, p}) => {
 		[savakX, dibY + 20],
 		[dibX, dibY + 75 - R * 0.25],
 		[dibX - 150, dibY + 20],
-		[dibX - 150, 170],
-		[dibX - 150, 70],
+		[dibX - 150, agizY],
+		[dibX - 150, agizY - (suzgec ? 130 : 100)],
 	];
 	const ventAltinda = ventY - R > savak + 1; // havalandırma ağzının üstü savağın altında
 	const kirmizi = ventAltinda && asimU > 0.01;
-	const yol = `M ${dibX - 150} 170 L ${dibX - 150} ${dibY} Q ${dibX - 150} ${dibY + 75} ${dibX} ${dibY + 75} Q ${savakX} ${dibY + 75} ${savakX} ${dibY} L ${savakX} ${kolY0 + R} Q ${savakX} ${kolY0} ${savakX + R * 2} ${kolY0} L ${ventX} ${ventY}`;
+	const yol = `M ${dibX - 150} ${agizY} L ${dibX - 150} ${dibY} Q ${dibX - 150} ${dibY + 75} ${dibX} ${dibY + 75} Q ${savakX} ${dibY + 75} ${savakX} ${dibY} L ${savakX} ${kolY0 + R} Q ${savakX} ${kolY0} ${savakX + R * 2} ${kolY0} L ${ventX} ${ventY}`;
 	const etiketYeri: Record<SifonDetayCapa, [number, number]> = {
 		sifon: [dibX, dibY + 75 + R],
 		su: suSeviye > dibY ? [dibX, Math.min(dibY + 75 + R - 8, suSeviye + 10)] : [dibX - 150, Math.max(dibY - 20, suSeviye + 12)],
-		gaz: [dibX - 150, 240],
+		gaz: [dibX - 150, agizY + 70],
+		agiz: [dibX - 150, agizY],
 		savak: [savakX + R * 2, savak],
 		kol: [(savakX + ventX) / 2, (kolY0 + ventY) / 2 - R],
 		havalandirma: [ventX, ventY - 190],
@@ -817,7 +834,7 @@ export const SifonDetay: SahneBilesen<SifonDetayP> = ({sn, sure, p}) => {
 					{/* kolun ağzı (havalandırmaya girdiği yer) */}
 					<line x1={ventX - R - 3} y1={ventY - R} x2={ventX - R - 3} y2={ventY + R} stroke={PAFTA.kagit} strokeWidth={4} opacity={cizU} />
 					{/* savak seviyesi (kesikli) */}
-					<line x1={dibX - 230} y1={savak} x2={ventX + 38} y2={savak} stroke={kirmizi ? PAFTA.redline : PAFTA.grafitAcik} strokeWidth={2.4} strokeDasharray="14 10" opacity={cizU} />
+					<line x1={dibX - 230} y1={savak} x2={p.asim || p.dusus || p.hava || p.emme || p.egim ? ventX + 38 : savakX + R + 40} y2={savak} stroke={kirmizi ? PAFTA.redline : PAFTA.grafitAcik} strokeWidth={2.4} strokeDasharray="14 10" opacity={cizU} />
 					{kirmizi ? <circle cx={ventX - R} cy={ventY - R} r={34} fill="none" stroke={PAFTA.redline} strokeWidth={4} opacity={asimU} /> : null}
 					{/* düşüş ölçüsü */}
 					{p.dusus ? (
@@ -882,6 +899,30 @@ export const SifonDetay: SahneBilesen<SifonDetayP> = ({sn, sure, p}) => {
 								);
 							})()
 						: null}
+					{/* yer süzgeci: girişin iki yanında taralı döşeme kesiti, ağızda ızgara */}
+					{suzgec ? (
+						<g opacity={cizU}>
+							<defs>
+								<pattern id="dosemeTarama" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+									<line x1="0" y1="0" x2="0" y2="14" stroke={PAFTA.grafitAcik} strokeWidth={2} />
+								</pattern>
+							</defs>
+							{[[dibX - 150 - R - 3 - 230, dibX - 150 - R - 3], [dibX - 150 + R + 3, dibX - 150 + R + 3 + 230]].map(([a, b], i) => (
+								<rect key={i} x={a} y={agizY - 4} width={b - a} height={48} fill="url(#dosemeTarama)" stroke={PAFTA.grafit} strokeWidth={2.4} />
+							))}
+							<line x1={dibX - 150 - R - 240} y1={agizY - 4} x2={dibX - 150 + R + 240} y2={agizY - 4} stroke={PAFTA.grafit} strokeWidth={3} />
+							{[-18, -6, 6, 18].map((dx) => (
+								<line key={dx} x1={dibX - 150 + dx} y1={agizY - 10} x2={dibX - 150 + dx} y2={agizY + 4} stroke={PAFTA.grafit} strokeWidth={4} />
+							))}
+							<line x1={dibX - 150 - R - 6} y1={agizY - 10} x2={dibX - 150 + R + 6} y2={agizY - 10} stroke={PAFTA.grafit} strokeWidth={4} />
+						</g>
+					) : null}
+					{/* su dökülüyor: ağızdan inen akış */}
+					{p.dolum && sn >= p.dolum.t && sn < p.dolum.t + 2 ? (
+						<g opacity={ara(sn, [p.dolum.t, p.dolum.t + 0.2, p.dolum.t + 1.6, p.dolum.t + 2], [0, 1, 1, 0])}>
+							<line x1={dibX - 150} y1={agizY - 120} x2={dibX - 150} y2={Math.min(suSeviye, agizY + 260 * ara(sn, [p.dolum.t, p.dolum.t + 0.5], [0, 1]))} stroke={suRenk} strokeWidth={16} strokeLinecap="round" />
+						</g>
+					) : null}
 					{/* kol uzunluğu ölçüsü */}
 					{p.uzunluk ? (
 						<g stroke={PAFTA.grafit} strokeWidth={2} opacity={ara(sn, [uzT, uzT + 0.5], [0, 1])}>
@@ -911,12 +952,15 @@ export const SifonDetay: SahneBilesen<SifonDetayP> = ({sn, sure, p}) => {
 					<div style={{position: 'absolute', left: Math.min(ventX - 300, 1880 - 600), width: 600, top: ventY + 178, textAlign: 'center', fontFamily: yazi, fontWeight: 700, fontSize: 38, color: PAFTA.redline, opacity: asimU, whiteSpace: 'nowrap'}}>{p.asim.metin}</div>
 				) : null}
 				{p.buharlasma?.metin ? (
-					<div style={{position: 'absolute', left: dibX - 150 + R + 4, width: 300 - 2 * R - 8, top: savak - 110, textAlign: 'center', fontFamily: MONO, fontSize: 30, color: PAFTA.mavi, opacity: yumusat(ara(sn, [p.buharlasma.t, p.buharlasma.t + 0.6], [0, 1])), whiteSpace: 'nowrap'}}>
+					<div style={{position: 'absolute', right: 1920 - (dibX - 150 - R - 30), top: savak - 150, textAlign: 'right', fontFamily: MONO, fontSize: 30, color: PAFTA.mavi, opacity: yumusat(ara(sn, [p.buharlasma.t, p.buharlasma.t + 0.6], [0, 1])), whiteSpace: 'nowrap'}}>
 						{p.buharlasma.metin}
 					</div>
 				) : null}
+				{p.dolum?.metin ? (
+					<div style={{position: 'absolute', left: dibX - 150 + R + 34, top: suzgec ? agizY - 110 : 196, fontFamily: yazi, fontWeight: 700, fontSize: 38, color: PAFTA.mavi, opacity: yumusat(ara(sn, [p.dolum.t + 0.4, p.dolum.t + 0.9], [0, 1])), whiteSpace: 'nowrap'}}>{p.dolum.metin}</div>
+				) : null}
 				{p.gaz?.metin ? (
-					<div style={{position: 'absolute', left: dibX - 150 + R + 34, top: 196, fontFamily: yazi, fontWeight: 700, fontSize: 38, color: '#6f7636', opacity: gazU, whiteSpace: 'nowrap'}}>{p.gaz.metin}</div>
+					<div style={{position: 'absolute', left: dibX - 150 + R + 34, top: suzgec ? agizY - 110 : 196, fontFamily: yazi, fontWeight: 700, fontSize: 38, color: '#6f7636', opacity: gazU, whiteSpace: 'nowrap'}}>{p.gaz.metin}</div>
 				) : null}
 				{/* etiketler: kılavuz çizgili, çapanın solunda (sağ kenar taşmasın) */}
 				{etiketler.map((e, i) => {

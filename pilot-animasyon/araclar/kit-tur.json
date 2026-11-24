@@ -3636,6 +3636,204 @@
      }
     ]
    }
+  },
+  {
+   "ad": "sifonDetay-suzgec",
+   "tip": "sifonDetay",
+   "p": {
+    "mod": "sifon",
+    "giris": "suzgec",
+    "bas": "kuru",
+    "baslik": "Basement floor drain",
+    "gaz": {
+     "t": 0.6,
+     "metin": "Sewer air comes up"
+    },
+    "dolum": {
+     "t": 4.5,
+     "metin": "Pour water in"
+    },
+    "etiketler": [
+     {
+      "t": 1.2,
+      "n": "agiz",
+      "metin": "Open hole"
+     },
+     {
+      "t": 6.5,
+      "n": "su",
+      "metin": "Seal is back"
+     }
+    ]
+   }
+  },
+  {
+   "ad": "sifonDetay-glikol",
+   "tip": "sifonDetay",
+   "p": {
+    "mod": "sifon",
+    "sivi": "glikol",
+    "baslik": "Closed for years",
+    "etiketler": [
+     {
+      "t": 1,
+      "n": "su",
+      "metin": "Glycol, not water"
+     },
+     {
+      "t": 3,
+      "n": "kolon",
+      "metin": "Or cap the sewer"
+     }
+    ]
+   }
+  },
+  {
+   "ad": "grafikLevha-esik",
+   "tip": "grafikLevha",
+   "p": {
+    "baslik": "Indoor humidity, empty homes",
+    "birim": "%",
+    "tur": "cubuk",
+    "xler": [
+     "Outside",
+     "House 1",
+     "House 2",
+     "House 3"
+    ],
+    "degerler": [
+     77,
+     62,
+     69,
+     73
+    ],
+    "ymax": 100,
+    "vurgu": 3,
+    "tler": [
+     0.6,
+     2,
+     3.5,
+     5
+    ],
+    "esik": {
+     "deger": 70,
+     "etiket": "Mold line 70%",
+     "t": 6
+    }
+   }
+  },
+  {
+   "ad": "sayac-tekil",
+   "tip": "sayac",
+   "p": {
+    "kadranlar": [
+     {
+      "deger": 331,
+      "max": 400,
+      "birim": "cases",
+      "etiket": "Amoy Gardens",
+      "t": 0.5
+     }
+    ]
+   }
+  },
+  {
+   "ad": "katmanYakin-oda",
+   "tip": "katmanYakin",
+   "p": {
+    "katmanlar": [
+     {
+      "ad": "Siding",
+      "k": 0.02
+     },
+     {
+      "ad": "Sheathing",
+      "k": 0.012
+     },
+     {
+      "ad": "Insulation",
+      "k": 0.09
+     },
+     {
+      "ad": "Drywall",
+      "k": 0.013
+     }
+    ],
+    "parcacik": "su"
+   }
+  },
+  {
+   "ad": "odaKesit-suzgec",
+   "tip": "odaKesit",
+   "p": {
+    "odalar": [
+     {
+      "baslik": "Amoy bathroom",
+      "nesneler": [
+       {
+        "nesne": "lavabo",
+        "duvar": "arka",
+        "x": -0.9
+       },
+       {
+        "nesne": "dus-basligi",
+        "duvar": "arka",
+        "x": 0.9
+       },
+       {
+        "nesne": "yer-suzgeci",
+        "id": "suzgec",
+        "duvar": "zemin",
+        "x": 0.3,
+        "z": 1.2,
+        "su": 0
+       },
+       {
+        "nesne": "tavan-lekesi",
+        "duvar": "tavan",
+        "x": -0.4,
+        "z": 1
+       },
+       {
+        "nesne": "tavan-lambasi",
+        "duvar": "tavan",
+        "x": 0.6,
+        "z": 1.4
+       },
+       {
+        "nesne": "duvar-lekesi",
+        "duvar": "arka",
+        "x": -0.1
+       }
+      ]
+     }
+    ],
+    "alanlar": [
+     {
+      "t": 2,
+      "nesne": "suzgec",
+      "kip": "sutun",
+      "renk": "hata"
+     }
+    ],
+    "etiketler": [
+     {
+      "t": 1,
+      "n": "suzgec.izgara",
+      "metin": "Dry floor drain"
+     },
+     {
+      "t": 2.5,
+      "n": "duvar-lekesi.leke",
+      "metin": "Stain from above"
+     },
+     {
+      "t": 3.5,
+      "n": "dus-basligi.basi",
+      "metin": "Shower"
+     }
+    ]
+   }
   }
  ]
 }

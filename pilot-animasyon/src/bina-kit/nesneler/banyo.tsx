@@ -206,7 +206,90 @@ const TavanLambasi: NesneBilesen = ({olay}) => {
 	);
 };
 
+// ================================================================ yer süzgeci (zemin gideri)
+const YerSuzgeci: NesneBilesen = ({durum}) => {
+	const suRenk = useKavramRengi('su', MALZEME.su);
+	const su = Math.max(0, Math.min(1, Number(durum.su ?? 1)));
+	const k = 0.025;
+	return (
+		<group>
+			{/* çerçeve */}
+			{kutuA([-0.1, 0.1, 0, 0.012, 0, k], MALZEME.krom, {cizgi: 0.5})}
+			{kutuA([-0.1, 0.1, 0, 0.012, 0.2 - k, 0.2], MALZEME.krom, {cizgi: 0.5})}
+			{kutuA([-0.1, -0.1 + k, 0, 0.012, k, 0.2 - k], MALZEME.krom, {cizgi: 0.5})}
+			{kutuA([0.1 - k, 0.1, 0, 0.012, k, 0.2 - k], MALZEME.krom, {cizgi: 0.5})}
+			{/* ızgara çubukları */}
+			{[-0.045, 0, 0.045].map((x) => (
+				<React.Fragment key={x}>{kutuA([x - 0.008, x + 0.008, 0.002, 0.011, k, 0.2 - k], MALZEME.krom, {cizgi: 0.3})}</React.Fragment>
+			))}
+			{/* ağız: içi su (dolu sifon) ya da karanlık (kuru) */}
+			<mesh position={[0, 0.004, 0.1]} rotation={[-Math.PI / 2, 0, 0]} userData={{denetim: {disi: true}}}>
+				<planeGeometry args={[0.15, 0.15]} />
+				<meshBasicMaterial color={new THREE.Color(MALZEME.koyu).lerp(new THREE.Color(suRenk), su)} toneMapped={false} />
+			</mesh>
+		</group>
+	);
+};
+
+// ================================================================ tavan lekesi (sızıntı izi)
+const TavanLekesi: NesneBilesen = ({durum}) => {
+	const b = Math.max(0.3, Math.min(1, Number(durum.boyut ?? 1)));
+	const lekeler: [number, number, number, string, number][] = [
+		[0, 0, 0.3, '#b48d63', 0.5],
+		[0.08, -0.05, 0.2, '#9c7650', 0.55],
+		[-0.06, 0.06, 0.13, '#86633f', 0.6],
+	];
+	return (
+		<group scale={[b, 1, b]}>
+			{lekeler.map(([x, z, r, renk, op], i) => (
+				<mesh key={i} position={[x, -0.003 - i * 0.0015, z]} rotation={[Math.PI / 2, 0, 0]} userData={{denetim: {disi: true}}}>
+					<circleGeometry args={[r, 28]} />
+					<meshBasicMaterial color={renk} transparent opacity={op} depthWrite={false} side={THREE.DoubleSide} toneMapped={false} />
+				</mesh>
+			))}
+		</group>
+	);
+};
+
+// ================================================================ duvar lekesi (tavandan inen su izi)
+const DuvarLekesi: NesneBilesen = ({durum}) => {
+	const b = Math.max(0.3, Math.min(1, Number(durum.boyut ?? 1)));
+	// üstte geniş leke, aşağı uzayan iki iz; yerel y = 0 lekenin üst kenarı (tavana yakın), aşağı -y
+	const parca: [number, number, number, number, string, number][] = [
+		[0, -0.12, 0.3, 0.2, "#b48d63", 0.5],
+		[0.06, -0.16, 0.18, 0.13, "#9c7650", 0.55],
+		[-0.08, -0.34, 0.04, 0.22, "#a07a52", 0.45],
+		[0.1, -0.3, 0.035, 0.16, "#a07a52", 0.42],
+	];
+	return (
+		<group scale={[b, b, 1]}>
+			{parca.map(([x, y, rx, ry, renk, op], i) => (
+				<mesh key={i} position={[x, y, 0.004 + i * 0.0008]} scale={[rx, ry, 1]} userData={{denetim: {disi: true}}}>
+					<circleGeometry args={[1, 28]} />
+					<meshBasicMaterial color={renk} transparent opacity={op} depthWrite={false} toneMapped={false} />
+				</mesh>
+			))}
+		</group>
+	);
+};
+
+// ================================================================ duş başlığı (duvarda)
+const DusBasligi: NesneBilesen = () => {
+	const bas = useMemo(() => new THREE.CylinderGeometry(0.07, 0.05, 0.04, 20), []);
+	return (
+		<group>
+			{kutuA([-0.015, 0.015, -0.5, 0.02, 0.005, 0.035], MALZEME.krom, {cizgi: 0.4})}
+			{kutuA([-0.015, 0.015, -0.01, 0.02, 0.035, 0.24], MALZEME.krom, {cizgi: 0.4})}
+			<Kenarli geo={bas} konum={[0, -0.03, 0.26]} renk={MALZEME.krom} cizgi={0.4} />
+		</group>
+	);
+};
+
 export const BANYO_NESNELERI: Record<string, NesneKaydi> = {
+	'yer-suzgeci': {Bilesen: YerSuzgeci, capalar: () => ({izgara: [0, 0.012, 0.1], kenar: [0.1, 0.012, 0.1]})},
+	'tavan-lekesi': {Bilesen: TavanLekesi, capalar: () => ({leke: [0, -0.006, 0], kenar: [0.25, -0.006, 0]})},
+	'duvar-lekesi': {Bilesen: DuvarLekesi, capalar: () => ({leke: [0, -0.12, 0.008], iz: [-0.08, -0.4, 0.008]})},
+	'dus-basligi': {Bilesen: DusBasligi, capalar: () => ({basi: [0, -0.06, 0.26], boru: [0, -0.3, 0.02]})},
 	kuvet: {Bilesen: Kuvet, capalar: kuvetCapalari},
 	lavabo: {Bilesen: Lavabo, capalar: lavaboCapalari},
 	ayna: {Bilesen: Ayna, capalar: aynaCapalari},

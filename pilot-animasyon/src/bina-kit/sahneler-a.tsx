@@ -425,7 +425,12 @@ export const KatmanYakin: SahneBilesen<KatmanYakinP> = ({sn, p: p0, kamera}) => 
 		x += l.k + acik;
 		return {...l, merkez, i};
 	});
-	const bosluk = yerler.find((l) => !l.renk);
+	const bosluk0 = yerler.find((l) => !l.renk);
+	// hava boşluğu yoksa parçacıklar iç yüzün önünde (oda tarafı, son katmanın sağı) dolaşır: nemli oda havası
+	// duvara değiyor; eskiden boşluk yoksa hiç çizilmiyordu ve sahne donuk kalıyordu
+	const sonKat = yerler[yerler.length - 1];
+	const bosluk = bosluk0 ?? (sonKat ? {merkez: sonKat.merkez + sonKat.k / 2 + 0.32, k: 0.5} : undefined);
+	const odaTarafi = !bosluk0;
 	const parcalar = useMemo(() => {
 		const r = tohumlu(5);
 		return Array.from({length: 90}, () => ({y: r(), z: r(), v: 0.6 + r() * 0.6, x: r()}));
@@ -482,7 +487,7 @@ export const KatmanYakin: SahneBilesen<KatmanYakinP> = ({sn, p: p0, kamera}) => 
 						return (
 							// parçacık hacim değil akış işaretidir: geometri denetimi dışı (iki parçacık rastgele üst üste gelebiliyor)
 							<mesh key={i} position={[xx, y, -d.z * D]} userData={{denetim: {disi: true}}}>
-								<sphereGeometry args={[p.parcacik === 'su' ? 0.014 : 0.01, 8, 6]} />
+								<sphereGeometry args={[p.parcacik === 'su' ? (odaTarafi ? 0.024 : 0.014) : odaTarafi ? 0.018 : 0.01, 8, 6]} />
 								<meshBasicMaterial color={p.parcacik === 'su' ? '#4f78c4' : '#8c8a86'} toneMapped={false} />
 							</mesh>
 						);

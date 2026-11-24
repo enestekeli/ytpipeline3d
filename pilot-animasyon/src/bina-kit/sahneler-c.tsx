@@ -496,6 +496,10 @@ export type GrafikLevhaP = {
 	vurgu?: number;
 	t0?: number;
 	sure?: number;
+	/** Her değerin kendi zamanı (anlatım sayıyı söylerken o çubuk/nokta çizilir); verilirse t0/sure yerine. */
+	tler?: number[];
+	/** Eşik çizgisi: değerde yatay kesikli kırmızı çizgi ve yanında yazı (ör. küf sınırı %70). */
+	esik?: {deger: number; etiket?: string; t: number};
 };
 
 const LEVHA = {w: 6, h: 3.6, px: 1200, py: 720};
@@ -512,6 +516,11 @@ export const GrafikLevha: SahneBilesen<GrafikLevhaP> = ({sn, p, kamera}) => {
 	}, []);
 	const t0 = p.t0 ?? 0.8;
 	const u = ara(sn, [t0, t0 + (p.sure ?? 3)], [0, 1]);
+	// değer başına zaman: k[i] = o değerin çizilme ilerlemesi (0..1)
+	const tler = p.tler && p.tler.length === p.degerler.length ? p.tler : null;
+	const kler = tler ? tler.map((t) => yumusat(ara(sn, [t, t + 0.8], [0, 1]))) : null;
+	const esikOp = p.esik ? ara(sn, [p.esik.t, p.esik.t + 0.5], [0, 1]) : 0;
+	const anahtar = `${u.toFixed(3)}|${kler ? kler.map((k) => k.toFixed(3)).join(',') : ''}|${esikOp.toFixed(3)}`;
 	const renk = vurguRenk();
 	useLayoutEffect(() => {
 		const g = kanvas.c.getContext('2d')!;
@@ -544,13 +553,49 @@ export const GrafikLevha: SahneBilesen<GrafikLevhaP> = ({sn, p, kamera}) => {
 		});
 		// yüzde birimi değerlerin içinde yazılı: eksen başına ayrıca yazılmaz (ilk değerin üstüne biniyordu)
 		if (p.birim && p.birim !== '%' && p.birim !== '$') g.fillText(p.birim, ox - 10, oy - gh - 20);
-		const son = u * (n - 1);
+		let son = u * (n - 1);
+		if (kler) {
+			son = kler[0] > 0 ? 0 : -1;
+			for (let i = 1; i < n; i++) if (kler[i] > 0) son = i - 1 + kler[i];
+		}
+		// çubukta i. çubuğun boyu: tler varsa kendi zamanı, yoksa sıra ile
+		const cubukK = (i: number) => (kler ? kler[i] : Math.max(0, Math.min(1, son - i + 1)));
 		// para: "$197,554" (binlik ayraçlı, işaret başta); büyük sayılar binlik ayraçla
 		const sayi = (v: number) => (Number.isInteger(v) ? (Math.abs(v) >= 10000 ? v.toLocaleString('en-US') : String(v)) : v.toFixed(1));
 		const deger = (v: number) => `${p.birim === '$' ? '$' : ''}${sayi(v)}${p.birim === '%' ? '%' : ''}`;
+		// eşik çizgisi (değerlerin arkasında; değer yazıları zeminli, çizgi onları kesmez)
+		if (p.esik && esikOp > 0) {
+			const y = yAt(p.esik.deger);
+			g.save();
+			g.globalAlpha = esikOp;
+			g.strokeStyle = '#c8372d';
+			g.lineWidth = 4;
+			g.setLineDash([22, 14]);
+			g.beginPath();
+			g.moveTo(ox, y);
+			g.lineTo(ox + gw, y);
+			g.stroke();
+			g.setLineDash([]);
+			// yazı başlık satırının sağında, kesikli çizgi örneğiyle (çubuk değerlerine binmesin)
+			if (p.esik.etiket) {
+				g.font = '600 30px Arial, sans-serif';
+				const m = p.esik.etiket;
+				const w = g.measureText(m).width;
+				const xs = px - 60 - w;
+				g.fillStyle = '#c8372d';
+				g.fillText(m, xs, 130);
+				g.setLineDash([16, 10]);
+				g.beginPath();
+				g.moveTo(xs - 80, 120);
+				g.lineTo(xs - 14, 120);
+				g.stroke();
+				g.setLineDash([]);
+			}
+			g.restore();
+		}
 		if ((p.tur ?? 'cizgi') === 'cubuk') {
 			p.degerler.forEach((v, i) => {
-				const k = Math.max(0, Math.min(1, son - i + 1));
+				const k = cubukK(i);
 				if (k <= 0) return;
 				const bw = Math.min(110, (gw / n) * 0.6);
 				g.fillStyle = i === p.vurgu ? renk : '#b9b2a5';
@@ -558,9 +603,14 @@ export const GrafikLevha: SahneBilesen<GrafikLevhaP> = ({sn, p, kamera}) => {
 				// değer çubuğun üstünde (anlatım sayıyı söylerken grafikte de okunsun)
 				if (k > 0.98) {
 					const m = deger(v);
-					g.fillStyle = i === p.vurgu ? renk : '#2f2e2a';
 					g.font = '600 36px Arial, sans-serif';
-					g.fillText(m, xAt(i) - g.measureText(m).width / 2, yAt(v) - 16);
+					const mw = g.measureText(m).width;
+					if (p.esik) {
+						g.fillStyle = '#fbfaf6';
+						g.fillRect(xAt(i) - mw / 2 - 6, yAt(v) - 50, mw + 12, 42);
+					}
+					g.fillStyle = i === p.vurgu ? renk : '#2f2e2a';
+					g.fillText(m, xAt(i) - mw / 2, yAt(v) - 16);
 				}
 			});
 		} else {
@@ -578,7 +628,7 @@ export const GrafikLevha: SahneBilesen<GrafikLevhaP> = ({sn, p, kamera}) => {
 			}
 			g.stroke();
 			p.degerler.forEach((v, i) => {
-				if (i > son + 0.001) return;
+				if (i > son + 0.001 || (kler && kler[i] <= 0)) return;
 				g.fillStyle = i === p.vurgu ? renk : '#4d4a44';
 				g.beginPath();
 				g.arc(xAt(i), yAt(v), i === p.vurgu ? 14 : 9, 0, Math.PI * 2);
@@ -591,7 +641,7 @@ export const GrafikLevha: SahneBilesen<GrafikLevhaP> = ({sn, p, kamera}) => {
 			});
 		}
 		kanvas.t.needsUpdate = true;
-	}, [u, kanvas, p, renk]);
+	}, [anahtar, kanvas, p, renk]);
 	return (
 		<Sahne3D
 			sn={sn}
@@ -704,6 +754,11 @@ export const Sayac: SahneBilesen<SayacP> = ({sn, sure, p}) => {
 	// aynı birimli kadranlar ortak ölçek kullanır (eğri karşılaştırma olmasın)
 	const olcek = (b: string) => Math.max(...p.kadranlar.filter((q) => q.birim === b).map((q) => Math.max(q.max, q.deger)));
 	const ondalik = (d: number) => Math.min(2, (String(d).split('.')[1] ?? '').length);
+	// sayarken ekrandaki değer 1 iken birim tekil ("1 cases" değil "1 case"; "inches" → "inch")
+	const tekil = (birim: string, deger: string) => {
+		if (Number(deger) !== 1 || birim.length < 3 || !/s$/i.test(birim) || /ss$/i.test(birim)) return birim;
+		return /(ch|sh|x)es$/i.test(birim) ? birim.slice(0, -2) : birim.slice(0, -1);
+	};
 	return (
 		<div style={{position: 'absolute', inset: 0, background: pafta ? PAFTA.kagit : '#f2f0ec', transform: `scale(${1 + 0.04 * Math.min(1, sn / Math.max(1, sure))})`, transformOrigin: '50% 45%'}}>
 			{p.kadranlar.map((k, i) => {
@@ -736,7 +791,7 @@ export const Sayac: SahneBilesen<SayacP> = ({sn, sure, p}) => {
 							{/* dolum başlamadan değer yazılmaz ("0 in" okunuyordu): yerine soluk tire */}
 							<span style={{fontFamily: MONO, fontSize: 64, fontWeight: 500, color: sn < k.t ? '#b9b3a6' : i === n - 1 && n > 1 ? renk : PAFTA.grafit}}>{sn < k.t ? '' : v.toFixed(ondalik(k.deger))}</span>
 							{/* değer gelmeden birim de yazılmaz ("— in" boş yer tutucu gibi okunuyordu) */}
-							<span style={{fontFamily: yazi, fontSize: 32, marginLeft: 10, color: PAFTA.grafit, opacity: sn < k.t ? 0 : 1}}>{k.birim}</span>
+							<span style={{fontFamily: yazi, fontSize: 32, marginLeft: 10, color: PAFTA.grafit, opacity: sn < k.t ? 0 : 1}}>{tekil(k.birim, v.toFixed(ondalik(k.deger)))}</span>
 							<div style={{fontFamily: yazi, fontSize: 34, fontWeight: 500, color: PAFTA.grafit, marginTop: 2}}>{k.etiket}</div>
 						</div>
 					</React.Fragment>

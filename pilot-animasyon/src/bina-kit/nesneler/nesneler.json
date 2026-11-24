@@ -90,6 +90,43 @@
       "tepki": {"isik": "acik"},
       "isikKaynagi": true
     },
+    "yer-suzgeci": {
+      "en": "floor drain", "aile": "banyo", "sinif": "tesisat", "yer": "zemin",
+      "aciklama": "a 20 cm square floor drain with a chrome grate, flush with the floor; through the grate you see water (a full trap) or a dark hole (su: 0, a dry trap)",
+      "kutu": [-0.1, 0.1, 0, 0.012, 0, 0.2],
+      "varsayilanY": 0,
+      "kelimeler": ["floor drain", "floor drains", "drain in the floor", "basement floor drain", "laundry drain"],
+      "capalar": {"izgara": "the grate (the drain opening)", "kenar": "the right edge of the grate"},
+      "durumlar": {"su": {"tur": "sayi", "enAz": 0, "enCok": 1, "aciklama": "water in its trap 0..1 (default 1); 0 = dry, the opening shows dark"}},
+      "durumSozlugu": [{"ad": "dry floor drain", "durum": "su", "deger": 0}]
+    },
+    "tavan-lekesi": {
+      "en": "ceiling stain", "aile": "banyo", "sinif": "mobilya", "yer": "tavan",
+      "aciklama": "a brown water stain on the ceiling (a leak from above), about 60 cm across",
+      "kutu": [-0.32, 0.32, -0.008, 0, -0.32, 0.32],
+      "varsayilanY": 0,
+      "kelimeler": ["ceiling stain", "stain on the ceiling", "water stain", "leak stain"],
+      "capalar": {"leke": "the stain centre", "kenar": "the stain edge"},
+      "durumlar": {"boyut": {"tur": "sayi", "enAz": 0.3, "enCok": 1, "aciklama": "stain size 0.3..1 (default 1)"}}
+    },
+    "duvar-lekesi": {
+      "en": "wall water stain", "aile": "banyo", "sinif": "mobilya", "yer": "duvar",
+      "aciklama": "a brown water stain at the top of a wall, just under the ceiling, with two streaks running down: a leak from above, seen clearly from the front (a ceiling stain is hard to see in a front section)",
+      "kutu": [-0.3, 0.3, -0.56, 0.08, 0, 0.012],
+      "varsayilanY": 2.3,
+      "kelimeler": ["stain on the ceiling", "ceiling stain", "water stain", "stain on the wall", "damp patch"],
+      "capalar": {"leke": "the stain", "iz": "the streak running down"},
+      "durumlar": {"boyut": {"tur": "sayi", "enAz": 0.3, "enCok": 1, "aciklama": "stain size 0.3..1 (default 1)"}}
+    },
+    "dus-basligi": {
+      "en": "shower head", "aile": "banyo", "sinif": "tesisat", "yer": "duvar",
+      "aciklama": "a chrome shower head on a pipe coming down the wall, the head about 1.9 m up",
+      "kutu": [-0.07, 0.07, -0.5, 0.02, 0, 0.29],
+      "varsayilanY": 1.95,
+      "kelimeler": ["shower head", "showerhead", "shower"],
+      "capalar": {"basi": "the shower head", "boru": "the pipe on the wall"},
+      "durumlar": {}
+    },
     "ocak": {
       "en": "cooker", "aile": "mutfak", "sinif": "mobilya", "yer": "zemin",
       "aciklama": "a 50 cm freestanding electric cooker: four-ring hob on top, oven door with a window, a row of dials at the front",
