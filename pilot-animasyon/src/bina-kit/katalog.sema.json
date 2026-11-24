@@ -54,6 +54,8 @@
         "baslik": { "tur": "metin", "enFazla": 22 }, "t": { "tur": "zaman" } } } },
       "su": { "tur": "dizi", "enFazlaOge": 3, "oge": { "tur": "nesne", "alanlar": { "t": { "tur": "zaman", "zorunlu": true }, "kaynak": { "tur": "secenek", "secenek": ["lavabo", "klozet", "dus", "hepsi"] } } } },
       "hava": { "tur": "nesne", "alanlar": { "t": { "tur": "zaman", "zorunlu": true } } },
+      "kuru": { "tur": "nesne", "alanlar": { "t": { "tur": "zaman", "zorunlu": true }, "sure": { "tur": "sayi", "enAz": 1, "enCok": 30 } } },
+      "gaz": { "tur": "nesne", "alanlar": { "t": { "tur": "zaman", "zorunlu": true } } },
       "duvarVurgu": { "tur": "nesne", "alanlar": { "t": { "tur": "zaman", "zorunlu": true }, "kolon": { "tur": "sayi", "enAz": 0, "enCok": 1 } } },
       "etiketler": { "tur": "dizi", "enFazlaOge": 4, "oge": { "tur": "nesne", "alanlar": {
         "t": { "tur": "zaman", "zorunlu": true }, "kolon": { "tur": "sayi", "enAz": 0, "enCok": 1 },
@@ -72,8 +74,10 @@
       "asim": { "tur": "nesne", "alanlar": { "t": { "tur": "zaman", "zorunlu": true }, "metin": { "tur": "metin", "enFazla": 40 } } },
       "emme": { "tur": "nesne", "alanlar": { "t": { "tur": "zaman", "zorunlu": true } } },
       "hava": { "tur": "nesne", "alanlar": { "t": { "tur": "zaman", "zorunlu": true } } },
+      "buharlasma": { "tur": "nesne", "alanlar": { "t": { "tur": "zaman", "zorunlu": true }, "sure": { "tur": "sayi", "enAz": 1.5, "enCok": 30 }, "metin": { "tur": "metin", "enFazla": 18 } } },
+      "gaz": { "tur": "nesne", "alanlar": { "t": { "tur": "zaman", "zorunlu": true }, "metin": { "tur": "metin", "enFazla": 24 } } },
       "etiketler": { "tur": "dizi", "enFazlaOge": 4, "oge": { "tur": "nesne", "alanlar": {
-        "t": { "tur": "zaman", "zorunlu": true }, "n": { "tur": "secenek", "zorunlu": true, "secenek": ["sifon", "su", "savak", "kol", "havalandirma", "kolon", "dusus"] },
+        "t": { "tur": "zaman", "zorunlu": true }, "n": { "tur": "secenek", "zorunlu": true, "secenek": ["sifon", "su", "savak", "kol", "havalandirma", "kolon", "dusus", "gaz"] },
         "metin": { "tur": "metin", "zorunlu": true, "enFazla": 22 }, "bitis": { "tur": "zaman" } } } },
       "dallar": { "tur": "dizi", "enFazlaOge": 3, "oge": { "tur": "nesne", "alanlar": {
         "ad": { "tur": "metin", "zorunlu": true, "enFazla": 18 }, "uzunluk": { "tur": "sayi", "zorunlu": true, "enAz": 0.2, "enCok": 12 },

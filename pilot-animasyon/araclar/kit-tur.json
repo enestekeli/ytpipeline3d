@@ -3575,6 +3575,67 @@
      }
     ]
    }
+  },
+  {
+   "ad": "sifonDetay-bosev",
+   "tip": "sifonDetay",
+   "p": {
+    "mod": "sifon",
+    "baslik": "Empty house: the seal dries out",
+    "buharlasma": {
+     "t": 0.8,
+     "sure": 5,
+     "metin": "evaporating"
+    },
+    "gaz": {
+     "t": 6,
+     "metin": "Sewer gas gets in"
+    },
+    "etiketler": [
+     {
+      "t": 0.5,
+      "n": "su",
+      "metin": "Water seal"
+     },
+     {
+      "t": 7,
+      "n": "gaz",
+      "metin": "Into the bathroom"
+     }
+    ]
+   }
+  },
+  {
+   "ad": "tesisatKesit-kuru",
+   "tip": "tesisatKesit",
+   "p": {
+    "kolonlar": [
+     {
+      "yerlesim": "tek-duvar"
+     }
+    ],
+    "kuru": {
+     "t": 0.8,
+     "sure": 3
+    },
+    "gaz": {
+     "t": 4.5
+    },
+    "etiketler": [
+     {
+      "t": 4.8,
+      "n": "sifon",
+      "metin": "Dry trap"
+     }
+    ],
+    "yakin": [
+     {
+      "t": 0.3,
+      "n": "sifon",
+      "olcek": 0.4
+     }
+    ]
+   }
   }
  ]
 }
