@@ -37,8 +37,7 @@ if (job.test_modu) {
   const tel = telaffuz.telaffuzUygula(job.anlatim, telaffuz.sozlukHazirla((await jobContext.olustur(job)).telaffuz));
   job.telaffuz_uygulanan = tel.uygulanan;
   const y = await ffmpeg.yerelSes(tel.metin, sesAdi);
-  // MP3 DOĞRUDAN DEPOYA. Montaj sesi job.ses_url'den değil IndexedDB'den okuyor
-  // (gorseldb.montajMedyaSeti); yalnızca URL yazmak "capcut: ses dosyası yok" demek.
+  // MP3 doğrudan depoya yazılır; kod render ve son birleştirme sesi buradan okur.
   // Blob gövdede geldi, ayrıca indirilmiyor — .mp3 isteğini indirme yöneticileri kapıyor.
   await sesDb.sesEkle(job.id, y.blob);
   job.ses_url = y.url;
@@ -92,7 +91,7 @@ if (!job.ses_task_id && !(Array.isArray(job.ses_parcalar) && job.ses_parcalar.le
     job.harici_ses = { dosya: harici.dosya, eslesme: harici.eslesme, sure: harici.sure };
     if (!parsers.srtCueSayisi(job.altyazi_srt)) throw new Error("SES_ALTYAZI_YOK: harici ses hizalaması geçerli SRT üretmedi");
     await log.basari("SESLENDIRME", `DIŞARIDAN SES (${harici.dosya}): ${Math.round(harici.sure)} sn, ${harici.kelime} kelime, Whisper eşleşmesi %${Math.round((harici.eslesme || 0) * 100)} — GenAIPro kredisi harcanmadı`, { jobId: job.id });
-    if ((harici.eslesme || 0) < 0.8) await log.uyari("SESLENDIRME", "harici ses eşleşmesi %80'in altında — ses senaryodan sapıyor olabilir, draft_zamanlama'yı dikkatle kontrol et", { jobId: job.id });
+    if ((harici.eslesme || 0) < 0.8) await log.uyari("SESLENDIRME", "harici ses eşleşmesi %80'in altında — ses senaryodan sapıyor olabilir; kelime zamanlarını kontrol et", { jobId: job.id });
     artifact.uretildi(job, "ses", { senaryoRev: job.artifacts?.senaryo?.rev || 0 });
     job.durum = sonrakiDurum(job, "ACIKLAMA_YAZILIYOR");
     return;

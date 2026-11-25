@@ -18,7 +18,7 @@ import { AKIS_DURUMLARI, TEST_ATLANAN_DURUMLAR, ONAY_DURUMLARI, BITMIS_DURUMLARI
 import * as artifact from "./lib/artifact.js";
 import * as promptlar from "./lib/promptlar.js";
 import * as parsers from "./lib/parsers.js";
-import { adimaDon, montajTuruYenile, kodRenderTemizle, altyaziyaDonulebilir } from "./lib/rewind.js";
+import { adimaDon, kodRenderTemizle } from "./lib/rewind.js";
 import * as workflowEngine from "./lib/workflow-engine.js";
 import * as legacyState from "./steps/legacy-state.js";
 import * as anahtarlar from "./lib/anahtarlar.js";
@@ -562,7 +562,7 @@ function mesajIsle(msg, sendResponse) {
       await log.bilgi("SIRADA", `önerilmiş konu listesi temizlendi (${adet} başlık) — yeni kanal için temiz sayfa`, {});
       cevapla({ ok: true, adet });
     } else if (msg.tip === "kanalListe") {
-      // Helper kapalıysa liste boş döner — hata değil, bilgi eksikliği (capcutKatalog ile aynı desen).
+      // Helper kapalıysa liste boş döner — hata değil, bilgi eksikliği.
       try {
         cevapla({ ok: true, kanallar: await kanalIstemci.listele(), aktif: await kanalIstemci.aktifKanal() });
       } catch (e) {
@@ -617,7 +617,7 @@ function mesajIsle(msg, sendResponse) {
         if (msg.id) {
           const j = await state.bul(msg.id);
           if (!j) { cevapla({ ok: false, hata: "iş bulunamadı" }); return; }
-          if (calisiyor.has(j.id) || montajMesgul(j)) { cevapla({ ok: false, hata: "iş şu an bir adım çalıştırıyor; bitince tekrar dene" }); return; }
+          if (calisiyor.has(j.id) || isMesgul(j)) { cevapla({ ok: false, hata: "iş şu an bir adım çalıştırıyor; bitince tekrar dene" }); return; }
           const r = await state.jobProfiliniTazele(j);
           if (r.degisti) {
             await state.kaydet(j);
@@ -654,7 +654,6 @@ function mesajIsle(msg, sendResponse) {
       if (!j) { cevapla({ ok: false, hata: "iş bulunamadı" }); return; }
       const cozum = diskDuzenleme.duzenlemeyiCoz(msg.icerik, j);
       if (!cozum.ok) { cevapla({ ok: false, hata: cozum.hata }); return; }
-      if (cozum.iceAktar) { cevapla({ ok: false, hata: "gorsel_ice_aktar yalnız iş klasörüne bırakılan duzenle.json ile yapılır (dosyalar ice-aktar/ klasöründen okunur)" }); return; }
       // Sahne planı (kod üretici kanalı) ÖNCE derlenir: derlenmeyen taslak hiçbir şeyi değiştirmez.
       let planSonucu = null;
       if (cozum.sahnePlani) {
@@ -668,9 +667,8 @@ function mesajIsle(msg, sendResponse) {
       }
       await state.kaydet(j);
       const ozet = cozum.ozet.join(" · ") + (planSonucu ? ` · ${planSonucu.not}` : "") + (cozum.not ? ` — not: ${cozum.not}` : "");
-      const bayat = cozum.bayatIsaretleme === false ? 0 : (r.degisenPromptlar || []).length;
-      await log.basari(j.durum, "Claude düzenledi: " + ozet + (bayat ? ` · ${bayat} görsel bayat işaretlendi` : cozum.bayatIsaretleme === false && (r.degisenPromptlar || []).length ? ` · ${r.degisenPromptlar.length} prompt değişti, mevcut kareler kabul edildi` : ""), { jobId: j.id });
-      cevapla({ ok: true, ozet, bayat_gorsel: bayat, kabul_edilen_kare: cozum.bayatIsaretleme === false ? (r.degisenPromptlar || []).length : 0,
+      await log.basari(j.durum, "Claude düzenledi: " + ozet, { jobId: j.id });
+      cevapla({ ok: true, ozet,
         sahne_plani: planSonucu ? { uyarilar: planSonucu.uyarilar, sonraki: planSonucu.sonraki } : undefined });
     } else if (msg.tip === "artifactYenile") {
       // Kullanıcı "Buradan yeniden üret" dedi: iş ilgili duruma geri atılır,
@@ -680,7 +678,7 @@ function mesajIsle(msg, sendResponse) {
       const dan = String(msg.dan || "");
       const hedefDurum = ARTIFACT_YENILE_DURUM[dan];
       if (!hedefDurum) { cevapla({ ok: false, hata: "bilinmeyen artifact: " + dan }); return; }
-      if (calisiyor.has(j.id) || montajMesgul(j)) { cevapla({ ok: false, hata: "akış şu an meşgul; bitince tekrar dene" }); return; }
+      if (calisiyor.has(j.id) || isMesgul(j)) { cevapla({ ok: false, hata: "akış şu an meşgul; bitince tekrar dene" }); return; }
       // Hedef bu işin akışında yoksa (araştırmasız kanalda "research", Shorts alt işinde senaryo)
       // durum atanır, sonraki tik "tanınmayan durum" ile HATA'ya çeker; yenidenDene aynı duruma
       // dönüp yine HATA verir. adimaDon ile aynı kapı.
@@ -690,7 +688,7 @@ function mesajIsle(msg, sendResponse) {
       }
       // Açıklama bölümleri SRT'den çıkarır; sesten önceki bir işi ACIKLAMA'ya atmak seslendirmeyi
       // atlatırdı (MCP aciklama_yenile, 2026-10-26).
-      if (dan === "aciklama" && !altyaziyaDonulebilir(j)) {
+      if (dan === "aciklama" && !String(j.altyazi_srt || "").trim()) {
         cevapla({ ok: false, hata: "ses ve altyazı hazır olmadan açıklama yeniden üretilemez" });
         return;
       }
@@ -702,8 +700,8 @@ function mesajIsle(msg, sendResponse) {
         delete j.kelime_zamanlari;
         delete j.altyazi_kaynak_mod;
         delete j.anlatim;
-        // Ses değişecek → render önbelleği geçersiz.
-        montajTuruYenile(j);
+        // Ses değişecek → kod render önbelleği geçersiz.
+        kodRenderTemizle(j);
         j.final_video = null;
       } else if (dan === "mp4") {
         j.final_video = null;
@@ -758,7 +756,7 @@ function mesajIsle(msg, sendResponse) {
       if (!j) { cevapla({ ok: false, hata: "iş bulunamadı" }); return; }
       const taskId = String(msg.taskId || "").trim();
       if (!/^[A-Za-z0-9_-]{8,128}$/.test(taskId)) { cevapla({ ok: false, hata: "geçersiz task id" }); return; }
-      if (calisiyor.has(j.id) || montajMesgul(j)) { cevapla({ ok: false, hata: "akış şu an meşgul; bitince tekrar dene" }); return; }
+      if (calisiyor.has(j.id) || isMesgul(j)) { cevapla({ ok: false, hata: "akış şu an meşgul; bitince tekrar dene" }); return; }
       j.ses_task_id = taskId;
       delete j.ses_url; delete j.ses_bekleme_sonu; delete j.ses_zaman_asimi;
       delete j.altyazi_istendi; delete j.altyazi_son_istek; delete j.altyazi_bekleme_sonu;
@@ -776,12 +774,8 @@ function mesajIsle(msg, sendResponse) {
       if (!j) { cevapla({ ok: false, hata: "iş bulunamadı" }); return; }
       const hedef = String(msg.hedef || "");
       if (!hedef) { cevapla({ ok: false, hata: "adimaDon: hedef gerekli" }); return; }
-      if (calisiyor.has(j.id) || (montajMesgul(j) && j.durum !== "KOD_RENDER")) {
+      if (calisiyor.has(j.id) || (isMesgul(j) && j.durum !== "KOD_RENDER")) {
         cevapla({ ok: false, hata: "akış şu an meşgul; bitince tekrar dene" });
-        return;
-      }
-      if (hedef === "ONAY_BEKLIYOR_VIDEO" && !altyaziyaDonulebilir(j)) {
-        cevapla({ ok: false, hata: "ses ve altyazı hazır olmadan montaj onayına dönülemez" });
         return;
       }
       // Hedef bu işin akışında yoksa (Shorts alt işi için SENARYO, araştırmasız kanalda ARASTIRMA)
@@ -846,8 +840,7 @@ const mcpKoprusu = mcpKopru.kopruKur({
     takilma: (j) => takilmaDurumu(j),
     loglar: () => log.oku(),
     duraklatildi: () => yasam.duraklatildiMi(),
-    ekBilgi: async (j) => ({ kanal: state.jobKanalId(j) || (await kanalIstemci.aktifKanal()) || null, is_klasoru: kanalIstemci.isKlasorAdi(j),
-      render_disi_indeksler: (j.gorsel_haric || []).map(Number) }),
+    ekBilgi: async (j) => ({ kanal: state.jobKanalId(j) || (await kanalIstemci.aktifKanal()) || null, is_klasoru: kanalIstemci.isKlasorAdi(j) }),
   }),
 });
 mcpKoprusu.yokla();
@@ -857,10 +850,7 @@ mcpKoprusu.yokla();
 // kaydedilip değişikliği EZMESİNE yol açıyor (state.kaydet yalnızca çağıranın tabanına göre
 // diff yazdığı için, tik'in o tur içinde SET ettiği alanlar geri yazılıyor).
 //
-// MONTAJ_DURUMLARI tek başına yetmiyor: CapCut yolunda iş export_bekliyor'da SAATLERCE
-// durabilir — orada akış meşgul değil, top operatörde. Aksi halde operatör kendi beklediği
-// işi hiç geri saramazdı.
-function montajMesgul(job) {
+function isMesgul(job) {
   if (!job) return false;
   if (calisiyor.has(job.id)) return true;
   if (job.durum === "KOD_RENDER") return true;
@@ -1087,7 +1077,6 @@ const ADIM_UZUN_MS = 15 * 60 * 1000;
 
 async function takilmaDurumu(j) {
   if (!j || BITMIS_DURUMLARI.includes(j.durum) || ONAY_DURUMLARI.has(j.durum)) return null;
-  if (j.render_asama === "export_bekliyor") return null; // top operatörde (CapCut Export)
   const simdi = Date.now();
   const dk = (ms) => Math.round(ms / 60000);
   const bas = adimBaslangici.get(j.id);
@@ -1123,9 +1112,6 @@ async function tik() {
     // aksiyonları bu kapıdan etkilenmez. Kredisiz yoklama adımları frende de sürer (frendeSurebilirMi).
     const frende = await yasam.duraklatildiMi();
     if (frende && !(await frendeSurenIsVarMi())) return;
-    // NOT: tamamlanan işlerin medyası artık OTOMATİK silinmiyor — re-montaj (↺) mümkün olsun diye
-    // görseller/ses korunuyor. Temizlik yalnızca "Biteni temizle" ile (elle) yapılır.
-
     // Yalnız açık işler: bitmiş işler ayrı anahtarda (state.js) ve her tikte okunmaz.
     const tumu = await state.acikJoblar();
     await bildirim.rozetGuncelle(tumu);
@@ -1188,10 +1174,7 @@ async function tik() {
       // "devam ediyor" spam yapmasın — operatör tıklayana kadar sessiz kalır.
       const sure = Date.now() - t0;
       if (job.durum !== oncekiDurum) await log.basari(oncekiDurum, `→ ${job.durum}`, { jobId: job.id, sure });
-      // export_bekliyor da fiilen bir ONAY durumu: iş montajda görünüyor ama akış operatörün
-      // CapCut'ta Export'a basmasını bekliyor. Durum adı FFMPEG_MONTAJ olduğu için
-      // ONAY_DURUMLARI'na takılmıyordu ve tik başına satır yazıyordu.
-      else if (!ONAY_DURUMLARI.has(oncekiDurum) && job.render_asama !== "export_bekliyor")
+      else if (!ONAY_DURUMLARI.has(oncekiDurum))
         await log.bilgi(oncekiDurum, "devam ediyor", { jobId: job.id, sure });
     } catch (e) {
       const mesaj = String(e);
@@ -1413,8 +1396,7 @@ async function adimIlerlet(job) {
     default:
       // Tanınmayan durum. Switch'in default'u YOKTU: böyle bir işte adım hiç ilerlemediği için
       // tik "değişiklik yok" görüp 250 ms'de bir kendini zincirliyordu — sessiz bir sıcak döngü.
-      // Artık iş durur ve operatöre görünür. (Emekliye ayrılan CAPCUT_* durumları şema göçüyle
-      // FFMPEG_MONTAJ'a taşınır; buraya ancak bozuk/elle düzenlenmiş bir kayıt düşebilir.)
+      // Artık iş durur ve operatöre görünür; buraya ancak bozuk ya da elle düzenlenmiş bir kayıt düşebilir.
       job.hata = `tanınmayan durum: ${job.durum} — iş durduruldu`;
       job.hata_durum = job.durum;
       job.durum = "HATA";

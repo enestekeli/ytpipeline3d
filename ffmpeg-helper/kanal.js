@@ -4,8 +4,7 @@
 // sorusunun cevabı görünmüyordu. Aynı repo birkaç kanala hizmet ediyor ve kanal
 // değiştirmek görünmez bir depolama anahtarını değiştirmek demekti.
 //
-// HTTP katmanından AYRI duruyor (bkz. capcut/kimlik.js): server.js require edildiğinde
-// çıktı klasörlerini oluşturuyor, dolayısıyla testten çağrılamıyor. Bu dosya yalnızca
+// HTTP katmanından ayrı durur. Bu dosya yalnızca
 // yol hesaplıyor ve dosya okuyup yazıyor — her fonksiyon kökü parametre olarak alıyor,
 // böylece test geçici bir dizinle çalışabiliyor.
 "use strict";
@@ -348,7 +347,7 @@ function yaz(repoKok, ad, ayarlar) {
   delete veri.telaffuz; // telaffuz.json'dan okunur
 
   const birlesik = anahtarAlanlariniAyikla(birlestir(mevcut, veri));
-  // Çalışma önbelleği kanal ayarı değil (uzantının flow.referansCache'i); diske yazılmaz.
+  // Eski çalışma önbelleği kanal ayarı değildir; diske yazılmaz.
   if (duz(birlesik.flow)) { delete birlesik.flow.referansCache; if (!Object.keys(birlesik.flow).length) delete birlesik.flow; }
   for (const k of ["promptlar", "workflow", "evidenceSources", "policies", "karakterler", "telaffuz"]) delete birlesik[k];
   dosyaYaz(ayarYolu(repoKok, ad), JSON.stringify(birlesik, null, 2) + "\n");
@@ -386,48 +385,6 @@ function isYaz(repoKok, kanal, is, dosya, icerik) {
   const yol = path.join(islerDizin(repoKok, kanal), isAd, dosyaAd);
   dosyaYaz(yol, String(icerik == null ? "" : icerik));
   return path.relative(repoKok, yol).split(path.sep).join("/");
-}
-
-// Görsel onayında Claude Code'un kareleri GÖREBİLMESİ için uzantı onları buraya yazar
-// (isler/<iş>/gorseller/kare-012.jpg). Ses kredisi harcanmadan önce yanlış yazı/sembol
-// yakalansın diye. Dönen yol MUTLAK: Claude dosyayı doğrudan okuyacak.
-const GORSEL_AD = /^(?:kare-\d{3,4}|kapak-[A-Z]-\d{1,3})\.(jpg|png|webp)$/;
-function isGorselYolu(repoKok, kanal, is, ad) {
-  const isAd = adDogrula(is, "iş");
-  if (!GORSEL_AD.test(String(ad || ""))) throw new Error("görsel adı geçersiz: " + String(ad).slice(0, 40));
-  return path.join(islerDizin(repoKok, adDogrula(kanal, "kanal")), isAd, "gorseller", ad);
-}
-
-// Görsel içe aktarma (2026-11-06): operatörün elle ürettiği kareler iş klasörünün ice-aktar/
-// alt klasörüne konur, duzenle.json "gorsel_ice_aktar" ile o karelerin görseli yapılır.
-// Kare numarasıyla aranır: dosya adının BAŞINDAKİ sayı kare numarasıdır ("001.jpg", "7.png",
-// "12 - karanlik.webp"). Ad doğrudan da verilebilir. Yalnız ice-aktar/ içinden, yalnız görsel.
-const ICE_AKTAR = "ice-aktar";
-const ICE_AKTAR_UZANTI = /\.(jpe?g|png|webp)$/i;
-const ICE_AKTAR_MIME = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp" };
-const ICE_AKTAR_AZAMI = 25 * 1024 * 1024;
-function iceAktarOku(repoKok, kanal, is, { no, ad } = {}) {
-  const klasor = path.join(islerDizin(repoKok, adDogrula(kanal, "kanal")), adDogrula(is, "iş"), ICE_AKTAR);
-  if (!fs.existsSync(klasor)) throw new Error(`${ICE_AKTAR}/ klasörü yok (${is})`);
-  let dosya;
-  if (ad != null) {
-    const s = String(ad);
-    if (!ICE_AKTAR_UZANTI.test(s) || /[\\/]/.test(s) || s.includes("..")) throw new Error("dosya adı geçersiz: " + s.slice(0, 60));
-    dosya = s;
-  } else {
-    const n = Number(no);
-    if (!Number.isInteger(n) || n < 1) throw new Error("kare numarası geçersiz: " + no);
-    const adaylar = fs.readdirSync(klasor).filter((f) => ICE_AKTAR_UZANTI.test(f) && Number((f.match(/^\s*(\d+)/) || [])[1]) === n);
-    if (!adaylar.length) throw new Error(`kare ${n} için ${ICE_AKTAR}/ içinde dosya yok`);
-    if (adaylar.length > 1) throw new Error(`kare ${n} için birden fazla dosya var: ${adaylar.join(", ")}`);
-    dosya = adaylar[0];
-  }
-  const yol = path.join(klasor, dosya);
-  const st = fs.statSync(yol);
-  if (!st.isFile()) throw new Error("dosya değil: " + dosya);
-  if (st.size > ICE_AKTAR_AZAMI) throw new Error(`${dosya} çok büyük (en çok 25 MB)`);
-  const uz = dosya.split(".").pop().toLowerCase();
-  return { ad: dosya, mime: ICE_AKTAR_MIME[uz], base64: fs.readFileSync(yol).toString("base64") };
 }
 
 // Dışarıdan alınan seslendirme (2026-11-09): iş klasöründe "harici-ses.<uzantı>" varsa
@@ -579,4 +536,4 @@ function referansOku(repoKok, ad, dosya = "stil-referansi.png") {
   };
 }
 
-module.exports = { anahtarlarOku, anahtarlarYaz, gizliDegerler, ANAHTAR_SEMASI, slug, liste, oku, yaz, isYaz, isGorselYolu, iceAktarOku, hariciSesYolu, isKlasoruTasi, gecmisOku, isKelimeZamanlariOku, referansOku, duzenlemeleriListele, duzenlemeSonucuYaz, kok, kanalDizin, referansDizin, evidenceDizin, policiesDizin, adDogrula };
+module.exports = { anahtarlarOku, anahtarlarYaz, gizliDegerler, ANAHTAR_SEMASI, slug, liste, oku, yaz, isYaz, hariciSesYolu, isKlasoruTasi, gecmisOku, isKelimeZamanlariOku, referansOku, duzenlemeleriListele, duzenlemeSonucuYaz, kok, kanalDizin, referansDizin, evidenceDizin, policiesDizin, adDogrula };

@@ -12,49 +12,10 @@ const kanal = require("../ffmpeg-helper/kanal.js");
 
 const JOB = {
   senaryo: "Birinci cümle burada. İkinci cümle burada. Son cümle.",
-  gorsel_promptlar: ["p1", "p2", "p3"],
-  gorsel_capalar: ["c1", "c2", "c3"],
 };
 
 export default async function calistir() {
   grup("disk-düzenleme — duzenle.json çözücü");
-
-  await test("gorsel_ice_aktar: aralık ve ad biçimi çözülür, geçersiz numara ve yol reddedilir", () => {
-    const r = duzenlemeyiCoz({ gorsel_ice_aktar: "1-2" }, JOB);
-    dogru(r.ok, r.hata);
-    esit(r.iceAktar, [{ idx: 0 }, { idx: 1 }]);
-    esit(Object.keys(r.degisiklikler).length, 0, "yalnız içe aktarma metin alanına dokunmaz");
-    const r2 = duzenlemeyiCoz({ gorsel_ice_aktar: { "3": "kare3.png" } }, JOB);
-    esit(r2.iceAktar, [{ idx: 2, ad: "kare3.png" }]);
-    dogru(!duzenlemeyiCoz({ gorsel_ice_aktar: "1-4" }, JOB).ok, "aralık dışı numara");
-    dogru(!duzenlemeyiCoz({ gorsel_ice_aktar: "1,1" }, JOB).ok, "çift numara");
-    dogru(!duzenlemeyiCoz({ gorsel_ice_aktar: { "1": "../x.jpg" } }, JOB).ok, "klasör dışına çıkan ad");
-    dogru(!duzenlemeyiCoz({ gorsel_ice_aktar: { "1": "x.gif" } }, JOB).ok, "görsel olmayan uzantı");
-    dogru(!duzenlemeyiCoz({ gorsel_ice_aktar: "1" }, { senaryo: "x" }).ok, "promptsuz işte içe aktarma reddedilir");
-  });
-
-  await test("ice-aktar: kare numarasıyla dosya bulunur, klasör dışı ve belirsiz ad reddedilir", () => {
-    const kok = fs.mkdtempSync(path.join(os.tmpdir(), "ytp-ice-"));
-    const d = path.join(kok, "kanallar", "deneme", "isler", "2026-11-06_is", "ice-aktar");
-    fs.mkdirSync(d, { recursive: true });
-    fs.writeFileSync(path.join(d, "001.jpg"), Buffer.from([1, 2, 3]));
-    fs.writeFileSync(path.join(d, "2 - sahne.png"), Buffer.from([4]));
-    fs.writeFileSync(path.join(d, "3.jpg"), Buffer.from([5]));
-    fs.writeFileSync(path.join(d, "03.png"), Buffer.from([6]));
-    const a = kanal.iceAktarOku(kok, "deneme", "2026-11-06_is", { no: 1 });
-    esit(a.ad, "001.jpg"); esit(a.mime, "image/jpeg"); esit(Buffer.from(a.base64, "base64").length, 3);
-    esit(kanal.iceAktarOku(kok, "deneme", "2026-11-06_is", { no: 2 }).mime, "image/png");
-    let hata = "";
-    try { kanal.iceAktarOku(kok, "deneme", "2026-11-06_is", { no: 3 }); } catch (e) { hata = e.message; }
-    dogru(/birden fazla/.test(hata), "aynı numaralı iki dosya belirsiz sayılmalı: " + hata);
-    hata = "";
-    try { kanal.iceAktarOku(kok, "deneme", "2026-11-06_is", { ad: "../../x.jpg" }); } catch (e) { hata = e.message; }
-    dogru(/geçersiz/.test(hata), "klasör dışı ad reddedilmeli");
-    hata = "";
-    try { kanal.iceAktarOku(kok, "deneme", "2026-11-06_is", { no: 9 }); } catch (e) { hata = e.message; }
-    dogru(/dosya yok/.test(hata), "olmayan kare");
-    fs.rmSync(kok, { recursive: true, force: true });
-  });
 
   await test("parça değiştirme tam bir kez geçen metinde çalışır; bulunamaz ya da tekrar ederse reddedilir", () => {
     const r = duzenlemeyiCoz({ degistir: [{ alan: "senaryo", eski: "İkinci cümle", yeni: "Düzeltilmiş cümle" }] }, JOB);
@@ -85,14 +46,6 @@ export default async function calistir() {
     dogru(!duzenlemeyiCoz({ senaryo: 42 }, JOB).ok);
     dogru(!duzenlemeyiCoz([], JOB).ok);
     dogru(/düzenlenecek bir şey yok/.test(duzenlemeyiCoz({ not: "yalnız not" }, JOB).hata));
-  });
-
-  await test("bayat_isaretleme: false kabul edilir ve çözüme taşınır; varsayılan bayat işaretler", () => {
-    const r = duzenlemeyiCoz({ baslik: "Yeni", bayat_isaretleme: false }, JOB);
-    dogru(r.ok, r.hata);
-    esit(r.bayatIsaretleme, false);
-    esit(duzenlemeyiCoz({ baslik: "Yeni" }, JOB).bayatIsaretleme, true);
-    dogru(!duzenlemeyiCoz({ bayat_isaretleme: false }, JOB).ok, "tek başına bayat_isaretleme düzenleme değildir");
   });
 
   await test("tam alan değerleri ve baslik_paketleri dizisi kabul edilir", () => {

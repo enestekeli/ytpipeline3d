@@ -170,21 +170,6 @@ export async function duzenlemeleriAl(kanal) {
   return Array.isArray(j.duzenlemeler) ? j.duzenlemeler : [];
 }
 
-// İş klasörünün ice-aktar/ alt klasöründen tek görsel → Blob. hedef: { no } (dosya adının
-// başındaki kare numarası) ya da { ad }.
-export async function iceAktarOku(kanal, is, hedef) {
-  const c = await cfg();
-  const j = await istek(c, "/kanal/" + encodeURIComponent(kanal) + "/ice-aktar", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ is, ...hedef }),
-  }, 60000);
-  const ikili = atob(String(j.base64 || ""));
-  const bayt = new Uint8Array(ikili.length);
-  for (let i = 0; i < ikili.length; i++) bayt[i] = ikili.charCodeAt(i);
-  return { ad: j.ad, blob: new Blob([bayt], { type: j.mime || "image/jpeg" }) };
-}
-
 // Dışarıdan alınan seslendirme: iş klasöründe harici-ses.* varsa helper onu senaryoya hizalar
 // (kelime düzeyi SRT) ve sesi döndürür. Dosya yoksa null. Hizalama uzun sürebilir (≤40 dk).
 export async function hariciSesAl(kanal, is, metin, dil) {
@@ -242,7 +227,6 @@ export async function isKaydet(isKlasoru, dosya, icerik, kanal = null) {
 // "ne girdi ne çıktı", "makine ne yaptı" değil.
 const json = (v) => JSON.stringify(v, null, 2);
 const metin = (v) => String(v || "");
-const satirlar = (v) => (Array.isArray(v) ? v.map((x, i) => `${i + 1}. ${String(x || "").trim()}`).join("\n") : metin(v));
 const jsonKompakt = (v) => JSON.stringify(v); // 4-5 bin kelimelik liste; girintili yazmak dosyayı üçe katlıyor
 // Fikir listesi okunur metin: Claude projesine/insan gözüne JSON'dan daha kullanışlı.
 const fikirler = (v) => (Array.isArray(v) ? v : []).map((f, i) => [
@@ -270,26 +254,14 @@ const ARSIV = {
   gemini_notu: { dosya: "02d-kalite-raporu.txt", bicim: metin },
   baslik_onerileri: { dosya: "03-baslik-onerileri.json", bicim: json },
   baslik_paketleri: { dosya: "03-secilen-basliklar.json", bicim: json },
-  gorsel_promptlar: { dosya: "04-gorsel-promptlar.txt", bicim: satirlar },
-  gorsel_capalar: { dosya: "04-gorsel-capalar.txt", bicim: satirlar },
   altyazi_srt: { dosya: "05-altyazi.srt", bicim: metin },
-  // Kelime düzeyi zamanlar: draft zamanlama denetimi (capcut/zamanlama.js) kareyi tam kelimeye oturtsun.
+  // Kelime düzeyi zamanlar sahne planı ve yayın altyazısı için saklanır.
   kelime_zamanlari: { dosya: "05-kelime-zamanlari.json", bicim: jsonKompakt },
   aciklama: { dosya: "05-aciklama.txt", bicim: metin },
   kaynakca: { dosya: "05-kaynakca.txt", bicim: metin },
   bolumler: { dosya: "05-bolumler.txt", bicim: metin },
   final_video: { dosya: "06-final-video.txt", bicim: metin },
-  shorts_taslaklari: { dosya: "08-shorts-taslaklari.json", bicim: json },
 };
-
-// Görsel onayı: kareyi iş klasörüne yazar (Claude Code görsün diye). Mutlak yolu döndürür.
-// isKaydet'in aksine hata YUKARI çıkar: çağıran (Claude köprüsü) eksik kareyi bilmeli.
-export async function isGorseliYaz(kanal, isKlasoru, ad, blob) {
-  const c = await cfg();
-  const yol = "/kanal/" + encodeURIComponent(kanal) + "/is-gorsel?is=" + encodeURIComponent(isKlasoru) + "&ad=" + encodeURIComponent(ad);
-  const j = await api(c, yol, { method: "POST", headers: { "Content-Type": blob.type || "application/octet-stream" }, body: blob }, 60000, "kanal");
-  return j.yol;
-}
 
 // Konu seçilmeden yazılan dosyalar "<tarih>_is" klasöründeydi; ad sabitlenince oraya taşınır.
 // Hata arşivi durdurmaz: taşınamazsa yetim klasör kalır, tam döküm yine yeni klasöre yazılır.

@@ -873,18 +873,6 @@ const sunucu = http.createServer(async (req, res) => {
       return;
     }
 
-    // Görsel onayı için kareler iş klasörüne (Claude Code görsün diye; bkz. kanal.isGorselYolu).
-    m = url.match(/^\/kanal\/([a-z0-9][a-z0-9._-]{0,64})\/is-gorsel$/);
-    if (req.method === "POST" && m) {
-      if (!tokenGecerli(req)) { cevap(res, 401, { ok: false, hata: "yetkisiz" }); return; }
-      const q = new URL(req.url, "http://x").searchParams;
-      const hedef = kanal.isGorselYolu(REPO_KOK, m[1], q.get("is"), q.get("ad"));
-      fs.mkdirSync(path.dirname(hedef), { recursive: true });
-      await akisiDosyayaYaz(req, hedef);
-      cevap(res, 200, { ok: true, yol: hedef });
-      return;
-    }
-
     // Konu seçilince geçici "<tarih>_is" klasörü sabit ada taşınır (bkz. kanal.isKlasoruTasi).
     m = url.match(/^\/kanal\/([a-z0-9][a-z0-9._-]{0,64})\/is-tasi$/);
     if (req.method === "POST" && m) {
@@ -915,15 +903,6 @@ const sunucu = http.createServer(async (req, res) => {
     if (req.method === "GET" && m) {
       if (!tokenGecerli(req)) { cevap(res, 401, { ok: false, hata: "yetkisiz" }); return; }
       cevap(res, 200, { ok: true, duzenlemeler: kanal.duzenlemeleriListele(REPO_KOK, m[1]) });
-      return;
-    }
-    // Görsel içe aktarma: iş klasörünün ice-aktar/ alt klasöründen tek görsel (bkz. kanal.iceAktarOku).
-    m = url.match(/^\/kanal\/([a-z0-9][a-z0-9._-]{0,64})\/ice-aktar$/);
-    if (req.method === "POST" && m) {
-      if (!tokenGecerli(req)) { cevap(res, 401, { ok: false, hata: "yetkisiz" }); return; }
-      const veri = await jsonOku(req);
-      try { cevap(res, 200, { ok: true, ...kanal.iceAktarOku(REPO_KOK, m[1], veri.is, { no: veri.no, ad: veri.ad }) }); }
-      catch (e) { cevap(res, 400, { ok: false, hata: String((e && e.message) || e) }); }
       return;
     }
     // Dışarıdan alınan seslendirme (2026-11-09): iş klasöründeki harici-ses.* dosyası senaryoya
