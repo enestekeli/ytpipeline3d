@@ -423,9 +423,9 @@ const ARACLAR = [
   },
   {
     name: "onayla",
-    description: "Onay kapısını geçer: video_tarama (taranmış videoyu kabul eder, iş TAMAM olur — ÖNCE video_tara ile rapora ve kontak tabakalarının tamamına bak) ya da video_onayi.",
+    description: "Video tarama onayını geçer; iş TAMAM olur. Önce video_tara ile rapora ve kontak tabakalarının tamamına bak.",
     inputSchema: { type: "object", properties: { ...IS,
-      altyazi_stili: { type: "object", description: "Yalnız video_onayi: {preset, animation, mode, fontSize, primaryColour, kapali}. Verilmezse işin mevcut stili kullanılır." },
+      altyazi_stili: { type: "object", description: "İsteğe bağlı altyazı stili: {preset, animation, mode, fontSize, primaryColour, kapali}." },
       ...KANAL }, required: ["is_id"] },
     async calistir(a) {
       const h = await secici(a.kanal);
@@ -460,17 +460,17 @@ const ARACLAR = [
   },
   {
     name: "aciklama_yenile",
-    description: "YouTube açıklamasını ve bölümleri yeniden üretir (Claude, kredisiz); ses, altyazı ve montaj projesine dokunmaz. Açıklama üretilemeyip iş açıklamasız ONAY_BEKLIYOR_VIDEO'ya geçtiyse ya da açıklama beğenilmediyse. Ses ve altyazı hazır olmalı; iş bitince ONAY_BEKLIYOR_VIDEO'ya döner.",
+    description: "YouTube açıklamasını ve bölümleri yeniden üretir; ses, altyazı ve kod render çıktısına dokunmaz.",
     inputSchema: { type: "object", properties: { ...IS, ...KANAL }, required: ["is_id"] },
     async calistir(a) {
       const h = await secici(a.kanal);
       cevapOk(await komut(h, { tip: "artifactYenile", id: a.is_id, dan: "aciklama" }), "aciklama_yenile");
-      return "Açıklama yeniden üretiliyor; bekle ile izle (ONAY_BEKLIYOR_VIDEO'ya döner).";
+      return "Açıklama yeniden üretiliyor; bekle ile izle.";
     },
   },
   {
     name: "adima_don",
-    description: "İşi önceki bir adıma döndürür. Hedefler: ONAY_BEKLIYOR_KONU, SENARYO_YAZILIYOR, GEMINI_KONTROL, BASLIK_VE_PAKET, GORSEL_PROMPT, FLOW_URETIM (KREDİ), SESLENDIRME (KREDİ), ONAY_BEKLIYOR_VIDEO (altyazı seç + yeniden render), FFMPEG_MONTAJ. Kod üretici kanalında: SAHNE_PLANI_YAZILIYOR (planı yeniden yazdırır; duzenle ile verilmiş elle taslak varsa onu derler) ve KOD_RENDER (aynı planla yeniden render); ikisi de kredisiz.",
+    description: "İşi önceki bir adıma döndürür. Hedefler: ONAY_BEKLIYOR_KONU, ARASTIRMA, SENARYO_YAZILIYOR, GEMINI_KONTROL, BASLIK_VE_PAKET, SESLENDIRME, ACIKLAMA, SAHNE_PLANI_YAZILIYOR, KOD_RENDER ve VIDEO_TARAMA.",
     inputSchema: { type: "object", properties: { ...IS, hedef: { type: "string" }, ...KANAL }, required: ["is_id", "hedef"] },
     async calistir(a) {
       const h = await secici(a.kanal);
@@ -526,7 +526,7 @@ const ARACLAR = [
   },
   {
     name: "uretici_kontrol",
-    description: "Kod üretici kanalının (görüntüsü Flow/CapCut yerine KODLA üretilen kanal: Remotion, three.js, Blender paketi) kurulumunu baştan sona sınar, kredi harcamaz: üretici paketi (uretici.json), ffmpeg, sahne kataloğu, workflow adımları (sceneplan → coderender → videoqc), paketin kendi sınaması (örnek taslak derlenir, bozuk taslak reddedilir). kare: true ise örnek plandan gerçek bir kare de çizdirir (render zinciri çalışıyor mu; ~1 dk). Kanalda ilk videodan önce ve kit/paket değiştikten sonra çalıştır.",
+    description: "Kod üretici kanalının kurulumunu baştan sona sınar: üretici paketi, ffmpeg, sahne kataloğu, workflow adımları ve paket sınamaları. kare: true ise örnek plandan gerçek bir kare de çizdirir.",
     inputSchema: { type: "object", properties: { ...KANAL, kare: { type: "boolean", description: "Örnek kare de çiz (yavaş, gerçek render sınaması)." } } },
     async calistir(a) {
       const h = await secici(a.kanal);
@@ -536,7 +536,7 @@ const ARACLAR = [
   },
   {
     name: "video_tara",
-    description: "Bir videonun kalite taramasını verir. is_id ile: kod üretici kanalında render sonrası otomatik yapılan taramanın TAM raporu (yeniden: true ise video yeniden taranır). video ile: diskteki HERHANGİ bir mp4 taranır (CapCut çıktısı dahil). Rapor: kritik bulgular (siyah/boş görüntü, tek karelik parlama, süre-plan farkı, ses yok, yanlış çözünürlük), uyarılar (donan görüntü, uzun sessizlik, ses yüksekliği), şüpheli anlar ve KONTAK TABAKALARI (videonun tamamı; saniyede 3 kare, karede zaman damgası, her tabaka 8 sn). Otomatik tarama üst üste binen nesneyi, taşan yazıyı, yanlış sahneyi GÖRMEZ: tabakaların TAMAMINI Read ile aç ve gözle incele.",
+    description: "Bir videonun kalite taramasını verir. is_id ile render sonrası raporu, video ile diskteki herhangi bir mp4'ün taramasını döndürür. Rapor kritik bulgular, uyarılar, şüpheli anlar ve kontak tabakalarını içerir.",
     inputSchema: { type: "object", properties: {
       is_id: { type: "string", description: "Kod üretici kanalındaki işin kimliği." },
       video: { type: "string", description: "is_id yerine: taranacak video dosyasının tam yolu." },
@@ -665,7 +665,7 @@ const ARACLAR = [
   },
   {
     name: "kit_kapsami",
-    description: "Konu seçiminden ÖNCE (konu_sec kararında): kanalın kodla çizebildiği sahne tipleri, anlatım–görsel sözlüğü (nesne → onu çizen sahne) ve kitin çizemedikleri; is_id verilirse konu önerilerinin başlık/açıklamasında geçen nesneler ve çizilemeyenler. Seçeceğin konunun anahtar görsellerini bu listeye eşle; biri yoksa başka konu seç ya da kiti ÖNCE ve video yolunun dışında genişlet.",
+    description: "Kanalın kodla çizebildiği sahne tiplerini, anlatım–görsel sözlüğünü ve eksik kabiliyetleri raporlar. Bu rapor konu veya senaryoyu kite uydurmak için değil, kiti renderdan önce genişletmek içindir.",
     inputSchema: { type: "object", properties: { is_id: { type: "string", description: "İsteğe bağlı: konu önerileri bu işten okunur." }, ...KANAL } },
     async calistir(a) {
       const h = await secici(a.kanal);
@@ -696,7 +696,7 @@ const ARACLAR = [
           const t = gd ? gd.m.senaryoDenetle(gd.sozluk, metin) : { nesneler: [], cizilemez: [] };
           return { sira: (k && k.sira) || i + 1, baslik, nesneler: t.nesneler.map((n) => n.ad), cizilemez: t.cizilemez.map((c) => c.ad) };
         }),
-        yonerge: "En güçlü 2-3 aday için konunun ANAHTAR GÖRSELLERİNİ yaz: açılış nesnesi, karşılaştırma, mekanizma, ters köşenin nesnesi, ev kontrolü. Her birini sahne_tipleri ve sozluk ile eşle. Hepsi çizilebiliyorsa o konu adaydır. Biri çizilemiyorsa ya başka konu seç ya da önce kiti genişlet: yeni sahne tipi video yolunda (render döngüsü içinde) yazılmaz, ayrı oturumda bitirilir, sonra yeni_video. Tam otomatik çalışıyorsan kapsanan konuyu seç ve kit isteyen güçlü konuyu raporunda 'önce kit: <eksik görsel>' diye bildir.",
+        yonerge: "En güçlü adayın anahtar görsellerini sahne_tipleri ve sözlükle eşle. Eksik olanları kit ihtiyacı olarak kaydet; konuyu veya anlatım vaadini zayıflatma. Render başlamadan önce genel sahne/nesne kabiliyetini geliştir, katalog ve testleri güncelle, uretici_kontrol temiz geçince aynı içerikle devam et.",
       };
     },
   },
@@ -733,7 +733,7 @@ const ARACLAR = [
   },
   {
     name: "saglik_kontrol",
-    description: "Sağlayıcıları (Claude, Flow, GenAIPro, yerel yardımcı) kredi harcamadan kontrol eder. Yeni videoya başlamadan önce çalıştırmak iyi olur.",
+    description: "Sağlayıcıları (Claude, ses sağlayıcısı ve yerel yardımcı) kredi harcamadan kontrol eder.",
     inputSchema: { type: "object", properties: { ...KANAL } },
     async calistir(a) {
       const h = await secici(a.kanal);
@@ -743,19 +743,20 @@ const ARACLAR = [
   },
 ];
 
-const REHBER = `YT Pipeline 3D: Chrome uzantısının KODLA ANİMASYON video akışını yönetir (konu → araştırma → senaryo → kalite → başlık paketi → ses → açıklama → sahne planı → kod render → video tarama). Görüntü Flow/CapCut ile değil, kanalın üretici paketiyle (ör. bina-sirlari / Remotion bina kiti; ayarlar.json → uretici) kodla üretilir.
+const REHBER = `YT Pipeline 3D: Chrome uzantısının kodla animasyon video akışını yönetir (konu → araştırma → senaryo → kalite → başlık paketi → ses → açıklama → sahne planı → kod render → video tarama). Görüntü kanalın üretici paketiyle (ör. Remotion, Three.js veya Blender) kodla üretilir.
 
 "Yeni video oluştur" gibi bir istekte TAM OTOMATİK çalış, kullanıcıya soru sorma:
 1. Gerekirse kanallar ile kanalı belirle (tek kanal açıksa gerekmez). Başlamadan saglik_kontrol; ses GenAIPro ile yapılıyorsa kredi: bir senaryoya (~25-30 bin) yetmiyorsa kullanıcıya baştan söyle. Kanalda ilk videodan önce ve paket değiştikten sonra uretici_kontrol (kredisiz; kare: true gerçek render sınar).
 2. yeni_video → is_id al. Sonra döngü: bekle(is_id) → gelen "karar"a göre davran → tekrar bekle. İş listesi için isler sadece_aktif: true. 'karar: null' dönerse yeniden bekle çağır; "duraklatildi" derse ilerlet.
 3. Kararlar:
-   - konu_sec: is_detay(alanlar: ["konu_onerileri"]) ile önerileri oku. Kanalın profiline (kanallar/<kanal>/ ayarlar.json, policies/ ve analiz dosyaları) ve geçmiş videolara en uygun, en güçlü vaadi olanı seç. Kod üretici kanalında ÖNCE kit_kapsami(is_id): en güçlü 2-3 adayın anahtar görsellerini (açılış nesnesi, karşılaştırma, mekanizma, ters köşe nesnesi, ev kontrolü) sahne tiplerine ve sözlüğe eşle. Kit çizemiyorsa o konuyu bu videoda seçme: yeni sahne tipi video yolunda yazılmaz, bir video 5 saate böyle çıktı. KİT DEĞİŞTİYSE (son videodan beri src/bina-kit ya da src/noki altında commit varsa) video başlamadan kit turunu koş: pilot-animasyon içinde "npm run kit-tur" (her sahne tipi ve seçeneğini çizip çarpışma, etiket çakışması, örtülü çapa ve altyazı bandı denetiminden geçirir; önbellekli, kit değişmediyse saniyeler). Bulgu varsa önce kiti düzelt: aynı kusur video sırasında çıkarsa her biri bir render turu yer. Sonra konu_sec. Hiçbiri uygun değilse bir kez konu_yenile.
+   - konu_sec: is_detay(alanlar: ["konu_onerileri"]) ile önerileri oku. Kanal profiline, kanıta ve geçmiş videolara göre en güçlü vaadi seç; mevcut kitin sınırları konu veya senaryo seçimini daraltmaz. kit_kapsami yalnız erken kapasite raporudur: eksik görselleri "önce kit" ihtiyacı olarak kaydet, anlatıyı zayıflatma veya başka konuya kaçma. Kit değiştiyse üretici paketinin kit turunu çalıştır ve kusurları render öncesinde düzelt.
    - kalite_karari: kalite_karari "duzelt" KULLANMA (senaryoyu baştan yazdırır). (1) is_detay(alanlar: ["kalite_raporu", "senaryo"]) oku; ifade_uyarisi varsa (kalıp tekrar, kalıp açılış, meta cümle, kanal ifade kuralı) onları da düzelt. (2) SES ALINMADAN İZLEYİCİ OKUMASI: inceleme_hazirla(is_id, tur: "senaryo") → dönen 2 ajanı (eleştirel + sıradan izleyici) Agent ile AYNI ANDA başlat; 3-4 dk sürer. Sesten sonra senaryo düzeltmek yeniden seslendirme demek, bu yüzden atlama. (3) Raporu, ifade uyarılarını ve iki ajanın önerilerini birleştir; kanıt paketinde karşılığı olmayan doğruluk önerisini uygulama. Hepsini TEK duzenle çağrısında hedefli "degistir" adımlarıyla uygula ({alan: "senaryo", eski: tam bir kez geçen parça, yeni: düzeltilmiş hali}). Bitince kalite_karari "devam".
-     (4) SESTEN ÖNCE DOĞRULUK VE VAAT LİSTESİ (izleyici okumasına ek, kendin bak; 2026-11-17 videosunda bunlar sesten sonra çıktı ve ses 4 kez alındı): her sayı ve benzetme kanıt paketindeki değerle tutuyor mu (70 in² ≈ 24 cm daire = "dinner plate", "side plate" değil); tarih sırası ve "even earlier / later" bağlaçları doğru mu; nedensellik ve fizik doğru mu (saçaktaki buz, ısının saçağa değil odaların üstündeki çatıya ulaştığını gösterir); kesin yaygınlık ve "barely / never" iddiası pakette var mı. Anlatım ekranda olmayan bir şey vaat ediyor mu ("drawn at 1 to 500", "seen from above") — kit bunu çizmiyorsa cümleyi çıkar. Studio verisi: düşüşler pafta duyurularına ("The second sheet is…") ve art arda kurum/yönetmelik künyesine denk geliyor; kurum adını iddianın arkasına koy (ekranda kaşe zaten var), duyuru cümlesi yazma.
+     (4) SESTEN ÖNCE DOĞRULUK VE VAAT LİSTESİ: her sayı, tarih sırası, nedensellik ve yaygınlık iddiası kanıt paketine uyuyor mu; anlatımın vaat ettiği görsel mevcut mu? Görsel eksikse cümleyi çıkarma veya değiştirme: kit ihtiyacı olarak kaydet ve kit tamamlanana kadar renderı başlatma.
      (5) Ses alındıktan SONRA senaryoya dokunmak artık ucuz ama bedava değil: adima_don SESLENDIRME yalnız DEĞİŞEN cümlelerin sesini üretir (yerel TTS parça önbelleği; 10 dk'lık anlatımda ~11 dk yerine ~1 dk + hizalama), ardından önceki sahne planı yeni birimlere KENDİLİĞİNDEN taşınır ve model çağrılmaz (akış kaydı: "önceki sahne planı yeni sese taşındı"); planı elle kaydırma. Taşınan plan derlenmezse hataları is_detay(sahne_plani) verir: yalnız o sahneleri düzeltip plan_gonder. Değişmeyen cümlelerin sesi ve kelime zamanları birebir aynı kaldığı için (parçalar 0,2 sn ızgarasında başlar) değişmeyen sahneler render önbelleğinden gelir; yalnız dokunulan cümlelerin sahneleri yeniden çizilir. Yine de düzeltmeleri TEK seferde topla: her tur ses + hizalama + tarama demek.
    - baslik_sec: birbirinden farklı açılar taşıyan en güçlü 3 başlığı seç; 'yasak' uyarılı başlıkları seçme. siralar'ın SIRASI A/B/C'dir. Kendi yazdığın A başlığı için a_basligi ver. A'yı kanalın kalıbıyla seç: görülen bir nesne üzerine tek "Why" sorusu, tercihen bir karşıtlık ("…but Not on the Shed?", "…and So Many British Houses Don't?"); cevabı ilk dakikada verilen evet/hayır sorusunu ("Should you…?") A yapma. Kapak önerisi kanalın policies/thumbnail-style.md kuralına uysun (iki şey yan yana karşıtlık, 320 px'te okunur; tek soluk nesne yakın plan değil).
    - Ses ve açıklamadan sonra akış kendi ilerler: SAHNE_PLANI_YAZILIYOR (model anlatım birimlerini sahne kataloğuna dağıtır; derleyici doğrular, reddederse 3 kez yeniden yazdırır) → KOD_RENDER (önce taslak preflight: plan karelerinde çakışma/çapa/kesişme denetimi; temizse yerel render + ses birleştirme + otomatik tarama; kredi yok, 20 dk'lık video 30-40 dk sürebilir; isler "render: kod:render %42" gösterir) → karar video_tarama.
    - video_tarama: (1) video_tara(is_id) → kritik bulgu varsa onaylama. (2) İLK TASLAKTA TOPLU İNCELEME: inceleme_hazirla(is_id, tur: "video") → dönen ajanların HEPSİNİ (teknik tabaka ajanları + eleştirel + sıradan izleyici) Agent ile AYNI ANDA başlat. İzleyici ajanlarını finale bırakma: geç bulunan sorun bir tur daha demek. Bulguları tek listede birleştir: KRİTİK/ORTA olanlar ve iki izleyicinin ortak bulguları. Şüpheli anı video_kare ile tam çözünürlükte gör. (3) Sorun plandaysa: is_detay(alanlar: ["sahne_plani"]) taslağı ve anlatım birimlerini verir; bütün plan düzeltmelerini TEK taslakta topla → plan_gonder(is_id, sahne_plani | sahne_degistir, not). plan_gonder sırayla derler, kabul edildi mi bakar, ön kontrol (preflight) koşar, temizse adıma döner; bir adım başarısızsa sonrakine geçmez. duzenle + adima_don'u ayrı ayrı ZİNCİRLEME: reddedilen düzenlemeden sonra eski plan render edilir. Render beklemeden bir anı görmek için video_kare(kaynak: "plan"). (4) Sorun sahne tipinin KENDİSİNDEYSE planla çözülmez: nesneyi sahneden ÇIKARARAK geçiştirme; kiti düzelt (yetki yoksa kullanıcıya hangi sahne tipinde ne gördüğünü bildir), sonra plan_gonder ya da adima_don KOD_RENDER. (5) Düzeltmeden sonra yalnız değişen sahnelere bak (video_kare / ilgili tabakalar); tam ajan turunu yalnız büyük değişiklikte tekrarla. "Senaryo/ses ister" bulgularını kullanıcıya karar olarak sun. (6) Temizse onayla: taslak onayı finali kuyruğa alır; final otomatik taramadan temiz geçerse iş kendiliğinden TAMAM olur. Taslak taraması temizse final render ARKADA zaten başlamıştır (ön ısıtma): inceleme bitene kadar çoğu çizilmiş olur, onayda yalnız ses ve tarama kalır; plan değişirse kendiliğinden durur ve yeni planda yalnız değişen sahneler çizilir.
+   - hata KIT_EKSIK: senaryo DEĞİŞTİRİLMEZ. is_detay(alanlar: ["sahne_plani"]) içindeki kit_ihtiyaclari listesini oku; her ihtiyaç için önce mevcut generic sahne/nesneyi genişlet, gerçekten yeni bir görsel mekanizma gerekiyorsa yeni yetenek ekle. Katalog + şema + çizim + örnek/denetim birlikte güncellenir; uretici_kontrol temiz geçtikten sonra yeniden_dene. İhtiyacı ilgisiz bir sahneyle kapatma, anlatımı kite uydurmak için düzenleme.
    - hata KOD_PLAN_RED: model derlenebilir plan yazamadı. is_detay(alanlar: ["sahne_plani"]) hata listesini, son taslağı ve anlatım birimlerini verir; taslağı kendin düzelt (duzenle sahne_plani / sahne_degistir) ve yeniden_dene. hata PREFLIGHT_RED: plan karelerinde kesişme/çapa/taşma bulundu; akis_kaydi ve iş klasöründeki preflight.json hangi sahne ve saniye olduğunu söyler; planı düzelt ya da kit kusurunu kullanıcıya bildir. hata KOD_RENDER: akis_kaydi sebebi söyler (yardımcı kapalı, Remotion hatası); geçiciyse yeniden_dene.
    - takildi (isler/is_detay/bekle): akış işe dokunmuyor — sebep alanını oku; duraklatılmışsa ilerlet.
    - hata (genel): is_detay + akis_kaydi ile sebebi anla. Geçici hatada (zaman aşımı, oturum, meşgul) yeniden_dene. Komut "almadı — Chrome açık mı?" derse Chrome açılınca aynı çağrıyı bir kez daha yap. Aynı hata 3 kez tekrarlarsa dur ve kullanıcıya bildir. Kredi/bakiye hatasında yeniden deneme; kullanıcıya söyle.

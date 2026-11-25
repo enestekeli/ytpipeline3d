@@ -799,6 +799,23 @@ export default async function calistir() {
     } finally { y.kapat(); depo(); }
   });
 
+  await test("kit eksikliği senaryoyu değiştirmeden renderı durdurur ve ihtiyacı işte saklar", async () => {
+    chromeKur();
+    const depo = sahteSesDeposu(sesKaydi);
+    const ihtiyac = { birim: 1, iddia: "The trap seal evaporates.", eksik: "evaporation level animation", onerilen: "extend siphon detail", kabul: ["water level visibly falls"] };
+    const rt = planRuntime([{ sahneler: [], kitIhtiyaclari: [ihtiyac] }]);
+    const y = sahteYardimci({ "/uretici/kanal/kod-kanal": paketCevabi, "/ses": { ok: true, sure: 7.4 } });
+    const job = kodIs({ durum: "SAHNE_PLANI_YAZILIYOR", altyazi_srt: SRT_ORNEK, senaryo: "Immutable narration." });
+    try {
+      await patlar(() => sceneplanStep.calistir(job, rt), /KIT_EKSIK: b1: evaporation level animation/);
+      esit(rt.modelCagrisi, 1, "kit ihtiyacı yeniden yazdırma döngüsüne sokulmaz");
+      esit(job.senaryo, "Immutable narration.", "senaryo dokunulmadan kalır");
+      esit(job.durum, "SAHNE_PLANI_YAZILIYOR", "render adımına geçilmez");
+      esit(job.kod_plan.kitIhtiyaclari, [ihtiyac]);
+      dogru(!y.istekler.some((i) => i.yol.endsWith("/derle")), "eksik kabiliyet varken derleme/render başlamaz");
+    } finally { y.kapat(); depo(); }
+  });
+
   await test("üç denemede derlenmeyen plan işi KOD_PLAN_RED ile durdurur; hatalar ve son taslak işte kalır", async () => {
     chromeKur();
     const depo = sahteSesDeposu(sesKaydi);

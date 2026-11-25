@@ -1,7 +1,7 @@
 // Sahne planı adımı (kod üretici kanalları): anlatım → üreticinin kataloğundaki sahneler.
 //
-// Görüntüsü kodla üretilen kanalda (Remotion / three.js / Blender paketi) Flow promptlarının
-// yerini SAHNE TASLAĞI alır: model, seslendirmenin cümle birimlerini üreticinin sahne tiplerine
+// Görüntüsü kodla üretilen kanalda (Remotion / Three.js / Blender paketi) model,
+// seslendirmenin cümle birimlerini üreticinin sahne tiplerine
 // dağıtır. Taslağı yardımcıdaki derleyici doğrular; reddederse hata listesi modele geri verilir.
 //
 // Adım üreticinin içini bilmez: katalog metni ve derleme kuralları pakettedir (uretici.json).
@@ -16,6 +16,17 @@ import * as uretici from "../adapters/uretici.js";
 
 const DURUM = "SAHNE_PLANI_YAZILIYOR";
 const DENEME = 3;
+
+function kitIhtiyaclari(taslak) {
+  if (!taslak || !Array.isArray(taslak.kitIhtiyaclari)) return [];
+  return taslak.kitIhtiyaclari.map((x) => ({
+    birim: Number.isInteger(Number(x && x.birim)) ? Number(x.birim) : null,
+    iddia: String((x && x.iddia) || "").trim().slice(0, 500),
+    eksik: String((x && x.eksik) || "").trim().slice(0, 500),
+    onerilen: String((x && x.onerilen) || "").trim().slice(0, 500),
+    kabul: Array.isArray(x && x.kabul) ? x.kabul.map((v) => String(v).trim().slice(0, 300)).filter(Boolean).slice(0, 8) : [],
+  })).filter((x) => x.iddia && x.eksik);
+}
 
 function ozetKisalt(ozet) {
   if (!ozet || typeof ozet !== "object") return null;
@@ -88,8 +99,20 @@ export async function calistir(job, runtime) {
           katalog: paket.katalog, birimler: zamanlama.birimler, baslik: job.baslik || job.konu || "",
           oncekiTaslak: onceki, hatalar: oncekiHatalar,
         }, c),
-        (x) => x && Array.isArray(x.sahneler) && x.sahneler.length);
+        (x) => x && ((Array.isArray(x.sahneler) && x.sahneler.length) || kitIhtiyaclari(x).length));
       taslak = sonuc;
+      const ihtiyaclar = kitIhtiyaclari(taslak);
+      if (ihtiyaclar.length) {
+        job.kod_plan = {
+          uretici: paket.ad || "", motor: paket.motor || "", taslak, elle: false,
+          birimMetin: zamanlama.birimler.map((b) => b.metin), kitIhtiyaclari: ihtiyaclar,
+          ozet: null, uyarilar: [], hatalar: [], birim: zamanlama.birimler.length, tarih: new Date().toISOString(),
+        };
+        await state.kaydet(job);
+        await log.uyari(DURUM, `${ihtiyaclar.length} anlatım ihtiyacı mevcut kitte dürüstçe çizilemiyor; senaryo korunarak kit geliştirme kapısı açıldı`, { jobId: job.id });
+        throw new Error("URETICI_ENGEL: KIT_EKSIK: " + ihtiyaclar.slice(0, 4).map((x) => `b${x.birim ?? "?"}: ${x.eksik}`).join(" · ")
+          + " (is_detay alanlar:[\"sahne_plani\"] → kit_ihtiyaclari; kiti geliştirip yeniden_dene)");
+      }
       derleme = await uretici.derle(job, kanalAd, taslak, zamanlama);
       if (derleme.ok) break;
       hatalar = derleme.hatalar || [];
@@ -102,7 +125,7 @@ export async function calistir(job, runtime) {
     // Birim metinleri planla birlikte saklanır: ses yeniden alınırsa plan bu metinlerle yeni birimlere taşınır.
     birimMetin: zamanlama.birimler.map((b) => b.metin),
     ozet: ozetKisalt(derleme && derleme.ozet), uyarilar: (derleme && derleme.uyarilar) || [],
-    hatalar: derleme && derleme.ok ? [] : hatalar, birim: zamanlama.birimler.length, tarih: new Date().toISOString(),
+    hatalar: derleme && derleme.ok ? [] : hatalar, kitIhtiyaclari: [], birim: zamanlama.birimler.length, tarih: new Date().toISOString(),
   };
   if (!derleme || !derleme.ok) {
     await state.kaydet(job);

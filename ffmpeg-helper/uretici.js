@@ -1,6 +1,6 @@
 // Kod tabanlı video üreticileri (Remotion, three.js, Blender…) için GENEL katman.
 //
-// Bir kanal görüntüsünü Flow + CapCut yerine KODLA üretiyorsa ayarlar.json'ında
+// Bir kanal görüntüsünü KODLA üretiyorsa ayarlar.json'ında
 //     "uretici": { "proje": "pilot-animasyon", "secenekler": { … } }
 // yazar. Proje klasöründeki uretici.json bir "üretici paketi"ni tanımlar: hangi komut taslağı
 // plana derler, hangisi planı videoya çevirir. Bu modül paketin içini BİLMEZ; yalnız komutları
@@ -415,7 +415,7 @@ function olustur({ repoKok, yuklemeDir, ciktiDir, ffmpeg = "ffmpeg", ffprobe = "
       "When a sentence names one of these objects, the scene playing UNDER that sentence must draw it (\"type:key\" = that option set in p, \"type:key=value\" = set to that value). The compiler warns when it does not.",
       "", "| narration says | scene that draws it |", "|---|---|",
     ];
-    const son = yok.length ? ["", "The kit cannot draw: " + yok.join("; ") + ". Put the drawn object that the sentence is about on screen instead."] : [];
+    const son = yok.length ? ["", "The kit currently cannot draw: " + yok.join("; ") + ". Never rewrite, soften or visually substitute the narration to hide this limitation. Report each missing capability in top-level kitIhtiyaclari so the kit can be extended before rendering."] : [];
     return [...bas, ...satirlar, ...son, ""].join("\n");
   }
 
@@ -872,7 +872,7 @@ function olustur({ repoKok, yuklemeDir, ciktiDir, ffmpeg = "ffmpeg", ffprobe = "
       const eksik = gerekli.filter((a) => !adimListesi.includes(a));
       ekle("workflow adımları", !eksik.length, eksik.length ? `workflow.json'da eksik: ${eksik.join(", ")}` : adimListesi.join(" → "));
       const cakisan = ["visual", "media", "render"].filter((a) => adimListesi.includes(a));
-      if (cakisan.length) uyarilar.push(`workflow'da Flow/CapCut adımları da var (${cakisan.join(", ")}); kod üretici kanalında genelde gerekmez`);
+      if (cakisan.length) uyarilar.push(`workflow'da emekliye ayrılmış adımlar var (${cakisan.join(", ")}); yalnız kod üretici adımlarını kullanın`);
       if (!adimListesi.includes("audio") && !(t.video && t.video.sesli)) uyarilar.push("workflow'da ses adımı yok; video sessiz üretilir");
       const a = paket.ayar;
       if (!(a.claude && (a.claude.projectUuid || a.claude.projectUrl))) uyarilar.push("kanalın Claude Project bağlantısı yok (claude.projectUuid / projectUrl)");

@@ -115,8 +115,16 @@ export async function kodPlanYaz({ katalog, birimler, baslik, oncekiTaslak = nul
   const duzeltme = hatalar && hatalar.length && oncekiTaslak
     ? `\nYOUR PREVIOUS DRAFT WAS REJECTED by the compiler. Fix every error below, keep everything that was not criticised, and return the COMPLETE corrected JSON object again.\nErrors:\n- ${hatalar.slice(0, 40).join("\n- ")}\n\nPrevious draft:\n${JSON.stringify(oncekiTaslak)}\n`
     : "";
+  const kitKapisi = `
+SCRIPT IMMUTABILITY / KIT EVOLUTION GATE:
+- The narration units are finished editorial content. Never rewrite, omit, soften, reinterpret or replace a narrated fact merely because the current kit cannot draw it.
+- First test every concrete claim and mechanism against the catalog. If the catalog has no honest way to draw one, keep planning the supported parts and add a top-level "kitIhtiyaclari" array to the returned JSON.
+- Each item must be: {"birim": <unit number>, "iddia": "the exact narrated claim", "eksik": "what the kit cannot honestly show", "onerilen": "extend an existing scene/asset when possible; otherwise name a proposed generic capability", "kabul": ["observable acceptance criterion"]}.
+- Do not report a gap when an existing catalog option can show it; select and configure that option instead.
+- Never use a vaguely related picture as a substitute. A non-empty kitIhtiyaclari array intentionally stops rendering so the code kit can be extended and the same immutable narration can be planned again.
+`;
   const istek = promptlar.doldur(await promptlar.al("kodPlan", ctx), {
-    katalog: String(katalog), birimler: kodPlan.birimMetni(birimler), baslik: String(baslik || ""),
+    katalog: String(katalog) + kitKapisi, birimler: kodPlan.birimMetni(birimler), baslik: String(baslik || ""),
     birimSayisi: String(birimler.length), sureDk: (sure / 60).toFixed(1), duzeltme,
   });
   // Sahne planı proje bağlamı istemez; bayat projectUuid HTTP 404 verip adımı düşürüyordu.

@@ -131,6 +131,7 @@ export function detay(job, { birimlerDahil = false } = {}) {
       tip_sayisi: k.ozet && k.ozet.tipSayisi || null,
       uyarilar: k.uyarilar || [],
       hatalar: k.hatalar || [],
+      kit_ihtiyaclari: k.kitIhtiyaclari || [],
       elle: !!k.elle,
       taslak: k.taslak || null,
     };
