@@ -388,17 +388,19 @@ export function sayfadaClaudeSaglik() {
   })();
 }
 
-async function claudeTabHazirla() {
-  const mevcut = await chrome.tabs.query({ url: "https://claude.ai/*" });
-  if (mevcut.length) return mevcut[0].id;
-  const yeni = await chrome.tabs.create({ url: "https://claude.ai/new", active: false });
+async function tabYuklenmesiniBekle(tabId) {
+  const ilk = await chrome.tabs.get(tabId);
+  if (ilk && ilk.status === "complete" && !ilk.discarded) {
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    return;
+  }
   await new Promise((resolve, reject) => {
     const t = setTimeout(() => {
       chrome.tabs.onUpdated.removeListener(dinle);
       reject(new Error("claude sekmesi zamanında yüklenmedi (giriş yapılmamış olabilir)"));
     }, HAZIRLIK_TIMEOUT);
     function dinle(id, info) {
-      if (id === yeni.id && info.status === "complete") {
+      if (id === tabId && info.status === "complete") {
         clearTimeout(t);
         chrome.tabs.onUpdated.removeListener(dinle);
         setTimeout(resolve, 600);
@@ -406,6 +408,21 @@ async function claudeTabHazirla() {
     }
     chrome.tabs.onUpdated.addListener(dinle);
   });
+}
+
+async function claudeTabHazirla() {
+  const mevcut = await chrome.tabs.query({ url: "https://claude.ai/*" });
+  if (mevcut.length) {
+    const tab = mevcut.find((t) => !t.discarded) || mevcut[0];
+    // Brave bellek koruyucusu arka plandaki Claude sekmesini discard edebiliyor. Uzantı
+    // yeniden yüklenince ilk executeScript bu askıdaki belgeye gidip yanıltıcı biçimde
+    // "manifest must request permission" diyordu. Sekmeyi uyandır ve belge tamamlanana dek bekle.
+    if (tab.discarded) await chrome.tabs.reload(tab.id);
+    await tabYuklenmesiniBekle(tab.id);
+    return tab.id;
+  }
+  const yeni = await chrome.tabs.create({ url: "https://claude.ai/new", active: false });
+  await tabYuklenmesiniBekle(yeni.id);
   return yeni.id;
 }
 
