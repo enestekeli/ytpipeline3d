@@ -16,19 +16,9 @@ export const VARSAYILAN = {
   // Referans kanalların 13 metni 3466-4270 kelime, ortanca 3927. 4000 üst sınır üçünü
   // kırpıyordu; 4300 ölçülen aralığın tamamını kapsıyor.
   kelimeMax: 4300,
-  gorselAdet: 45, // YEDEK: kelimeBasinaKare kapalıysa ya da metin yoksa kullanılır
-  // Görsel sayısı metnin UZUNLUĞUNDAN türer, sabit sayıdan değil. 0 yazılırsa devre dışı
-  // kalır ve gorselAdet kullanılır. Kanal kimliğinden bağımsız üretim mekaniğidir.
-  kelimeBasinaKare: 45,
-  // Flow çarpanı: her prompt kaç kez üretilsin. 2 = iki varyant üret, operatör birini eler.
-  // Test işlerinde bu ayara bakılmaz; çarpan her zaman 1'dir.
-  flowCarpan: 2,
   // GenAIPro konuşma hızı (0.7–1.2). Ölçüm 2026-10-15: 1.0'da ~147 kelime/dk, referans kanallar ~185.
   // Kanal bazlı: ayarlar.json → format.sesHizi.
   sesHizi: 1.15,
-  // Bitiş ekranı çıkışı (sn): videonun son bölümü bulanık/karartılmış kareye geçer, yazı yok,
-  // son paragraf (kapanış CTA'sı) bu süreye oturur. 0 = kapalı. Yalnız CapCut draft'ında.
-  cikisSure: 20,
   // Kanal-spesifik açıklama sonu metni. Varsayılan boş kalır ki yeni kurulumda eski bir
   // kanalın disclaimer metni başka kanala sızmasın.
   sorumlulukReddi: "",
@@ -63,30 +53,3 @@ export async function formatOku(ctx = null) {
   return Object.assign({}, VARSAYILAN, (ctx && ctx.format) || (a.format || {}));
 }
 
-// Metnin kelime sayısından kare sayısı. Saf fonksiyon; kanal metinlerinden bağımsızdır.
-export const KARE_ALT = 12;
-export const KARE_UST = 180;
-// Kanal profili tavanı yükseltebilir (format.kareUst). Sınırsız değil: görsel adapterleri
-// devam turlarıyla bile bu kadar satırı tek işte toplayabilmeli.
-export const KARE_UST_AZAMI = 300;
-
-// Etkin tavan: profilde geçerli bir kareUst varsa o (KARE_ALT..KARE_UST_AZAMI), yoksa KARE_UST.
-// Neden profilde: kare temposu kanal kimliği. Deep Made Simple ölçümünde ~22 kelimede bir kare
-// (2026-09-16); 4000+ kelimelik metin 180'de kesiliyordu. Profilinde alan olmayan kanal değişmez.
-export function kareUstSiniri(f) {
-  const v = Math.round(Number(f && f.kareUst));
-  if (!Number.isFinite(v) || v <= 0) return KARE_UST;
-  return Math.min(KARE_UST_AZAMI, Math.max(KARE_ALT, v));
-}
-
-export function kareSayisiHesapla(kelimeSayisi, f) {
-  const oran = Number(f && f.kelimeBasinaKare);
-  const yedek = Math.max(1, Number((f && f.gorselAdet) || VARSAYILAN.gorselAdet));
-  const kelime = Number(kelimeSayisi);
-  if (!Number.isFinite(oran) || oran <= 0 || !Number.isFinite(kelime) || kelime < 1) return yedek;
-  return Math.min(kareUstSiniri(f), Math.max(KARE_ALT, Math.round(kelime / oran)));
-}
-
-export function kelimeSay(metin) {
-  return String(metin || "").trim().split(/\s+/).filter(Boolean).length;
-}

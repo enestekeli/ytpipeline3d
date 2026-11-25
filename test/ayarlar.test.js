@@ -76,14 +76,12 @@ export default async function calistir() {
 
   await test("kanal kimliği alanları ilgili promptlara MERKEZDEN geçer", async () => {
     chromeKur({ ayarlar: { format: KIMLIK } });
-    const gorsel = await promptlar.al("gorsel");
-    dogru(gorsel.includes("NIS_IMZASI"), "niş görsel promptuna geçmeli");
-    dogru(gorsel.includes("GORSEL_IMZASI"), "görsel stil görsel promptuna geçmeli");
-    dogru(gorsel.includes("SAHNE_IMZASI"), "sahne tipleri görsel promptuna geçmeli");
+    const kodPlan = await promptlar.al("kodPlan");
+    dogru(kodPlan.includes("NIS_IMZASI"), "kanal nişi kod sahne planına geçmeli");
     dogru((await promptlar.al("baslik")).includes("KAPAK_IMZASI"), "kapak formülü başlık promptuna geçmeli");
     dogru((await promptlar.al("senaryo")).includes("NIS_IMZASI"), "niş senaryo promptuna geçmeli");
     dogru((await promptlar.al("senaryo")).includes("REGISTER_IMZASI"), "senaryo register'ı senaryo promptuna geçmeli");
-    dogru(!gorsel.includes("REGISTER_IMZASI"), "senaryo register'ı görsel promptuna sızmamalı");
+    dogru(!kodPlan.includes("REGISTER_IMZASI"), "senaryo register'ı kod sahne planına sızmamalı");
   });
 
   await test("prompt ve format job context snapshot'ından okunur", async () => {
@@ -198,11 +196,11 @@ export default async function calistir() {
     dogru(kalite.includes("A persona policy"), "quality persona policy'sini görmeli");
 
     const baslik = await promptlar.al("baslik", ctx);
-    const gorsel = await promptlar.al("gorsel", ctx);
+    const kodPlan = await promptlar.al("kodPlan", ctx);
     dogru(baslik.includes("A visual style"), "package visual-style policy'sini görmeli");
-    dogru(gorsel.includes("A visual style"), "visual prompt visual-style policy'sini görmeli");
+    dogru(kodPlan.includes("A visual style"), "kod sahne planı visual-style policy'sini görmeli");
 
-    const hepsi = [research, narrative, topic, senaryo, kalite, baslik, gorsel].join("\n");
+    const hepsi = [research, narrative, topic, senaryo, kalite, baslik, kodPlan].join("\n");
     dogru(!hepsi.includes("B persona policy"), "aktif kanal B persona policy'si promptlara sızmamalı");
     dogru(!hepsi.includes("B script style"), "aktif kanal B script-style policy'si promptlara sızmamalı");
     dogru(!hepsi.includes("B visual style"), "aktif kanal B visual-style policy'si promptlara sızmamalı");
@@ -255,11 +253,7 @@ export default async function calistir() {
     }
   });
 
-  // SIZINTI: thumbnail ve video içi kare kuralları tek policy dosyasındaydı (visual-style) ve o
-  // dosya hem başlık hem görsel promptuna giriyordu. 2026-09-14 thumbnail kararı (parlak renkli
-  // düz çizim, kırmızı kutu, Anton) video karelerini üreten prompta da girdi — model kara tahta
-  // yerine thumbnail stilinde kare üretebilirdi. İki dosya, iki prompt.
-  await test("thumbnail policy yalnız başlık promptuna, visual-style yalnız görsel promptuna gider", async () => {
+  await test("thumbnail policy yalnız başlığa, visual-style kod sahne planına gider", async () => {
     chromeKur({ ayarlar: {} });
     const jobContext = await import("../yt-extension/lib/job-context.js?thumb-ayrim");
     const ikisi = await jobContext.olustur({ id: "j", channelId: "k", channelSnapshot: { format: {}, policies: {
@@ -267,11 +261,11 @@ export default async function calistir() {
       "thumbnail-style": { content: "KAPAK KURALI kirmizi kutu" },
     } } });
     const baslik = await promptlar.al("baslik", ikisi);
-    const gorsel = await promptlar.al("gorsel", ikisi);
+    const kodPlan = await promptlar.al("kodPlan", ikisi);
     dogru(baslik.includes("KAPAK KURALI"), "başlık thumbnail policy'sini görmeli");
     dogru(!baslik.includes("KARE KURALI"), "başlık video karesi policy'sini almamalı (thumbnail varken)");
-    dogru(gorsel.includes("KARE KURALI"), "görsel visual-style policy'sini görmeli");
-    dogru(!gorsel.includes("KAPAK KURALI"), "görsel promptuna thumbnail kuralı SIZMAMALI");
+    dogru(kodPlan.includes("KARE KURALI"), "kod sahne planı visual-style policy'sini görmeli");
+    dogru(!kodPlan.includes("KAPAK KURALI"), "kod sahne planına thumbnail kuralı sızmamalı");
 
     // Başka kanallar: thumbnail-style yoksa başlık eskisi gibi visual-style alır.
     const eski = await jobContext.olustur({ id: "j2", channelId: "k2", channelSnapshot: { format: {}, policies: {
@@ -280,7 +274,7 @@ export default async function calistir() {
     dogru((await promptlar.al("baslik", eski)).includes("ESKI KANAL STILI"), "thumbnail dosyası yoksa geri düşme");
   });
 
-  await test("gerçek kanal dosyaları: görsel promptunda thumbnail kararı yok, başlıkta var", async () => {
+  await test("gerçek kanal dosyaları: kod sahne planında thumbnail kararı yok, başlıkta var", async () => {
     const dizin = path.join(path.dirname(fileURLToPath(import.meta.url)), "fixtures", "ornek-kanal");
     const oku = (ad) => ({ content: fs.readFileSync(path.join(dizin, "policies", ad + ".md"), "utf8") });
     const profil = JSON.parse(fs.readFileSync(path.join(dizin, "ayarlar.json"), "utf8"));
@@ -290,13 +284,12 @@ export default async function calistir() {
       format: profil.format,
       policies: { "visual-style": oku("visual-style"), "thumbnail-style": oku("thumbnail-style") },
     } });
-    const gorsel = await promptlar.al("gorsel", ctx);
+    const kodPlan = await promptlar.al("kodPlan", ctx);
     const baslik = await promptlar.al("baslik", ctx);
     for (const ifade of ["KARAR C", "Anton", "kırmızı kutu", "parlak, renkli, düz çizim", "Doktor figürü yok"]) {
-      dogru(!gorsel.includes(ifade), "görsel promptuna thumbnail ifadesi sızmamalı: " + ifade);
+      dogru(!kodPlan.includes(ifade), "kod sahne planına thumbnail ifadesi sızmamalı: " + ifade);
     }
-    dogru(gorsel.includes("KAPSAM: YALNIZ VIDEO İÇİ KARELER"), "görsel kapsam satırı");
-    dogru(gorsel.includes("MEDICAL CHALKBOARD EXPLAINER"), "video kareleri kara tahta kalmalı");
+    dogru(kodPlan.includes("KAPSAM: YALNIZ VIDEO İÇİ KARELER"), "kod sahne planı görsel kapsamını görmeli");
     dogru(baslik.includes("KARAR C") && baslik.includes("KAPSAM: YALNIZ THUMBNAIL"), "başlık thumbnail kararını görmeli");
     dogru(!baslik.includes("Görsel sıklığı"), "başlığa video karesi sıklığı girmemeli");
     dogru(!baslik.includes("2–5 kelime` bütçesinde"), "eski 2–5 kelime çelişkisi kalmamalı");
@@ -336,36 +329,15 @@ export default async function calistir() {
     esit(job.secilen_konu.gunlukKarar, "x", "is baglami secimi kopyalamali");
   });
 
-  // Boş alan = "bu kanalda böyle bir tarif yok". Yarım kalan bir başlık ("GÖRSEL STİL:"
-  // altında hiçbir şey) modele boş bölüm doldurtuyordu; şablonun geri kalanı da artık
-  // var olmayan bir bölüme atıf yapmamalı.
+  // Boş alan = "bu kanalda böyle bir tarif yok"; modele boş bölüm başlığı gitmemeli.
   await test("kanal kimliği alanları BOŞKEN prompt bozulmaz", async () => {
     chromeKur({ ayarlar: { format: { kanalStil: "", senaryoRegister: "", gorselStil: "", sahneTipleri: "", kapakFormulu: "" } } });
-    for (const ad of ["gorsel", "baslik", "senaryo", "konu"]) {
+    for (const ad of ["kodPlan", "baslik", "senaryo", "konu"]) {
       const p = await promptlar.al(ad);
       dogru(!/\{\w+Bloku\}/.test(p), ad + ": doldurulmamış yer tutucu kalmamalı");
       dogru(!/^(GÖRSEL STİL|SAHNE TİPLERİ|KANAL NİŞİ|KAPAK YAZISI)[^\n]*:\s*$/m.test(p),
         ad + ": içeriksiz başlık kalmamalı");
     }
-    // Ölçülmüş mekanikler kanal kimliğinden bağımsız: boş ayarda da durmalı.
-    const g = await promptlar.al("gorsel");
-    dogru(g.includes("‖"), "çapa mekaniği kanal ayarından bağımsız durmalı");
-    dogru(g.includes("SON ÇEYREK TABANI") || g.includes("LAST-QUARTER FLOOR"), "dağıtım kuralı kanal ayarından bağımsız durmalı");
-  });
-
-  await test("sahne harf sistemi kapalıyken prompta tip bloğu girmez", async () => {
-    chromeKur({ ayarlar: { format: { sahneTipleriAktif: false, sahneTipleri: "A: HOOK_IMZASI" } } });
-    const g = await promptlar.al("gorsel");
-    dogru(!g.includes("HOOK_IMZASI"), "kapalıyken sahne tipleri prompta geçmemeli");
-    dogru(!g.includes("(TİP) tek harf"), "kapalıyken tip harfi zorunluluğu olmamalı");
-    dogru(g.includes("Sahne harfi yazma"), "kapalı durum modele açık anlatılmalı");
-  });
-
-  await test("sahne harf sistemi açıkken prompta tip bloğu girer", async () => {
-    chromeKur({ ayarlar: { format: { sahneTipleriAktif: true, sahneTipleri: "A: HOOK_IMZASI" } } });
-    const g = await promptlar.al("gorsel");
-    dogru(g.includes("HOOK_IMZASI"), "açıkken sahne tipleri prompta geçmeli");
-    dogru(g.includes("(TİP) tek harf"), "açıkken tip harfi kuralı olmalı");
   });
 
   await test("repo varsayilanlari kanal kimligi tasimaz", async () => {

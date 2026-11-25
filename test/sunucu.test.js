@@ -7,7 +7,6 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { test, grup, esit, dogru } from "./yardimci.js";
 import { ALTYAZI_PRESETLERI, ALTYAZI_ANIMASYONLARI, ALTYAZI_MODLARI } from "../yt-extension/lib/sozlesme.js";
-import { SCENE_MAX_KAT } from "../yt-extension/lib/parsers.js";
 
 const buDosya = path.dirname(fileURLToPath(import.meta.url));
 const SUNUCU = path.join(buDosya, "..", "ffmpeg-helper", "server.js");

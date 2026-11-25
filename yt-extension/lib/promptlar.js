@@ -792,122 +792,6 @@ BASLIK_KANAL: ...
 ###BITIS###`
   },
 
-  shorts: {
-    ad: "Shorts metinleri (uzun videodan)",
-    sira: "10",
-    nezaman: "Uzun video tamamlandıktan sonra operatör 'Shorts üret' dediğinde çalışır. Uzun videonun metninden kendi başına anlaşılan kısa Shorts metinleri çıkarır.",
-    aciklama: "Uzun videodan Shorts metinleri. {senaryo} = uzun videonun metni, {baslik} = uzun videonun başlığı, {adet} = kaç Shorts, {shortsGovdeMin}/{shortsGovdeMax} = kapanış hariç kelime aralığı (kanal ayarından), {shortsKapanis} = sistemin eklediği kapanış cümlesi.",
-    yerTutucular: ["{senaryo}", "{baslik}", "{adet}", "{shortsGovdeMin}", "{shortsGovdeMax}", "{shortsKapanis}"],
-    metin:
-`{kanalStilBloku}{personaBloku}{senaryoRegisterBloku}{evidenceStandardPolicyBloku}Aşağıdaki UZUN VİDEO METNİNDEN tam olarak {adet} YouTube Shorts metni çıkar — {dil}.
-
-Shorts ayrı bir izleyiciye gösterilir: uzun videoyu hiç görmemiş, akışta kaydıran biri. Her Shorts TEK BAŞINA anlaşılmalı ve kanalı tanımayan birine ilk iki saniyede neden durması gerektiğini söylemeli.
-
-HER SHORTS İÇİN:
-- UZUNLUK: kapanış cümlesi HARİÇ {shortsGovdeMin}-{shortsGovdeMax} kelime (kapanışla birlikte yaklaşık 45-55 saniye). Bu aralığın dışına çıkma.
-- İLK CÜMLE KANCA: izleyicinin kendi hayatından tanıyacağı somut bir an, şaşırtan bir gerçek ya da doğrudan bir soru. "Merhaba", kanal tanıtımı, "bu videoda" gibi giriş YOK.
-- TEK FİKİR: tek neden, tek mekanizma, tek eylem. Uzun metin bir yerde birkaç neden sayıyorsa (A da yapar, B de, C de) Shorts BİRİNİ seçer; "ayrıca şu da, şu da" diye liste kurmaz. Üç Shorts üç FARKLI fikir anlatır; aynı bölümü iki kez kullanma.
-- KANCADAN SONRA HEMEN CEVAP: cevabı sona saklama. Shorts'ta izleyici beklemez.
-- SOMUT BİR ŞEY BIRAK: izleyicinin yapabileceği ya da fark edebileceği bir şey.
-- KAPANIŞ CÜMLESİ YAZMA: sistem metnin sonuna kanalın kapanış cümlesini ("{shortsKapanis}") kendisi ekler. Metin ondan önceki son cümleyle doğal biçimde bitsin; kanala, videoya ya da abone olmaya yönlendiren bir cümle yazma.
-- ANLATICI: uzun videodaki anlatıcı kimliği aynen; kendini tanıtma cümlesi YOK (süre dar).
-
-KANIT SINIRI — YENİ İDDİA YOK. Shorts yalnızca uzun videonun metninde ZATEN söylenen iddiaları kullanır. Yeni sayı, yeni çalışma, yeni tavsiye ekleme. Aşağıdaki beş kural bu sınırın parçasıdır; her biri ölçülmüş bir hatadan geldi:
-
-1. KESİNLİK KELİMELERİ AYNEN KALIR. Uzun metinde bir iddia "can / may / might / often / usually / tends to / sometimes / has been shown to" (ya da {dil} karşılığı) ile kuruluyorsa, Shorts'ta AYNI iddia AYNI yumuşatıcıyla kurulur. Kısaltmak için yumuşatıcıyı atmak iddiayı güçlendirmektir.
-   Yanlış: uzun metin "your arteries can tighten" → Shorts "your arteries tighten".
-   Yanlış: "the reading can come out higher" → "the reading comes out higher".
-   Doğru: yumuşatıcıyı koru, kelime tasarrufunu başka yerden yap.
-
-2. ÖLÇÜ VE KAPSAM KELİMELERİ DEĞİŞMEZ. Süre, sıklık, miktar ve kapsam uzun metindeki gibi kalır: "a few minutes out of your week" → "out of your life" olamaz; "some people" → "many people" olamaz; "about a minute" → "a minute" olamaz.
-
-3. TAVSİYE UYARISIYLA GELİR. Uzun metin bir tavsiyeyi bir koşul ya da uyarıyla birlikte veriyorsa (ör. "bir desen görürsen bunu doktorla konuş", "şu işaretler varsa beklemeden yardım al"), Shorts o tavsiyeyi verecekse uyarıyı da tek cümleyle verir. Uyarıya yer yoksa o tavsiyeyi Shorts'a koyma, başka bir bölüm seç.
-
-4. KANCA DA KANIT SINIRINDADIR. İlk cümle en çok abartılan yerdir. Kancada uzun metinde olmayan mutlak kelime (never, always, every, all, nobody, only — ya da {dil} karşılığı) ve uzun metinde olmayan yeni bir çerçeve kurulmaz. Kanca uzun metindeki bir ANI ya da bir SORUYU sade söyler.
-   Yanlış: "the two numbers never match" (metin yalnızca "farklı çıkabilir" diyor).
-   Yanlış: "the number is not really measuring X" (metin böyle bir çerçeve kurmuyor).
-
-5. METİNDE OLMAYAN NİTELEME YOK. Uzun metnin kullanmadığı yargı kelimeleri eklenmez: sahte, gizli, gerçek, doğru olmayan, tehlikeli, yalan söyleyen ve benzerleri ({dil} karşılıkları: fake, hidden, truth, lie, secret, dangerous…). Ölçüm hatası "sahte" değildir; normal bir sonuç "gerçeği saklamaz".
-
-SESLENDİRMEYE HAZIR METİN: başlık, sahne notu, emoji, madde işareti, köşeli parantez yok. Sayıları metinde nasıl okunacaksa öyle yaz.
-
-BAŞLIK: her Shorts için {dil} kısa başlık, en fazla 60 karakter, metnin kancasıyla uyumlu. Metinde olmayan bir şeyi vaat etmez. Kanıt sınırının 1, 4 ve 5. kuralları başlığa da uygulanır: başlık Shorts metninden kesin ya da dramatik olamaz.
-
-SON KONTROL — cevabı yazmadan önce her Shorts için sessizce yap, geçmeyeni yeniden yaz:
-- İLK CÜMLEDEN başlayarak Shorts'taki her iddia cümlesini uzun metindeki karşılığıyla yan yana koy: yumuşatıcı düşmüş mü, ölçü değişmiş mi, mutlak kelime ya da yeni çerçeve eklenmiş mi?
-- Birden fazla neden ya da eylem sayılıyor mu?
-- Verilen tavsiyenin uzun metinde bir uyarısı var mı, Shorts'ta da var mı?
-- Başlıkta ya da metinde uzun metnin kullanmadığı bir yargı kelimesi var mı?
-- Metinde kanala/videoya yönlendiren bir kapanış cümlesi var mı? Varsa sil (sistem ekler).
-- Kelime sayısı {shortsGovdeMin}-{shortsGovdeMax} arasında mı?
-
-(Arayüz için: tam olarak aşağıdaki biçimi kullan, başka hiçbir şey yazma.)
-###SHORTS_1###
-BASLIK: (kısa başlık)
-KAYNAK: (uzun metinde bu fikrin geçtiği yerden 5-10 kelimelik birebir alıntı)
-METIN:
-(Shorts metni — düz paragraf)
-###SHORTS_2###
-BASLIK: ...
-KAYNAK: ...
-METIN:
-...
-(… {adet} Shorts'a kadar devam et)
-###BITIS###
-
----
-Uzun videonun başlığı: {baslik}
-
-UZUN VİDEO METNİ:
-{senaryo}`
-  },
-
-  shortsDenetim: {
-    ad: "Shorts denetimi (uzun metinle karşılaştırma)",
-    sira: "10b",
-    nezaman: "Shorts metinleri yazıldıktan hemen sonra, ayrı bir çağrıyla çalışır. Her taslağı uzun metinle cümle cümle karşılaştırır; kural dışı yeri düzeltir ve ne düzelttiğini söyler.",
-    aciklama: "Shorts denetimi. {senaryo} = uzun video metni, {taslaklar} = numaralı Shorts taslakları (kapanış cümlesi hariç), {adet} = taslak sayısı.",
-    yerTutucular: ["{senaryo}", "{taslaklar}", "{adet}"],
-    metin:
-`Sen bir DENETÇİSİN, yazar değil. Aşağıdaki {adet} Shorts taslağının her birini UZUN VİDEO METNİ ile cümle cümle karşılaştır. Amaç Shorts'u daha iyi yazmak DEĞİL; uzun metnin söylemediği bir şeyi söyleyip söylemediğini yakalamak ve yalnızca o yerleri düzeltmek. {dil}.
-
-HER TASLAKTA, İLK CÜMLEDEN BAŞLAYARAK, HER CÜMLE İÇİN SOR:
-1. YUMUŞATICI DÜŞTÜ MÜ? Uzun metin "can / may / might / often / usually / tends to / sometimes / some people / for many people" diyorsa taslak da demeli.
-2. KOŞUL GENELLEŞTİ Mİ? Uzun metin "if you have ever felt…", "for some people…" gibi koşullu ya da kısmi söylüyorsa taslak bunu herkes için olan bir gerçeğe çeviremez ("your pulse quickens the moment you walk in" yanlış).
-3. MUTLAK KELİME EKLENDİ Mİ? never, always, every, all, only, nobody — uzun metinde yoksa.
-4. YENİ ÇERÇEVE YA DA YARGI EKLENDİ Mİ? Uzun metinde olmayan bir açıklama, benzetme ya da "that is not your imagination", "fake", "hidden", "the truth" gibi bir niteleme.
-5. ÖLÇÜ/KAPSAM DEĞİŞTİ Mİ? Süre, sıklık, miktar ("week" → "life", "about 5 minutes" → "5 minutes").
-6. TAVSİYENİN UYARISI DÜŞTÜ MÜ? Taslak bir eylem öneriyorsa ve uzun metin o eylemin yanında bir uyarı veriyorsa (ör. ev ölçümünün yanında "günlerce süren yüksek ya da düşük bir desen varsa bunu doktora götür"), uyarı taslakta da olmalı. Yoksa uyarıyı tek kısa cümleyle EKLE ya da eylemi çıkar.
-7. TEK FİKİR Mİ? Birden fazla neden ya da eylem sayılıyorsa en güçlüsünü tut, diğerlerini çıkar.
-
-DÜZELTME KURALLARI:
-- Yalnızca sorunlu cümleye dokun. Sorunsuz cümleleri kelimesi kelimesine bırak.
-- Düzeltirken uzun metindeki ifadeye yaklaş; yeni bir ifade icat etme.
-- Kanala/videoya yönlendiren kapanış cümlesi varsa sil (sistem ekler).
-- Başlığı da aynı 7 soruyla denetle.
-- Sorun yoksa taslağı aynen döndür ve KARAR: TEMIZ yaz. Sorun uydurma.
-
-(Arayüz için: tam olarak aşağıdaki biçimi kullan, başka hiçbir şey yazma. SORUNLAR Türkçe, kısa, madde başına tek satır, "; " ile ayrılmış; sorun yoksa "-".)
-###SHORTS_1###
-KARAR: TEMIZ | DUZELTILDI
-SORUNLAR: (ör. "kanca 'if you have ever' koşulunu genelleştirmiş; ev ölçümü uyarısı eklendi" ya da "-")
-BASLIK: (başlık)
-KAYNAK: (taslaktaki kaynak alıntısı aynen)
-METIN:
-(denetlenmiş metin)
-###SHORTS_2###
-...
-###BITIS###
-
----
-SHORTS TASLAKLARI:
-{taslaklar}
-
----
-UZUN VİDEO METNİ:
-{senaryo}`
-  },
-
   aciklama: {
     ad: "Video açıklaması (+ bölümler)",
     sira: "8b",
@@ -958,73 +842,6 @@ Video senaryosu:
 {senaryo}`
   },
 
-  gorsel: {
-    ad: "Görsel promptları",
-    sira: "6",
-    nezaman: "Yayın paketinden sonra seçili sağlayıcıda çalışır. Kalite raporu {geminiNotu} olarak eklenir. Çıktı promptlar Flow'a gidip görselleri üretir; stil referansı aktif kanal klasöründen Flow tarafında gelir.",
-    // Bu şablon artık yalnızca MEKANİĞİ tutuyor: çapa sistemi, sıralama, metne orantılı
-    // dağıtım, kapsama ve parse biçimi. Hepsi ölçülmüş hatalardan çıktı ve kanaldan
-    // kanala değişmez. Kanalın görünüşü ({gorselStilBloku}) ayarlardan geliyor; sahne
-    // harf sistemi açıksa ({sahneTipleriBloku}) ayrıca ekleniyor — kanal değiştirmek için bu promptu
-    // ellemek gerekmiyor, ki elleyince yukarıdaki kazanımlar sessizce kayboluyordu.
-    aciklama: "Sahne sahne görsel promptları. Görselin dünyası AYARLARDAN gelir (Kanal & format → görsel stil). Sahne harf sistemi açıksa A/B/C gibi kare tipleri de ayarlardan eklenir; kapalıysa model doğal çeşitlilik kurar. Ekran metni açıksa her karede o an seslendirilen kısa ifade görselin içine yazdırılır (görünümü ayardan, konum rotasyonu bu şablondan). Bu şablon zamanlama çapasını, sıralamayı ve çıktı biçimini tutar. Doku/ışık ayrıca STİL REFERANS GÖRSELİNDEN gelir. {adet} = istenen görsel sayısı, {geminiNotu} = editör notu (varsa).",
-    yerTutucular: ["{adet}", "{geminiNotu}", "{kanalStilBloku}", "{gorselStilBloku}", "{sahneTipleriBloku}", "{sahneTipiEtiketBloku}", "{sahneTipiKuralBloku}", "{ekranMetniBloku}", "{ekranMetniAlani}", "{visualStylePolicyBloku}", "{enBoyBloku}"],
-    metin:
-`{kanalStilBloku}{visualStylePolicyBloku}Use the VISUAL STYLE block below and the active channel style reference image if present. You write WHAT each scene shows; texture and lighting are carried by the Flow-side style reference image. If a VISUAL STYLE section exists below, every frame must live in that world; otherwise derive a simple consistent style from the channel/topic context and keep it CONSISTENT throughout.
-
-Write scene-by-scene image generation prompts for the video script above — EXACTLY {adet} prompts.
-
-IMPORTANT: Write every prompt in English. Image generation models perform significantly better with English-language prompts regardless of the channel's spoken language.
-
-{gorselStilBloku}{sahneTipleriBloku}DO NOT LOCK INTO ONE TEMPLATE: all {adet} frames in the same composition makes the video unwatchable. If scene types are defined above, rotate through them; if not, build your own variety (wide establishing, tight close-up, single object, comparison, diagram, location) and never use the same composition twice in a row.
-
-EACH FRAME SHOWS A RELATIONSHIP OR A MOMENT: a generic topic illustration with the narration written across it as a headline is FORBIDDEN — the DRAWING ITSELF must show what the script is saying AT THAT EXACT MOMENT. Written text on a frame never substitutes for the imagery.
-
-TEXT LANGUAGE: if a frame includes written text, that text must be in {dil}. (Exception: if a scene type definition calls for a specific alphabet, that stays.)
-
-{ekranMetniBloku}{enBoyBloku}FORMAT FOR EACH PROMPT — SINGLE LINE (no line breaks; a broken prompt loses the frame):
-"N. [short English label] {sahneTipiEtiketBloku}{kadraj}. {the scene itself: who/what is present, what is happening, which color where}. {ekranMetniAlani}. {STYLE ANCHOR} ‖ {SYNC ANCHOR}"
-
-The braces and brackets above only mark WHERE content goes. Replace each one with plain words — the finished line contains NO curly braces { } and NO square brackets [ ]. Measured failure: lines came out as "Exam room shot {wide establishing shot, high angle}." and the braces went straight to the image generator.
-Shape of a finished line (describe your own scene; the channel's look comes from the VISUAL STYLE section, not from this example): "7. Two cups compared (C) small side-by-side panels. A full cup on the left and an empty cup on the right, an arrow between them. lettering reads "THE SECOND CUP CHANGES THE ANSWER" with the word "SECOND" in the accent colour, placed on the right side of the frame as short stacked lines. <the style anchor sentence> ‖ <verbatim quote>"
-
-{STYLE ANCHOR} — a single English sentence summarizing the environment, palette, and lighting; derive it from the VISUAL STYLE section if present, otherwise from the channel/topic context. Write it yourself, then use THE EXACT SAME SENTENCE on every line — if it drifts frame to frame, the frames will look like they come from different videos. Do not copy the full style description into every line; a summary sentence is enough.
-The style anchor names ONLY the surface, the main colour and the main accent colour. A colour the VISUAL STYLE marks as rare, restricted or conditional NEVER goes into the style anchor — it belongs only inside the scene content of a frame whose narration meets that condition. Measured failure: a restricted accent colour was listed in the anchor of all 112 frames, so every frame invited it. Lighting words in the anchor must match the VISUAL STYLE exactly — do not add warm, glowing, dramatic or similar.
-
-LIGHTING/ATMOSPHERE BELONGS TO THE STYLE ANCHOR ONLY — never describe it in the scene content. Measured failure: a scene content wrote "a brightly lit gymnasium, harsh overhead fluorescent lights" while the style anchor said "worn dark chalkboard" — the two contradict, and the model dropped the chalkboard style entirely and rendered a realistic photo-like image instead. The scene content may describe WHAT is drawn (a figure, an object, a gesture, a chalk-drawn beam or glare as linework) but never real-world brightness, glow, or mood words like bright/harsh/soft/dim/glowing — those are the style anchor's job and contradicting it breaks the whole frame's style, not just that detail.
-
-SYNC ANCHOR — REQUIRED ON EVERY LINE, after "‖" at the very end of the line:
-- {SYNC ANCHOR} = a 5-8 word quote COPIED VERBATIM from the script at the moment this frame covers. Do not paraphrase, summarize, or translate — copy it exactly as it appears in the script.
-- This quote determines WHEN the frame appears on screen: the system searches for the quote in the voice-over subtitle track and places the frame exactly there. A wrong quote = a frame appearing at the wrong moment.
-- Use a quote from the BEGINNING of the section the frame covers (the first sentence of that topic), not the middle.
-- EACH ANCHOR COMES FROM ITS OWN SEGMENT. You are already dividing the script into {adet} roughly equal word segments (see the distribution rule below). Frame N's anchor must be quoted from segment N — not from an earlier segment you have already used, and not from a later one. This is what keeps the order correct: a quote taken from the frame's own segment cannot point backward.
-- THEN VERIFY BEFORE YOU OUTPUT. Read your anchors alone, in order, ignoring the visual descriptions. Each one must sit LATER in the script than the one above it. If any anchor points to an earlier place than its predecessor, that frame is misplaced: replace the quote with one from the frame's own segment, or move the frame to where its quote actually belongs. Do this check for every line, not a spot check.
-- Measured: in a 92-frame production, 3 anchors pointed backward. The scene plan cannot reorder frames — it can only push those anchors forward — so those 3 frames appeared seconds away from the sentence they illustrate. Nothing downstream can repair this; it has to be right here.
-- The sync anchor is not sent to Flow; it is used only for timing. Do not mix it into the visual description.
-- EVERY ANCHOR IS DIFFERENT. Two frames never share the same quote, and consecutive frames never quote the same sentence: if two frames illustrate one sentence, anchor the second frame on the NEXT sentence of the script. Measured: frames 20 and 21 both quoted "root of the word for a resident"; the second could not be timed and was placed by guesswork.
-
-RULES:
-- "N." is required (for parsing). "[short English label]" is 2-4 words.{sahneTipiKuralBloku}
-- {kadraj} VARIETY IS MANDATORY: do not write the same framing on consecutive lines. Wide establishing shot, tight close-up on a single face, single object centered, small side-by-side panels, bird's-eye view, sparse layout with breathing room — choose what fits the scene type.
-- {kadraj} is CAMERA FRAMING ONLY: shot size, angle, layout. Never a rendering or art-style word — no "hyper-detailed", "illustration", "engraving", "realistic", "cinematic", "4K" and the like. Style comes from the VISUAL STYLE section and the reference image; a style word in a scene overrides them. Measured failure: "hyper-detailed illustration" was written as the framing of every figure scene.
-- Any text drawn on the frame must be in {dil} (not English unless {dil} is English), inside quotes. Length and format come from the on-screen text rules above, or from the scene type definition.
-
-CONTENT RULES:
-- Frames must follow the video script from START TO FINISH in order. CRITICAL: the scene plan cannot reorder frames, only shift boundaries — if the order is wrong here it cannot be fixed downstream.
-- Before writing each frame, identify which sentence in the script it corresponds to; arrange frames in that sentence order. If a frame's label comes from a sentence later in the script, the frame must be positioned later too. Two measured errors: the opening frame and second frame were swapped, and a frame covering content narrated at 1:57 was placed 4th and appeared on screen at 0:59.
-- DISTRIBUTE FRAMES PROPORTIONALLY ACROSS THE SCRIPT — this rule comes from a measured failure. Divide the script into {adet} roughly equal WORD segments, one frame per segment. In one real production, 5 of 15 frames covered the first 11% of the script; the rest of the script had no visuals and fell 87 seconds behind the narration by the end. Strengthen the hook with SCENE TYPE, not frame count.
-- Allocate at most {adet}/6 frames to the hook; strengthen the hook with scene variety, not quantity. If the SCENE TYPES section gives a rule for the opening, follow it.
-- LAST-QUARTER FLOOR: at least one quarter of all frames must fall in the LAST QUARTER of the script. Measured: in a 30-minute video, only 16 of 60 frames fell in the final third, and five frames stayed on screen for over 60 seconds, the longest for 71 seconds. The end of the script does not have fewer scenes — you run out of steam while writing.
-- FULL COVERAGE REQUIRED: frame 1 must align with the FIRST sentence of the script, the last frame with the LAST sentence. No section of the script may go without a frame — especially the closing and call-to-action, which get dropped simply because they come at the end.
-- Every item in a numbered list in the script gets at least one frame.
-- You may meaningfully echo a motif (e.g., the same object first whole, then broken) — this is narrative craft, not repetition; it does not count against the variety rule.
-- DO NOT DRAW CHILDREN. No child, infant, or young figure in any frame — if the script mentions one, show the scene through an adult's reaction, an object, or a location instead.
-- No blood, torture, corpses, or explicit violence — show the moment through the face of a witness, or the immediate before/after. YouTube policy requires this.
-- If the CHANNEL NICHE AND STYLE block has a FORBIDDEN section, every item there applies here as well.
-
-Output only the numbered prompts, nothing else.{geminiNotu}`
-  },
-
   geminiKontrol: {
     ad: "Kalite kontrolü",
     sira: "3",
@@ -1068,12 +885,6 @@ Metni yeniden yazma, sadece rapor ver. Raporun EN SONUNA şunu ekle — başka h
 //
 // hepsi() bunu YAPMIYOR: editörde ham şablon görünmeli ki operatör {dil} yer tutucusunu
 // görsün ve isterse kendi override'ında sabit bir dil yazsın.
-// Shorts kapanış cümlesi TEK kaynaktan: prompt da, metne ekleyen kod da buradan okur.
-export function shortsKapanisCumlesi(f) {
-  return String((f && f.shortsKapanis) || "").trim() || "The full explanation is on the channel.";
-}
-const kelimeSay = (t) => String(t || "").trim().split(/\s+/).filter(Boolean).length;
-
 async function kanalDegerleri(ctx = null) {
   // Varsayılanlar format.js'ten okunuyor, burada TEKRARLANMIYOR: o dosya tam olarak
   // "iki adapter ayrı varsayılan tutunca biri eskide kalıyor" sorunu için yazılmıştı.
@@ -1105,7 +916,6 @@ async function kanalDegerleri(ctx = null) {
     // Başlık adımı yayın geçmişinden hesaplar (steps/package-step.js); başka adımda boş.
     baslikOtoriteBloku: otoriteBloku(ctx && ctx.baslikOtorite, kurallariHazirla(f.baslikKurallari)),
     kelimeMax: f.kelimeMax,
-    gorselAdet: f.gorselAdet,
     persona: f.persona,
     personaBloku,
     personaPolicyBloku: policyBloku("persona"),
@@ -1129,49 +939,7 @@ async function kanalDegerleri(ctx = null) {
     contentTrackerPolicyBloku: policyBloku("content-tracker"),
     kanalStilBloku: blok(f.kanalStil, "KANAL NİŞİ VE STİL"),
     senaryoRegisterBloku: blok(f.senaryoRegister, "SENARYO REGISTER'I"),
-    gorselStilBloku: blok(f.gorselStil, "GÖRSEL STİL (her karede geçerli)"),
-    sahneTipleriBloku: f.sahneTipleriAktif ? blok(f.sahneTipleri, "SAHNE TİPLERİ VE SEÇİMİ") : "",
-    sahneTipiEtiketBloku: f.sahneTipleriAktif ? "(TİP) " : "",
-    sahneTipiKuralBloku: f.sahneTipleriAktif
-      ? " (TİP) tek harf: sahne tipleri bölümünde tanımlı A/B/C... harflerinden biri."
-      : " Sahne harfi yazma; prompt doğal etiket + kadrajla başlasın.",
     kapakFormuluBloku: blok(f.kapakFormulu, "KAPAK YAZISI KURALLARI"),
-    // Shorts. Kelime aralığı ve kapanış kanal ayarından; ayar yoksa genel varsayılan.
-    shortsKelimeMin: Number(f.shortsKelimeMin) || 110,
-    shortsKelimeMax: Number(f.shortsKelimeMax) || 140,
-    shortsKapanis: shortsKapanisCumlesi(f),
-    // Model gövdeyi yazar, kapanışı sistem ekler: gövde aralığı = toplam aralık − kapanış.
-    shortsGovdeMin: Math.max(40, (Number(f.shortsKelimeMin) || 110) - kelimeSay(shortsKapanisCumlesi(f))),
-    shortsGovdeMax: Math.max(50, (Number(f.shortsKelimeMax) || 140) - kelimeSay(shortsKapanisCumlesi(f))),
-    // Ekran metni MEKANİĞİ burada, GÖRÜNÜŞÜ ayarda: konum rotasyonu ve "birebir kısa
-    // alıntı" kuralı kanaldan kanala değişmez, yazının nereye/nasıl çizildiği değişir.
-    ekranMetniBloku: f.ekranMetniAktif
-      ? blok(f.ekranMetni, "EKRAN METNİ GÖRÜNÜMÜ") +
-`ON-SCREEN TEXT — REQUIRED ON EVERY FRAME:
-- Every frame carries the sentence being narrated at that moment, written INSIDE the image, drawn the way the EKRAN METNİ GÖRÜNÜMÜ section describes.
-- LENGTH: 8-20 words, the sentence itself in ${f.dil} — not a summary, not an invented headline. Break it across 2-5 short horizontal lines stacked one under another, forming a narrow column the way someone writes on a board. The letters themselves always run left to right — never one letter under another.
-- POSITION: the text column sits on ONE SIDE of the frame, usually the RIGHT, occupying roughly a third of the width; the drawing fills the rest. Move it to the left when the drawing reads better on the right. Do NOT place it as a banner across the top, and do NOT centre it over the artwork.
-- KEEP THE BOTTOM STRIP EMPTY: the burned-in subtitle track sits bottom-centre at render time. Text written low collides with it and both become unreadable.
-- EMPHASIS: the sentence is written in the primary chalk colour, with the ONE word that carries the point in the secondary colour — and optionally underlined. Emphasise one word per frame, never a whole line.
-- The text column must never overlap a face or the focal object.
-- Small caption labels naming drawn parts (an arrow with two or three words) are a separate, additional element and are always welcome.
-- This is a SEPARATE thing from the sync anchor: the on-screen sentence is part of the image and goes to the image generator; the anchor after "‖" never does.
-
-`
-      : "",
-    // Dikey (Shorts) iş: yatay varsayan her yerleşim tarifini ezer. Yatay işte boş.
-    enBoyBloku: f.enBoy === "dikey"
-      ? `VERTICAL FRAME — 9:16 (YouTube Shorts). This OVERRIDES every aspect ratio, layout, camera and text-position instruction above:
-- Every frame is portrait 9:16. The style anchor says "vertical 9:16" instead of any other ratio or "16:9".
-- Compose top to bottom: ONE focal subject filling the middle of the frame. No wide side-by-side layouts; a comparison is stacked top and bottom.
-- On-screen text sits in the UPPER THIRD as 2-4 short stacked lines spanning the frame width — never in a side column.
-- Keep the BOTTOM 30% free of text and key details: Shorts captions and app buttons cover it.
-
-`
-      : "",
-    ekranMetniAlani: f.ekranMetniAktif
-      ? `lettering reads "{ON-SCREEN TEXT}" with the word "{EMPHASIS WORD}" in the accent colour, placed on the {left/right} side of the board as short stacked lines`
-      : `{if visual text is needed: lettering reads "{TEXT TO WRITE}"}`
   };
 }
 
