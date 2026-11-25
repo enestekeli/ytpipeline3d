@@ -8,12 +8,16 @@ import * as parsers from "../lib/parsers.js";
 import * as artifact from "../lib/artifact.js";
 import * as jobContext from "../lib/job-context.js";
 import * as stepRuntime from "../lib/step-runtime.js";
+import * as kitcheck from "./kitcheck.js";
 import { ifadeUyarisiYaz } from "../lib/ifade-tarama.js";
 import * as telaffuz from "../lib/telaffuz.js";
 import * as kanalIstemci from "../lib/kanal-istemci.js";
 import * as yerelSes from "./yerel-ses.js";
 
 export async function seslendir(job, runtime) {
+  // Senaryo kalite aşamasında ya da elle değiştiyse eski erken kontrol geçersizdir.
+  // Pahalı/uzun TTS başlamadan hemen önce son kez katalog uygunluğunu doğrula.
+  await kitcheck.kontrolEt(job, runtime, log);
   const { state, opBasla, opBitir, blobIndir, sonrakiDurum, zamanlama } =
     stepRuntime.gerekli(runtime, ["state", "opBasla", "opBitir", "blobIndir", "sonrakiDurum", "zamanlama"]);
   // Bütçeler TEK KAYNAKTAN (lib/step-runtime.js → ZAMANLAMA): render adımı da aynı

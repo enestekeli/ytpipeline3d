@@ -10,6 +10,7 @@ import * as artifact from "../lib/artifact.js";
 import * as jobContext from "../lib/job-context.js";
 import * as providerRuntime from "../lib/provider-runtime.js";
 import * as stepRuntime from "../lib/step-runtime.js";
+import * as kitcheck from "./kitcheck.js";
 
 const adapterAl = providerRuntime.adapterAl;
 const oturumAl = providerRuntime.oturumAl;
@@ -58,6 +59,15 @@ export function saglayiciIcinGuncelSenaryo(job, saglayiciAdi) {
 // SENARYO_YAZILIYOR. Job nesnesini yerinde değiştirir; state.kaydet() çağıran orkestratörde kalır.
 export async function calistir(job, runtime) {
   const { adimiCalistir, sonrakiDurum } = stepRuntime.gerekli(runtime, ["adimiCalistir", "sonrakiDurum"]);
+
+  // Önceki tur KIT_EKSIK_ERKEN ile durmuşsa senaryoyu yeniden yazdırma. Güncellenen
+  // kataloğu aynı, değişmez senaryoyla tekrar denetle ve temizse kaldığı yerden ilerle.
+  if (job.kit_kontrol && job.kit_kontrol.durum === "eksik"
+      && job.kit_kontrol.senaryoHash === artifact.hash(job.senaryo)) {
+    await kitcheck.kontrolEt(job, runtime, log);
+    job.durum = sonrakiDurum(job, "GEMINI_KONTROL");
+    return;
+  }
 
   const { sonuc: r, saglayici: senaryoSaglayici } = await adimiCalistir("senaryo", job, "senaryo",
     (s, ctx) => adapterAl(s).senaryoYaz(job.secilen_konu || job.konu, oturumAl(job, s), ctx, { research: job.research || null, narrative: job.narrative || null }),
@@ -118,6 +128,7 @@ export async function calistir(job, runtime) {
 
   // Test modunda başlık adımı atlanıyor ama proje/dosya adı job.baslik'ten türüyor.
   if (job.test_modu && !job.baslik) job.baslik = "TEST — " + String(job.konu || "deneme").slice(0, 60);
+  await kitcheck.kontrolEt(job, runtime, log);
   job.durum = sonrakiDurum(job, "GEMINI_KONTROL");
 }
 
@@ -130,6 +141,14 @@ export async function duzelt(job, runtime) {
   // Sohbette metin yoksa AÇIKÇA gönderilir. Senaryoyu Gemini yazdıysa Claude sohbetinde
   // o metin YOKTUR ve düzeltme, düzeltilecek metni görmeden yazılırdı.
   const { sonrakiDurum } = stepRuntime.gerekli(runtime, ["saglayiciCoz", "sonrakiDurum"]);
+  // Düzeltilmiş metin erken kit kapısında durmuşsa aynı kalite düzeltmesini modele bir daha
+  // yazdırma; kit güncellendikten sonra mevcut düzeltilmiş metni yeniden kontrol et.
+  if (job.kit_kontrol && job.kit_kontrol.durum === "eksik"
+      && job.kit_kontrol.senaryoHash === artifact.hash(job.senaryo)) {
+    await kitcheck.kontrolEt(job, runtime, log);
+    job.durum = sonrakiDurum(job, "GEMINI_KONTROL");
+    return;
+  }
   const saglayiciRuntime = await runtime.saglayiciCoz("senaryo", job);
   const ctx = saglayiciRuntime.context;
   const duzeltSaglayici = saglayiciRuntime.saglayici;
@@ -156,5 +175,6 @@ export async function duzelt(job, runtime) {
   job.onayIstendi = false;
   job.elleOnay = false; // eski onay yeni metne taşınmasın
   await log.basari("SENARYO_DUZELTILIYOR", `senaryo düzeltildi (${kelime} kelime, ${duzeltSaglayici}), tekrar kalite kontrolüne gönderiliyor`, { jobId: job.id });
+  await kitcheck.kontrolEt(job, runtime, log);
   job.durum = sonrakiDurum(job, "GEMINI_KONTROL");
 }

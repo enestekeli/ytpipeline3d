@@ -123,6 +123,14 @@ export function birimMetni(birimler) {
 export function detay(job, { birimlerDahil = false } = {}) {
   const k = job && job.kod_plan;
   const d = {};
+  if (job && job.kit_kontrol) {
+    d.kit_kontrol = {
+      durum: job.kit_kontrol.durum || null,
+      uretici: job.kit_kontrol.uretici || null,
+      kit_ihtiyaclari: job.kit_kontrol.kitIhtiyaclari || [],
+      tarih: job.kit_kontrol.tarih || null,
+    };
+  }
   if (k && typeof k === "object") {
     d.sahne_plani = {
       uretici: k.uretici || null,

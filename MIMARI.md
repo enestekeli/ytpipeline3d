@@ -21,8 +21,10 @@ Kanal `workflow.json` dosyasıyla araştırma, anlatı veya kalite gibi isteğe 
 Senaryo editoryal kaynaktır; mevcut çizim kitine uydurulmaz. Sahne planlayıcı her anlatım birimini katalogla karşılaştırır:
 
 1. Yetenek varsa doğru sahne ve parametreyi seçer.
-2. Dürüstçe çizilemiyorsa `kitIhtiyaclari` üretir.
-3. Uzantı `URETICI_ENGEL: KIT_EKSIK` ile derleme ve renderı durdurur.
+2. Senaryo biter bitmez, seslendirmeden önce katalogla erken uygunluk kontrolü yapılır.
+3. Dürüstçe çizilemiyorsa `kitIhtiyaclari` üretir.
+4. Uzantı `URETICI_ENGEL: KIT_EKSIK_ERKEN` ile kalite/paket/TTS maliyetinden önce durur.
+5. Ses öncesi güvenlik kapısı senaryo hash'ini tekrar doğrular; kesin sahne planı da ikinci kez denetler.
 4. İhtiyaç `is_detay(..., alanlar:["sahne_plani"])` içinde görünür.
 5. Genel sahne/nesne genişletilir veya gerçekten gerekliyse yeni bir kabiliyet eklenir; katalog, şema, çizim ve test birlikte güncellenir.
 6. `uretici_kontrol` temiz geçince aynı değişmemiş senaryoyla plan yeniden denenir.

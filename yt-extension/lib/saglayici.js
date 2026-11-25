@@ -19,6 +19,7 @@ export const ADIMLAR = {
   scenePlan: { ad: "Sahne planı",      varsayilan: "claude", saglayicilar: ["claude"] },
   // Kod üretici kanalları: anlatımı üreticinin sahne kataloğuna dağıtan taslak (steps/sceneplan-step.js).
   kodPlan:   { ad: "Sahne planı (kod üretici)", varsayilan: "claude", saglayicilar: ["claude"] },
+  kitKontrol: { ad: "Erken kit uygunluk kontrolü", varsayilan: "claude", saglayicilar: ["claude"] },
   aciklama:  { ad: "Video açıklaması", varsayilan: "claude", saglayicilar: ["claude"] },
   shorts:    { ad: "Shorts metinleri", varsayilan: "claude", saglayicilar: ["claude"] },
 };

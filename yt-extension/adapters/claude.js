@@ -136,6 +136,39 @@ SCRIPT IMMUTABILITY / KIT EVOLUTION GATE:
   return taslak;
 }
 
+// Ses zamanlarına gerek duymayan erken uygunluk taraması. Burada sahne planlanmaz;
+// yalnız senaryodaki somut görsel gereksinimler katalogla karşılaştırılır.
+export async function kitUygunlukKontrol({ katalog, senaryo, baslik } = {}, ctx = null) {
+  if (!String(katalog || "").trim()) throw new Error("kitKontrol: üretici paketinin sahne kataloğu boş");
+  if (!String(senaryo || "").trim()) throw new Error("kitKontrol: senaryo boş");
+  const istek = `You are the EARLY CAPABILITY GATE for a code-generated video kit.
+
+TITLE: ${String(baslik || "")}
+
+Compare the finished narration below against the kit catalog. Do NOT create a storyboard.
+The narration is immutable: never recommend rewriting, omitting, softening or replacing it to fit the kit.
+Check concrete mechanisms, objects, spaces, transformations and comparisons that must be shown honestly.
+An existing generic scene/object with suitable parameters counts as supported. Do not demand a new scene merely for cosmetic variety.
+Never accept a vaguely related visual as a substitute for the narrated claim.
+
+Return ONLY valid JSON:
+{"kitIhtiyaclari":[{"birim":null,"iddia":"exact narrated claim","eksik":"capability the current kit lacks","onerilen":"prefer extending an existing generic scene/object; otherwise propose a reusable capability","kabul":["observable acceptance criterion"]}]}
+
+If every requirement can be represented honestly, return exactly {"kitIhtiyaclari":[]}.
+
+KIT CATALOG:
+${String(katalog)}
+
+FINISHED NARRATION:
+${String(senaryo)}`;
+  const r = await gonder(istek, null, { projectContext: false });
+  const sonuc = content.jsonAyikla(r.metin, "kitKontrol");
+  if (!sonuc || typeof sonuc !== "object" || !Array.isArray(sonuc.kitIhtiyaclari)) {
+    throw new Error("kitKontrol: model kitIhtiyaclari listesi döndürmedi");
+  }
+  return sonuc;
+}
+
 export async function senaryoYaz(secim, oturum, ctx = null, upstream = null) {
   const f = await formatOku(ctx);
   const baslik = (secim && typeof secim === "object") ? (secim.baslik || "") : String(secim || "");

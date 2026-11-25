@@ -12,21 +12,11 @@ import * as jobContext from "../lib/job-context.js";
 import * as providerRuntime from "../lib/provider-runtime.js";
 import * as stepRuntime from "../lib/step-runtime.js";
 import * as kodPlan from "../lib/kod-plan.js";
+import * as kitIhtiyaci from "../lib/kit-ihtiyaci.js";
 import * as uretici from "../adapters/uretici.js";
 
 const DURUM = "SAHNE_PLANI_YAZILIYOR";
 const DENEME = 3;
-
-function kitIhtiyaclari(taslak) {
-  if (!taslak || !Array.isArray(taslak.kitIhtiyaclari)) return [];
-  return taslak.kitIhtiyaclari.map((x) => ({
-    birim: Number.isInteger(Number(x && x.birim)) ? Number(x.birim) : null,
-    iddia: String((x && x.iddia) || "").trim().slice(0, 500),
-    eksik: String((x && x.eksik) || "").trim().slice(0, 500),
-    onerilen: String((x && x.onerilen) || "").trim().slice(0, 500),
-    kabul: Array.isArray(x && x.kabul) ? x.kabul.map((v) => String(v).trim().slice(0, 300)).filter(Boolean).slice(0, 8) : [],
-  })).filter((x) => x.iddia && x.eksik);
-}
 
 function ozetKisalt(ozet) {
   if (!ozet || typeof ozet !== "object") return null;
@@ -99,9 +89,9 @@ export async function calistir(job, runtime) {
           katalog: paket.katalog, birimler: zamanlama.birimler, baslik: job.baslik || job.konu || "",
           oncekiTaslak: onceki, hatalar: oncekiHatalar,
         }, c),
-        (x) => x && ((Array.isArray(x.sahneler) && x.sahneler.length) || kitIhtiyaclari(x).length));
+        (x) => x && ((Array.isArray(x.sahneler) && x.sahneler.length) || kitIhtiyaci.temizle(x).length));
       taslak = sonuc;
-      const ihtiyaclar = kitIhtiyaclari(taslak);
+      const ihtiyaclar = kitIhtiyaci.temizle(taslak);
       if (ihtiyaclar.length) {
         job.kod_plan = {
           uretici: paket.ad || "", motor: paket.motor || "", taslak, elle: false,
@@ -110,7 +100,7 @@ export async function calistir(job, runtime) {
         };
         await state.kaydet(job);
         await log.uyari(DURUM, `${ihtiyaclar.length} anlatım ihtiyacı mevcut kitte dürüstçe çizilemiyor; senaryo korunarak kit geliştirme kapısı açıldı`, { jobId: job.id });
-        throw new Error("URETICI_ENGEL: KIT_EKSIK: " + ihtiyaclar.slice(0, 4).map((x) => `b${x.birim ?? "?"}: ${x.eksik}`).join(" · ")
+        throw new Error("URETICI_ENGEL: KIT_EKSIK: " + kitIhtiyaci.hataOzeti(ihtiyaclar)
           + " (is_detay alanlar:[\"sahne_plani\"] → kit_ihtiyaclari; kiti geliştirip yeniden_dene)");
       }
       derleme = await uretici.derle(job, kanalAd, taslak, zamanlama);

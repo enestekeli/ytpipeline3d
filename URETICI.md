@@ -12,7 +12,9 @@ Bir kanalın görüntüsünü kodla üreten motor bağımsız sözleşmedir. Rem
 - taslak/final render komutları,
 - isteğe bağlı preflight, kit turu ve önbellek ayarları.
 
-Kanal workflow'u tipik olarak `sceneplan → coderender → videoqc` ile biter.
+Kanal workflow'u tipik olarak `sceneplan → coderender → videoqc` ile biter. Kod üretici
+kanalında senaryo tamamlandığı anda ve TTS başlamadan hemen önce katalog uygunluğu ayrıca
+denetlenir; kit açığı pahalı ses/render aşamalarına taşınmaz.
 
 ## Katalog
 

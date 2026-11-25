@@ -93,7 +93,7 @@ export function isDetayi(job) {
   if (job.video_health) d.video_health = job.video_health;
   // Kod üretici kanalları: sahne planı, render durumu, tarama raporu. Anlatım birimleri yalnız
   // plan üzerinde çalışılırken eklenir (uzun liste; sahne_plani yazmak/düzeltmek için gerekli).
-  if (job.kod_plan || job.kod_render || job.video_tarama) {
+  if (job.kit_kontrol || job.kod_plan || job.kod_render || job.video_tarama) {
     const planda = ["SAHNE_PLANI_YAZILIYOR", "KOD_RENDER", "ONAY_BEKLIYOR_TARAMA"];
     Object.assign(d, kodPlan.detay(job, { birimlerDahil: planda.includes(job.durum) || (job.durum === "HATA" && planda.includes(job.hata_durum)) }));
   }

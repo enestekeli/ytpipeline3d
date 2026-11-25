@@ -19,6 +19,7 @@ import * as legacyState from "../yt-extension/steps/legacy-state.js";
 import * as registry from "../yt-extension/steps/registry.js";
 import * as coderenderStep from "../yt-extension/steps/coderender-step.js";
 import * as sceneplanStep from "../yt-extension/steps/sceneplan-step.js";
+import * as kitcheck from "../yt-extension/steps/kitcheck.js";
 import * as videoqcStep from "../yt-extension/steps/videoqc-step.js";
 import * as mcpKopru from "../yt-extension/lib/mcp-kopru.js";
 import * as rewind from "../yt-extension/lib/rewind.js";
@@ -769,6 +770,39 @@ export default async function calistir() {
     return rt;
   };
   const paketCevabi = { ok: true, var: true, ad: "sahte-paket", motor: "x", derlemeVar: true, katalog: "KATALOG" };
+
+  await test("erken kit kapısı senaryoyu değiştirmeden TTS öncesi durur; kit gelişince aynı metinle devam eder", async () => {
+    chromeKur();
+    const yardimci = sahteYardimci({ "/uretici/kanal/kod-kanal": paketCevabi });
+    const ihtiyac = { birim: null, iddia: "Water evaporates inside the wall.", eksik: "evaporation animation", onerilen: "generic phase-change overlay", kabul: ["droplets visibly become vapour"] };
+    let modelSonucu = { kitIhtiyaclari: [ihtiyac] };
+    let modelCagrisi = 0;
+    const runtime = {
+      ...sahteRuntime(),
+      adimiCalistir: async (adim) => {
+        esit(adim, "kitKontrol");
+        modelCagrisi++;
+        return { sonuc: modelSonucu, saglayici: "claude" };
+      },
+    };
+    const metin = "Water evaporates inside the wall without changing the narration.";
+    const job = kodIs({ senaryo: metin,
+      channelSnapshot: { workflow: KOD_WORKFLOW, uretici: { proje: "paket" } } });
+    try {
+      await patlar(() => kitcheck.kontrolEt(job, runtime), /KIT_EKSIK_ERKEN: metin: evaporation animation/);
+      esit(job.senaryo, metin, "erken kontrol senaryoya dokunmamalı");
+      esit([job.kit_kontrol.durum, job.kit_kontrol.kitIhtiyaclari], ["eksik", [ihtiyac]]);
+
+      modelSonucu = { kitIhtiyaclari: [] };
+      await kitcheck.kontrolEt(job, runtime);
+      esit([job.kit_kontrol.durum, job.senaryo], ["uygun", metin]);
+      await kitcheck.kontrolEt(job, runtime);
+      esit(modelCagrisi, 2, "aynı senaryo için temiz kontrol yeniden token harcamamalı");
+
+      const detay = mcpKopru.isDetayi(job);
+      esit(detay.kit_kontrol.durum, "uygun");
+    } finally { yardimci.kapat(); }
+  });
 
   await test("reddedilen taslak yeniden yazdırılır; kabul edilen taslak işe yazılır ve iş kod render'a geçer", async () => {
     chromeKur();
