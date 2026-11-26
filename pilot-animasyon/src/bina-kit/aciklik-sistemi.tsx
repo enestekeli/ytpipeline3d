@@ -13,7 +13,7 @@ type Montaj = 'menteseli' | 'sabit';
 type LamelYon = 'dogru' | 'ters';
 type IcKapama = 'yok' | 'perde' | 'stor' | 'kepenk';
 type CepheStil = 'gurcu' | 'kolonyal' | 'garnizon' | 'victorian';
-type AciklikEki = {tur: 'firtinaPenceresi' | 'tente' | 'klimaUnitesi'; t: number; etiket?: string};
+type AciklikEki = {tur: 'firtinaPenceresi' | 'tente' | 'klimaUnitesi' | 'radyator'; t: number; etiket?: string};
 
 export type AciklikSistemiP = {
 	baslik?: string;

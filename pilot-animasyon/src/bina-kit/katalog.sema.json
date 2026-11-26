@@ -61,8 +61,8 @@
         "bosluk": { "tur": "sayi", "enAz": 0, "enCok": 0.6 },
         "bindirme": { "tur": "sayi", "enAz": 0, "enCok": 0.2 },
         "menteseHatti": { "tur": "mantik" },
-        "ekler": { "tur": "dizi", "enFazlaOge": 3, "oge": { "tur": "nesne", "alanlar": {
-          "tur": { "tur": "secenek", "zorunlu": true, "secenek": ["firtinaPenceresi", "tente", "klimaUnitesi"] },
+        "ekler": { "tur": "dizi", "enFazlaOge": 4, "oge": { "tur": "nesne", "alanlar": {
+          "tur": { "tur": "secenek", "zorunlu": true, "secenek": ["firtinaPenceresi", "tente", "klimaUnitesi", "radyator"] },
           "t": { "tur": "zaman", "zorunlu": true }, "etiket": { "tur": "metin", "enFazla": 22 }
         } } },
         "koruma": { "tur": "mantik" }
@@ -83,8 +83,8 @@
           "genislikOrani": { "tur": "sayi", "enAz": 0.15, "enCok": 0.65 }
         } },
         "icKapama": { "tur": "secenek", "secenek": ["yok", "perde", "stor"] },
-        "ekler": { "tur": "dizi", "enFazlaOge": 3, "oge": { "tur": "nesne", "alanlar": {
-          "tur": { "tur": "secenek", "zorunlu": true, "secenek": ["firtinaPenceresi", "tente", "klimaUnitesi"] },
+        "ekler": { "tur": "dizi", "enFazlaOge": 4, "oge": { "tur": "nesne", "alanlar": {
+          "tur": { "tur": "secenek", "zorunlu": true, "secenek": ["firtinaPenceresi", "tente", "klimaUnitesi", "radyator"] },
           "t": { "tur": "zaman", "zorunlu": true }, "etiket": { "tur": "metin", "enFazla": 22 }
         } } },
         "kepenkEkle": { "tur": "nesne", "alanlar": { "t": { "tur": "zaman", "zorunlu": true } } }

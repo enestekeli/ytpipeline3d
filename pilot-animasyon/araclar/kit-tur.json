@@ -328,6 +328,11 @@
         "tur": "klimaUnitesi",
         "t": 3,
         "etiket": "WINDOW AC"
+       },
+       {
+        "tur": "radyator",
+        "t": 4,
+        "etiket": "HEATING"
        }
       ]
      },

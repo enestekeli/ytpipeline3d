@@ -116,6 +116,14 @@ export const KepenkliPencere3D: React.FC<{s: Sistem; sn: number; kapat?: number;
 			const eu = yumusat(ara(sn, [e.t, e.t + .55], [0, 1]));
 			if (eu <= .01) return null;
 			return e.tur === 'firtinaPenceresi' ? <group key={i} scale={eu}><Kutu b={[ww + .16, .07, .08]} k={[0, -.08, .48]} renk="#6e91a0" cizgi={.4} /><Kutu b={[ww + .16, .07, .08]} k={[0, wh, .48]} renk="#6e91a0" cizgi={.4} /><Kutu b={[.07, wh, .08]} k={[-ww / 2 - .08, 0, .48]} renk="#6e91a0" cizgi={.4} /><Kutu b={[.07, wh, .08]} k={[ww / 2 + .01, 0, .48]} renk="#6e91a0" cizgi={.4} /></group>
+				: e.tur === 'radyator' ? <group key={i} position={[0, -.95, .5]} scale={eu} userData={{denetim: {montaj: true, sinif: 'radyator'}}}>
+					<Kutu b={[ww * .8, .08, .2]} renk="#b9b3a7" cizgi={.35} />
+					{Array.from({length: 9}, (_, j) => <Kutu key={j} b={[ww * .8 / 9 - .03, .62, .18]} k={[-ww * .4 + (j + .5) * ww * .8 / 9, .08, 0]} renk="#d7d1c4" cizgi={.35} />)}
+					{Array.from({length: 4}, (_, j) => {
+						const q = ((sn - e.t) * .45 + j / 4) % 1;
+						return <mesh key={'h' + j} position={[-ww * .3 + j * ww * .2, .8 + q * 1.4, .05]} userData={{denetim: {disi: true}}}><sphereGeometry args={[.06, 10, 8]} /><meshStandardMaterial color="#d96b42" emissive="#d96b42" emissiveIntensity={.25} transparent opacity={1 - q} /></mesh>;
+					})}
+				</group>
 				: e.tur === 'tente' ? <group key={i} position={[0, wh + .18, .35]} scale={eu} rotation={[-.38, 0, 0]}><Kutu b={[ww + .55, .12, 1.0]} renk="#bd765d" cizgi={.45} /></group>
 				: <group key={i} position={[0, -.15, .48]} scale={eu}><Kutu b={[ww * .55, .62, .42]} renk="#e3dfd5" cizgi={.45} />{[-.18, 0, .18].map((y) => <Kutu key={y} b={[ww * .43, .025, .04]} k={[0, .18 + y, .24]} renk="#8e948f" cizgi={0} />)}</group>;
 		})}
