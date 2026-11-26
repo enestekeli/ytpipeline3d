@@ -164,7 +164,8 @@ const EvKepenkleri: React.FC<{b: Bina; sn: number}> = ({b, sn}) => {
 const Bina3D: React.FC<{b: Bina; sn: number; x: number}> = ({b, sn, x}) => <group position={[x, 0, 0]} userData={{denetim: {montaj: true, kapsayan: true, sinif: 'kepenkli-bina'}}}>
 	<EskiEv k={[0, 0, 0]} w={6.6} d={6.2} tip={b.stil === 'victorian' ? 'beşik' : 'kirma'} tuglaTum={b.stil === 'victorian'} />
 	{/* EskiEv'in genel cephesi üstünde döneme özel, ince bir cephe yüzü. Hacim değil kaplamadır. */}
-	<Kutu b={[6.32, 5.22, .005]} k={[0, .42, 3.25]} renk={b.stil === 'victorian' ? '#b36a52' : '#eee2c4'} cizgi={.25} golgeAt={false} />
+	{/* kalın kaplama yüzü: EskiEv'in kendi pencere çerçevelerini örter (Viktorya tuğlasında turuncu hayalet çerçeveler kalıyordu) */}
+		<Kutu b={[6.32, 5.22, .17]} k={[0, .42, 3.185]} renk={b.stil === 'victorian' ? '#b36a52' : '#eee2c4'} cizgi={.25} golgeAt={false} />
 	<Kutu b={[1.0, 2.05, .05]} k={[-1.75, .42, 3.29]} renk="#84664f" cizgi={.5} golgeAt={false} />
 	{/* kolonyal çatı pencereleri: ön çatı yüzünden dışarı taşan küçük beşik çatılı kutular (EskiEv: saçak 5,7 m, eğim 0,42) */}
 	{b.stil === 'kolonyal' ? [-1.6, 1.6].map((dx) => <group key={dx} position={[dx, 5.82, 2.25]} userData={{denetim: {montaj: true, sinif: 'dormer', icineGirebilir: ['cati', 'kepenkli-bina']}}}>
