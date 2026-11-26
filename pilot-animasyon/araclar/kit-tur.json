@@ -392,8 +392,14 @@
       "panel": "kalip"
      }
     ],
+    "enjeksiyon": {
+     "t": 0.5
+    },
+    "soguma": {
+     "t": 3.6
+    },
     "kaliplama": {
-     "t": 1.5
+     "t": 6
     }
    }
   },
@@ -683,6 +689,38 @@
        "montaj": "menteseli",
        "genislikOrani": 0.5,
        "lamelYon": "dogru"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "ad": "aciklikSistemi-ekle",
+   "tip": "aciklikSistemi",
+   "p": {
+    "baslik": "Shutters added later",
+    "mod": "bina",
+    "sistemler": [
+     {
+      "panel": "kalip"
+     }
+    ],
+    "binalar": [
+     {
+      "etiket": "COLONIAL REVIVAL",
+      "stil": "kolonyal",
+      "kepenkEkle": {
+       "t": 3
+      },
+      "zemin": {
+       "panel": "kalip",
+       "montaj": "sabit",
+       "genislikOrani": 0.27
+      },
+      "ust": {
+       "panel": "kalip",
+       "montaj": "sabit",
+       "genislikOrani": 0.27
       }
      }
     ]

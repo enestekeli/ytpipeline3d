@@ -6,6 +6,7 @@
  * dönüşür. SVG sürümü yalnız arşiv/karşılaştırma için tutulur.
  */
 import React from 'react';
+import * as THREE from 'three';
 import {AbsoluteFill} from 'remotion';
 import {EskiEv, Kutu, P, Pencere} from '../noki/parcalar';
 import type {SahneBilesen} from './sahneler-a';
@@ -33,8 +34,8 @@ const kameraBina = [
 ];
 // kalıp: önden, kalıbın iki yarısı solda ve sağda, kanat ortada öne çıkar
 const kameraUretim = [
-	{t: 0, p: [1.6, 3.6, 11.5] as V3, h: [0, 2.3, .6] as V3, fov: 36},
-	{t: 16, p: [1.3, 3.4, 10.4] as V3, h: [0, 2.3, .6] as V3, fov: 36},
+	{t: 0, p: [1.6, 4.2, 13.2] as V3, h: [0, 2.8, .6] as V3, fov: 36},
+	{t: 16, p: [1.3, 4.0, 12.2] as V3, h: [0, 2.8, .6] as V3, fov: 36},
 ];
 const kameraBinaTek = [
 	{t: 0, p: [8.5, 7.2, 17.5] as V3, h: [0, 3.4, 0] as V3, fov: 38},
@@ -184,8 +185,14 @@ const Kesit3D: React.FC<{s: Sistem; sn: number; kapat?: number; icNesne?: Acikli
 
 /** Kalıp üretimi: çelik kalıbın iki yarısı (iç yüzlerinde lamel oyukları) kapalı başlar; t'de yanlara açılır ve
  *  ortada tek parça dökülmüş, lamelleri yalnız yüzeyde kabartma olan plastik kanat öne çıkar. */
-const Uretim3D: React.FC<{sn: number; t?: number}> = ({sn, t}) => {
+const Uretim3D: React.FC<{sn: number; t?: number; enjeksiyon?: number; soguma?: number}> = ({sn, t, enjeksiyon, soguma}) => {
 	const u = t === undefined ? 1 : yumusat(ara(sn, [t, t + 1.8], [0, 1]));
+	// enjeksiyon: üstteki memeden sıcak (turuncu) plastik kapalı kalıbın boşluğuna akar, boşluk alttan dolar;
+	// soğuma: dolu parça turuncudan kanadın gri-yeşiline döner. İkisi de kalıp açılmadan (kaliplama.t) önce.
+	const enjU = enjeksiyon === undefined ? 1 : ara(sn, [enjeksiyon, enjeksiyon + 3], [0, 1]);
+	const sogU = soguma === undefined ? (enjeksiyon === undefined ? 1 : 0) : ara(sn, [soguma, soguma + 2.2], [0, 1]);
+	const dokum = enjeksiyon !== undefined && u < .05;
+	const sicak = new THREE.Color('#e8732c').lerp(new THREE.Color('#7d8f86'), sogU);
 	const ac = .95 + u * 2.2;
 	const kalipYari = (yon: 1 | -1) => <group position={[yon * ac, .3, 0]}>
 		<Kutu b={[1.0, 4.3, 2.6]} renk="#8b9397" cizgi={.55} />
@@ -195,7 +202,17 @@ const Uretim3D: React.FC<{sn: number; t?: number}> = ({sn, t}) => {
 		{/* pres tablası: kalıp ve kanat havada durmaz */}
 		<Kutu b={[7.4, .3, 5.6]} k={[0, 0, .9]} renk="#b8b4ab" cizgi={.4} />
 		<group userData={{denetim: {montaj: true, sinif: 'kalip'}}}>{kalipYari(-1)}{kalipYari(1)}</group>
-		<group position={[0, .3, .2 + u * 2.4]} scale={.4 + .6 * u} userData={{denetim: {montaj: true, sinif: 'kanat'}}}><KepenkKanadi3D w={1.25} h={3.4} tur="kalip" renk="#7d8f86" /></group>
+		{/* enjeksiyon memesi ve kalıp boşluğundaki dolum */}
+		{enjeksiyon !== undefined ? <group userData={{denetim: {montaj: true, sinif: 'enjeksiyon'}}}>
+			<Kutu b={[.5, .8, .5]} k={[0, 4.7, 0]} renk="#5d666a" cizgi={.45} />
+			<Kutu b={[.16, .35, .16]} k={[0, 4.35, 0]} renk="#3f4548" cizgi={.3} />
+			{dokum && enjU > 0 && enjU < 1 ? <Kutu b={[.1, 4.05 - (.3 + 3.4 * enjU), .1]} k={[0, .3 + 3.4 * enjU, .02]} renk="#e8732c" cizgi={0} golgeAt={false} denetim={{disi: true}} /> : null}
+			{dokum && enjU > .01 ? <mesh position={[0, .3 + 1.7 * enjU, 0]} userData={{denetim: {disi: true}}}>
+				<boxGeometry args={[.82, 3.4 * enjU, .32]} />
+				<meshStandardMaterial color={sicak} emissive={sicak} emissiveIntensity={.35 * (1 - sogU)} roughness={.6} />
+			</mesh> : null}
+		</group> : null}
+		{!dokum ? <group position={[0, .3, .2 + u * 2.4]} scale={.4 + .6 * u} userData={{denetim: {montaj: true, sinif: 'kanat'}}}><KepenkKanadi3D w={1.25} h={3.4} tur="kalip" renk="#7d8f86" /></group> : null}
 	</group>;
 };
 
@@ -215,7 +232,7 @@ export const AciklikSistemi3D: SahneBilesen<AciklikSistemiP> = ({sn, sure, p, ka
 			{mod === 'cephe' || mod === 'etki' ? sistemler.map((s, i, a) => <CepheModulu key={i} s={s} sn={sn} kapat={p.kapat && (p.kapat.sistem === undefined || p.kapat.sistem === i) ? kapat : undefined} guvenlik={p.guvenlik?.t} hava={p.hava?.t} yagmur={p.yagmur?.t} x={a.length === 1 ? 0 : -3.4 + i * 6.8} />) : null}
 			{mod === 'kesit' ? <Kesit3D s={sistemler[0]} sn={sn} kapat={kapat} icNesne={p.icNesne} /> : null}
 			{mod === 'kesit' ? <><OlayNoktalari3D sn={sn} t={p.hava?.t} renk="#4b91b1" /> <OlayNoktalari3D sn={sn} t={p.isi?.t} renk="#d96b42" ters /></> : null}
-			{mod === 'uretim' ? <Uretim3D sn={sn} t={p.kaliplama?.t} /> : null}
+			{mod === 'uretim' ? <Uretim3D sn={sn} t={p.kaliplama?.t} enjeksiyon={p.enjeksiyon?.t} soguma={p.soguma?.t} /> : null}
 			{mod === 'etki' && p.darbe ? <mesh position={[-6 + yumusat(ara(sn, [p.darbe.t, p.darbe.t + .7], [0, 1])) * 5.2, 2.7, 3.0]} castShadow><sphereGeometry args={[.22, 18, 12]} /><meshStandardMaterial color={HATA} /></mesh> : null}
 		</Sahne3D>
 		<Baslik metin={p.baslik} />

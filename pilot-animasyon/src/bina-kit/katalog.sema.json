@@ -103,7 +103,9 @@
       "mahremiyet": { "tur": "nesne", "alanlar": { "t": { "tur": "zaman", "zorunlu": true } } },
       "guvenlik": { "tur": "nesne", "alanlar": { "t": { "tur": "zaman", "zorunlu": true } } },
       "darbe": { "tur": "nesne", "alanlar": { "t": { "tur": "zaman", "zorunlu": true } } },
-      "kaliplama": { "tur": "nesne", "alanlar": { "t": { "tur": "zaman", "zorunlu": true } } }
+      "kaliplama": { "tur": "nesne", "alanlar": { "t": { "tur": "zaman", "zorunlu": true } } },
+      "enjeksiyon": { "tur": "nesne", "alanlar": { "t": { "tur": "zaman", "zorunlu": true } } },
+      "soguma": { "tur": "nesne", "alanlar": { "t": { "tur": "zaman", "zorunlu": true } } }
     } },
     "tesisatKesit": { "enAzSure": 5, "p": {
       "kolonlar": { "tur": "dizi", "zorunlu": true, "enAzOge": 1, "enFazlaOge": 2, "oge": { "tur": "nesne", "alanlar": {

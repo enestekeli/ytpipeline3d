@@ -55,6 +55,10 @@ export type AciklikSistemiP = {
 	guvenlik?: {t: number};
 	darbe?: {t: number};
 	kaliplama?: {t: number};
+	/** uretim: sıcak plastiğin kapalı kalıba basılması (kaliplama'dan önce). */
+	enjeksiyon?: {t: number};
+	/** uretim: dolu parçanın soğuyup tek parça katılaşması (enjeksiyondan sonra, kaliplama'dan önce). */
+	soguma?: {t: number};
 };
 
 const KAGIT = '#eeeade';
