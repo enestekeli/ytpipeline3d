@@ -635,6 +635,60 @@
    }
   },
   {
+   "ad": "aciklikSistemi-lamelyon",
+   "tip": "aciklikSistemi",
+   "p": {
+    "baslik": "Right way up, upside down",
+    "mod": "cephe",
+    "sistemler": [
+     {
+      "etiket": "CORRECT",
+      "panel": "kalip",
+      "montaj": "sabit",
+      "genislikOrani": 0.28,
+      "lamelYon": "dogru"
+     },
+     {
+      "etiket": "UPSIDE DOWN",
+      "panel": "lamelli",
+      "montaj": "menteseli",
+      "genislikOrani": 0.5,
+      "lamelYon": "ters"
+     }
+    ]
+   }
+  },
+  {
+   "ad": "aciklikSistemi-katlar",
+   "tip": "aciklikSistemi",
+   "p": {
+    "baslik": "Solid below, louvers above",
+    "mod": "bina",
+    "sistemler": [
+     {
+      "panel": "lamelli"
+     }
+    ],
+    "binalar": [
+     {
+      "etiket": "GEORGIAN / FEDERAL",
+      "stil": "gurcu",
+      "zemin": {
+       "panel": "cerceveli",
+       "montaj": "menteseli",
+       "genislikOrani": 0.5
+      },
+      "ust": {
+       "panel": "lamelli",
+       "montaj": "menteseli",
+       "genislikOrani": 0.5,
+       "lamelYon": "dogru"
+      }
+     }
+    ]
+   }
+  },
+  {
    "ad": "banyoElektrik-1",
    "tip": "banyoElektrik",
    "p": {

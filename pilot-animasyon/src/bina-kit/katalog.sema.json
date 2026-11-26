@@ -72,11 +72,13 @@
         "stil": { "tur": "secenek", "zorunlu": true, "secenek": ["gurcu", "kolonyal", "garnizon", "victorian"] },
         "zemin": { "tur": "nesne", "alanlar": {
           "panel": { "tur": "secenek", "secenek": ["lamelli", "tahta", "tahtaKusak", "cerceveli", "kalip"] },
+          "lamelYon": { "tur": "secenek", "secenek": ["dogru", "ters"] },
           "montaj": { "tur": "secenek", "secenek": ["menteseli", "sabit"] },
           "genislikOrani": { "tur": "sayi", "enAz": 0.15, "enCok": 0.65 }
         } },
         "ust": { "tur": "nesne", "alanlar": {
           "panel": { "tur": "secenek", "secenek": ["lamelli", "tahta", "tahtaKusak", "cerceveli", "kalip"] },
+          "lamelYon": { "tur": "secenek", "secenek": ["dogru", "ters"] },
           "montaj": { "tur": "secenek", "secenek": ["menteseli", "sabit"] },
           "genislikOrani": { "tur": "sayi", "enAz": 0.15, "enCok": 0.65 }
         } },

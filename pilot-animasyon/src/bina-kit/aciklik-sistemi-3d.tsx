@@ -51,7 +51,9 @@ const Baslik: React.FC<{metin?: string}> = ({metin}) => {
 };
 
 /** Ayrı levha ve çıtalardan oluşan kepenk kanadı. Alt merkez y=0'dır. */
-export const KepenkKanadi3D: React.FC<{w: number; h: number; tur?: PanelTur; renk?: string}> = ({w, h, tur = 'lamelli', renk = PANEL}) => {
+export const KepenkKanadi3D: React.FC<{w: number; h: number; tur?: PanelTur; renk?: string; lamelYon?: Sistem['lamelYon']}> = ({w, h, tur = 'lamelli', renk = PANEL, lamelYon = 'dogru'}) => {
+	// sokaktan okunur eğim: doğru = lamelin dış kenarı aşağı (yağmur dışarı akar), ters = dış kenarı yukarı
+	const egim = lamelYon === 'ters' ? .42 : -.42;
 	const cerceve = tur === 'cerceveli';
 	const tahta = tur === 'tahta' || tur === 'tahtaKusak';
 	const lamel = tur === 'lamelli' || tur === 'kalip';
@@ -66,7 +68,7 @@ export const KepenkKanadi3D: React.FC<{w: number; h: number; tur?: PanelTur; ren
 			<Kutu b={[.11, h - .2, .045]} k={[w / 2 - .105, .10, .06]} renk="#d4ddd7" cizgi={.2} />
 			<Kutu b={[w - .2, .1, .045]} k={[0, h / 2 - .05, .06]} renk="#d4ddd7" cizgi={.2} />
 		</> : null}
-		{lamel ? Array.from({length: 10}, (_, i) => <Kutu key={i} b={[w - .14, .055, .105]} k={[0, .13 + i * (h - .26) / 9, .055]} don={[-.18, 0, 0]} renk={tur === 'kalip' ? '#aab4b0' : '#d2dcd6'} cizgi={.2} golgeAt={false} />) : null}
+		{lamel ? Array.from({length: 10}, (_, i) => <Kutu key={i} b={[w - .14, .055, .105]} k={[0, .13 + i * (h - .26) / 9, .055]} don={[egim, 0, 0]} renk={tur === 'kalip' ? '#aab4b0' : '#d2dcd6'} cizgi={.2} golgeAt={false} />) : null}
 	</group>;
 };
 
@@ -80,7 +82,8 @@ export const KepenkliPencere3D: React.FC<{s: Sistem; sn: number; kapat?: number;
 	const guvU = guvenlik === undefined ? 0 : yumusat(ara(sn, [guvenlik, guvenlik + .55], [0, 1]));
 	// Kanat yayı cephenin DIŞINDA kalır. Sağ kanat ters yönde döner; iki kanat
 	// de duvarın içinden geçmeden camın üstünde buluşur.
-	const z = .30;
+	// sabit (vidalı) kanat cepheye yaslanır; menteşeli kanat dönebilmek için duvardan açıkta durur
+	const z = hareketli ? .30 : .07;
 	return <group position={k} scale={olcek} userData={{denetim: {montaj: true, sinif: 'aciklik', icineGirebilir: ['cephe']}}}>
 		{pencere ? <Pencere w={ww} h={wh} k={[0, 0, .02]} /> : null}
 		{/* pervaz, pencere geometrisini duvardan ayırır */}
@@ -91,12 +94,12 @@ export const KepenkliPencere3D: React.FC<{s: Sistem; sn: number; kapat?: number;
 			<Kutu b={[.13, wh - .12, .12]} k={[ww / 2 + .01, .06, .03]} renk="#f4f1e9" cizgi={.45} />
 		</> : null}
 		<group position={[-ww / 2 - bosluk, 0, z]} rotation={[0, Math.PI * u, 0]}>
-			<group position={[-lw / 2, 0, 0]} scale={panelOlcek}><KepenkKanadi3D w={lw} h={wh} tur={s.panel} /></group>
-			{hareketli ? [wh * .2, wh * .72].map((y) => <Kutu key={y} b={[.08, .16, .13]} k={[0, y, -.02]} renk="#4b4c49" cizgi={.25} />) : null}
+			<group position={[-lw / 2, 0, 0]} scale={panelOlcek}><KepenkKanadi3D w={lw} h={wh} tur={s.panel} lamelYon={s.lamelYon} /></group>
+			{hareketli ? [wh * .2, wh * .72].map((y) => <Kutu key={y} b={[.08, .16, .13]} k={[0, y, -.02]} renk="#4b4c49" cizgi={.25} />) : [wh * .15, wh * .85].map((y) => <Kutu key={y} b={[.035, .035, .02]} k={[-lw * .5, y, .075]} renk="#3a3a38" cizgi={0} golgeAt={false} />)}
 		</group>
 		<group position={[ww / 2 + bosluk, 0, z]} rotation={[0, -Math.PI * u, 0]}>
-			<group position={[lw / 2, 0, 0]} scale={panelOlcek}><KepenkKanadi3D w={lw} h={wh} tur={s.panel} /></group>
-			{hareketli ? [wh * .2, wh * .72].map((y) => <Kutu key={y} b={[.08, .16, .13]} k={[0, y, -.02]} renk="#4b4c49" cizgi={.25} />) : null}
+			<group position={[lw / 2, 0, 0]} scale={panelOlcek}><KepenkKanadi3D w={lw} h={wh} tur={s.panel} lamelYon={s.lamelYon} /></group>
+			{hareketli ? [wh * .2, wh * .72].map((y) => <Kutu key={y} b={[.08, .16, .13]} k={[0, y, -.02]} renk="#4b4c49" cizgi={.25} />) : [wh * .15, wh * .85].map((y) => <Kutu key={y} b={[.035, .035, .02]} k={[lw * .5, y, .075]} renk="#3a3a38" cizgi={0} golgeAt={false} />)}
 		</group>
 		{/* İç tekstil hacim değil, cam arkasındaki ince yüzeydir; cephe bloğuyla sahte çarpışma üretmez. */}
 		{/* stor: camın üst yarısını örten açık kahve perde, alt ucunda çubuk */}
