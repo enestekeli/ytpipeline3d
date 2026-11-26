@@ -145,7 +145,7 @@ const SAKIN_TIPLER = ['kapak', 'pafta', 'asBuilt', 'belge', 'grafikLevha', 'oran
 /** Kartın ekranda kalabileceği en uzun süre (sn): fazlası durgun ekran. */
 const KART_EN_COK = {pafta: 6.5, kapak: 7.5, asBuilt: 12};
 /** Tip başına en çok pay (varsayılan %30). */
-const CESIT_SINIR = {temelKesit: 0.5, tesisatKesit: 0.5, banyoElektrik: 0.65, odaKesit: 0.65};
+const CESIT_SINIR = {temelKesit: 0.5, tesisatKesit: 0.5, banyoElektrik: 0.65, odaKesit: 0.65, aciklikSistemi: 0.5};
 const SOGUK_ACILIS_YASAK = new Set(['kapak', 'pafta', 'asBuilt', 'sayac', 'veriIzgara', 'grafikLevha', 'oranCubugu', 'zamanRayi', 'malzemeBloklari', 'belge']);
 
 function nesne(deger, alanlar, yol, b, hatalar) {

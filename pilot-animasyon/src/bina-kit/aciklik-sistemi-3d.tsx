@@ -11,7 +11,7 @@ import {AbsoluteFill} from 'remotion';
 import {EskiEv, Kutu, P, Pencere} from '../noki/parcalar';
 import type {SahneBilesen} from './sahneler-a';
 import type {AciklikSistemiP} from './aciklik-sistemi';
-import {PAFTA, RENK, Sahne3D, type V3, ara, useYazi, yumusat} from './temel';
+import {Etiket, PAFTA, RENK, Sahne3D, type V3, ara, useYazi, yumusat} from './temel';
 
 type Sistem = AciklikSistemiP['sistemler'][number];
 type Bina = NonNullable<AciklikSistemiP['binalar']>[number];
@@ -224,6 +224,27 @@ const Uretim3D: React.FC<{sn: number; t?: number; enjeksiyon?: number; soguma?: 
 	</group>;
 };
 
+/** Etiket çapaları (dünya koordinatı). Cephe modülü: pencere 2,25 × 3,05, alt kenarı 1,15 m'de, modül x'te. */
+const modulX = (mod: string, i: number, n: number) => (mod === 'kesit' ? -1.2 : n === 1 ? 0 : -3.4 + i * 6.8);
+const acikCapa = (mod: string, s: Sistem | undefined, x: number, n: string): V3 => {
+	const ww = 2.25, wh = 3.05, y0 = mod === 'kesit' ? 1.25 : 1.15;
+	const bosluk = s?.bosluk ?? .08;
+	const lw = ww * (s?.genislikOrani ?? .5);
+	if (n === 'kepenk') return [x - ww / 2 - bosluk - lw / 2, y0 + wh * .62, .62];
+	if (n === 'bosluk') return [x - ww / 2 - bosluk / 2, y0 + wh * .35, .3];
+	if (n === 'mentese') return [x - ww / 2 - bosluk, y0 + wh * .72, .55];
+	if (n === 'ek') return [x, y0 - .2, .95];
+	if (n === 'duvar') return [x + ww / 2 + .7, y0 + wh + .3, .2];
+	return [x, y0 + wh * .5, .3];
+};
+const binaCapa = (bx: number, n: string): V3 => {
+	if (n === 'zemin-kepenk') return [bx + 1.55 - .78 - .25, 1.4, 3.6];
+	if (n === 'ust-kepenk') return [bx - 1.9 - .7 - .25, 4.25, 3.6];
+	if (n === 'cati-penceresi') return [bx - 1.6, 6.35, 2.8];
+	if (n === 'klasik-kapi') return [bx - 1.75, 2.7, 3.5];
+	return [bx, 4.9, 3.5];
+};
+
 export const AciklikSistemi3D: SahneBilesen<AciklikSistemiP> = ({sn, sure, p, kamera}) => {
 	const yazi = useYazi();
 	const mod = p.mod ?? 'cephe';
@@ -231,11 +252,30 @@ export const AciklikSistemi3D: SahneBilesen<AciklikSistemiP> = ({sn, sure, p, ka
 	const kapat = p.kapat?.t;
 	const sahneKamera = mod === 'bina' ? ((p.binalar ?? []).length > 1 ? kameraBina : kameraBinaTek) : mod === 'uretim' ? kameraUretim : mod === 'kesit' ? kameraKesit : kameraCephe;
 	return <AbsoluteFill>
-		<Sahne3D sn={sn} ust={mod === 'bina' ? (_an, izd) => (p.binalar ?? []).slice(0, 2).map((b, i, a) => {
-			if (!b.etiket) return null;
-			const n = izd([a.length === 1 ? 0 : BINA_X[i], 0, 4.6]);
-			return <div key={i} style={{position: 'absolute', left: n.x - 260, width: 520, top: n.y + 14, textAlign: 'center', fontFamily: yazi, fontSize: 32, fontWeight: 800, color: PAFTA.grafit, letterSpacing: 1, opacity: ara(sn, [.4, .9], [0, 1])}}>{b.etiket}</div>;
-		}) : undefined} kamera={kamera ?? sahneKamera.map((k, i, a) => ({...k, t: i === a.length - 1 ? Math.max(sure, k.t) : k.t}))} golgeAlan={mod === 'bina' ? 20 : 12} zemin={mod !== 'cephe'}>
+		<Sahne3D sn={sn} ust={(_an, izd) => {
+			const op = (t: number, bitis?: number) => yumusat(ara(sn, [t, t + .45], [0, 1])) * (bitis === undefined ? 1 : ara(sn, [bitis, bitis + .4], [1, 0]));
+			if (mod === 'bina') {
+				const binalar = (p.binalar ?? []).slice(0, 2);
+				const bx = (i: number) => (binalar.length === 1 ? 0 : BINA_X[i]);
+				return <>
+					{binalar.map((b, i) => {
+						if (!b.etiket) return null;
+						const n = izd([bx(i), 0, 4.6]);
+						return <div key={'b' + i} style={{position: 'absolute', left: n.x - 260, width: 520, top: n.y + 14, textAlign: 'center', fontFamily: yazi, fontSize: 32, fontWeight: 800, color: PAFTA.grafit, letterSpacing: 1, opacity: ara(sn, [.4, .9], [0, 1])}}>{b.etiket}</div>;
+					})}
+					{(p.cepheEtiketleri ?? []).map((e, i) => {
+						const n = izd(binaCapa(bx(Math.min(binalar.length - 1, e.bina ?? 0)), e.n));
+						return <Etiket key={'c' + i} x={n.x} y={n.y} metin={e.metin} op={op(e.t)} yon={i % 2 ? 'sag' : 'sol'} uzak={110} boy={30} kutu />;
+					})}
+				</>;
+			}
+			const sis = p.sistemler.slice(0, 2);
+			return <>{(p.etiketler ?? []).map((e, i) => {
+				const k = Math.min(sis.length - 1, e.sistem ?? 0);
+				const n = izd(acikCapa(mod, sis[k], modulX(mod, k, sis.length), e.n));
+				return <Etiket key={i} x={n.x} y={n.y} metin={e.metin} op={op(e.t, e.bitis)} yon={sis.length > 1 ? (k === 0 ? 'sol' : 'sag') : e.n === 'kepenk' || e.n === 'bosluk' || e.n === 'mentese' ? 'sol' : 'sag'} uzak={120} boy={30} kutu />;
+			})}</>;
+		}} kamera={kamera ?? sahneKamera.map((k, i, a) => ({...k, t: i === a.length - 1 ? Math.max(sure, k.t) : k.t}))} golgeAlan={mod === 'bina' ? 20 : 12} zemin={mod !== 'cephe'}>
 			{mod === 'bina' ? (p.binalar ?? []).slice(0, 2).map((b, i, a) => <Bina3D key={i} b={b} sn={sn} x={a.length === 1 ? 0 : BINA_X[i]} />) : null}
 			{mod === 'cephe' || mod === 'etki' ? sistemler.map((s, i, a) => <CepheModulu key={i} s={s} sn={sn} kapat={p.kapat && (p.kapat.sistem === undefined || p.kapat.sistem === i) ? kapat : undefined} guvenlik={p.guvenlik?.t} hava={p.hava?.t} yagmur={p.yagmur?.t} x={a.length === 1 ? 0 : -3.4 + i * 6.8} />) : null}
 			{mod === 'kesit' ? <Kesit3D s={sistemler[0]} sn={sn} kapat={kapat} icNesne={p.icNesne} /> : null}

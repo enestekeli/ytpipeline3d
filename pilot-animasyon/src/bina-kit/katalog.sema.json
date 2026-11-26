@@ -89,6 +89,11 @@
         } } },
         "kepenkEkle": { "tur": "nesne", "alanlar": { "t": { "tur": "zaman", "zorunlu": true } } }
       } } },
+      "etiketler": { "tur": "dizi", "enFazlaOge": 5, "oge": { "tur": "nesne", "alanlar": {
+        "t": { "tur": "zaman", "zorunlu": true }, "sistem": { "tur": "sayi", "enAz": 0, "enCok": 1 },
+        "n": { "tur": "secenek", "zorunlu": true, "secenek": ["kepenk", "pencere", "bosluk", "mentese", "ek", "duvar"] },
+        "metin": { "tur": "metin", "zorunlu": true, "enFazla": 24 }, "bitis": { "tur": "zaman" }
+      } } },
       "cepheEtiketleri": { "tur": "dizi", "enFazlaOge": 5, "oge": { "tur": "nesne", "alanlar": {
         "t": { "tur": "zaman", "zorunlu": true }, "bina": { "tur": "sayi", "enAz": 0, "enCok": 1 },
         "n": { "tur": "secenek", "zorunlu": true, "secenek": ["zemin-kepenk", "ust-kepenk", "cati-penceresi", "klasik-kapi", "cikma"] },

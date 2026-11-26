@@ -359,7 +359,21 @@
     },
     "kaliplama": {
      "t": 6
-    }
+    },
+    "etiketler": [
+     {
+      "t": 0.6,
+      "sistem": 0,
+      "n": "bosluk",
+      "metin": "Bare siding strip"
+     },
+     {
+      "t": 5,
+      "sistem": 0,
+      "n": "ek",
+      "metin": "Heating, AC, storm sash"
+     }
+    ]
    }
   },
   {
@@ -666,6 +680,20 @@
       "genislikOrani": 0.5,
       "lamelYon": "ters"
      }
+    ],
+    "etiketler": [
+     {
+      "t": 1,
+      "sistem": 0,
+      "n": "kepenk",
+      "metin": "Slats shed rain"
+     },
+     {
+      "t": 2.5,
+      "sistem": 1,
+      "n": "kepenk",
+      "metin": "Hung upside down"
+     }
     ]
    }
   },
@@ -727,6 +755,23 @@
        "montaj": "sabit",
        "genislikOrani": 0.27
       }
+     }
+    ],
+    "cepheEtiketleri": [
+     {
+      "t": 1,
+      "n": "cati-penceresi",
+      "metin": "Dormers"
+     },
+     {
+      "t": 1.8,
+      "n": "klasik-kapi",
+      "metin": "Classical door"
+     },
+     {
+      "t": 4,
+      "n": "zemin-kepenk",
+      "metin": "Too narrow to close"
      }
     ]
    }

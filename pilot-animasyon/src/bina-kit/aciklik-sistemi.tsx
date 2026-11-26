@@ -55,6 +55,8 @@ export type AciklikSistemiP = {
 	guvenlik?: {t: number};
 	darbe?: {t: number};
 	kaliplama?: {t: number};
+	/** cephe / etki / kesit: zamanlı etiketler; `sistem` = hangi açıklık (0/1), `n` = çapa. */
+	etiketler?: {t: number; sistem?: number; n: 'kepenk' | 'pencere' | 'bosluk' | 'mentese' | 'ek' | 'duvar'; metin: string; bitis?: number}[];
 	/** uretim: sıcak plastiğin kapalı kalıba basılması (kaliplama'dan önce). */
 	enjeksiyon?: {t: number};
 	/** uretim: dolu parçanın soğuyup tek parça katılaşması (enjeksiyondan sonra, kaliplama'dan önce). */
