@@ -273,7 +273,7 @@ export const AciklikSistemi3D: SahneBilesen<AciklikSistemiP> = ({sn, sure, p, ka
 			return <>{(p.etiketler ?? []).map((e, i) => {
 				const k = Math.min(sis.length - 1, e.sistem ?? 0);
 				const n = izd(acikCapa(mod, sis[k], modulX(mod, k, sis.length), e.n));
-				return <Etiket key={i} x={n.x} y={n.y} metin={e.metin} op={op(e.t, e.bitis)} yon={sis.length > 1 ? (k === 0 ? 'sol' : 'sag') : e.n === 'kepenk' || e.n === 'bosluk' || e.n === 'mentese' ? 'sol' : 'sag'} uzak={120} boy={30} kutu />;
+				return <Etiket key={i} x={n.x} y={n.y} metin={e.metin} op={op(e.t, e.bitis)} yon={e.yon ?? (sis.length > 1 ? (k === 0 ? 'sol' : 'sag') : e.n === 'kepenk' || e.n === 'bosluk' || e.n === 'mentese' ? 'sol' : 'sag')} uzak={120} boy={30} kutu />;
 			})}</>;
 		}} kamera={kamera ?? sahneKamera.map((k, i, a) => ({...k, t: i === a.length - 1 ? Math.max(sure, k.t) : k.t}))} golgeAlan={mod === 'bina' ? 20 : 12} zemin={mod !== 'cephe'}>
 			{mod === 'bina' ? (p.binalar ?? []).slice(0, 2).map((b, i, a) => <Bina3D key={i} b={b} sn={sn} x={a.length === 1 ? 0 : BINA_X[i]} />) : null}

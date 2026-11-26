@@ -92,7 +92,7 @@
       "etiketler": { "tur": "dizi", "enFazlaOge": 5, "oge": { "tur": "nesne", "alanlar": {
         "t": { "tur": "zaman", "zorunlu": true }, "sistem": { "tur": "sayi", "enAz": 0, "enCok": 1 },
         "n": { "tur": "secenek", "zorunlu": true, "secenek": ["kepenk", "pencere", "bosluk", "mentese", "ek", "duvar"] },
-        "metin": { "tur": "metin", "zorunlu": true, "enFazla": 24 }, "bitis": { "tur": "zaman" }
+        "metin": { "tur": "metin", "zorunlu": true, "enFazla": 24 }, "bitis": { "tur": "zaman" }, "yon": { "tur": "secenek", "secenek": ["sol", "sag"] }
       } } },
       "cepheEtiketleri": { "tur": "dizi", "enFazlaOge": 5, "oge": { "tur": "nesne", "alanlar": {
         "t": { "tur": "zaman", "zorunlu": true }, "bina": { "tur": "sayi", "enAz": 0, "enCok": 1 },
