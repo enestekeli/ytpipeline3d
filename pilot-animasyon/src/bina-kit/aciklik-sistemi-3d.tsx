@@ -17,6 +17,8 @@ type Bina = NonNullable<AciklikSistemiP['binalar']>[number];
 type PanelTur = NonNullable<Sistem['panel']>;
 
 const PANEL = '#66766f';
+/** İki evli bina modunda evlerin x konumu (aralarında 4,6 m boşluk). */
+const BINA_X = [-5.6, 5.6];
 const PANEL_ACIK = '#87958e';
 const HATA = RENK.kirmizi;
 
@@ -24,9 +26,19 @@ const kameraCephe = [
 	{t: 0, p: [9.8, 5.8, 15.5] as V3, h: [0, 2.7, 0] as V3, fov: 34},
 	{t: 16, p: [8.7, 5.4, 14.2] as V3, h: [0, 2.7, 0] as V3, fov: 34},
 ];
+// iki ev yan yana: kamera önden ve hafif yukarıdan bakar (yandan bakınca arka ev öndekinin arkasına giriyordu)
 const kameraBina = [
-	{t: 0, p: [16.5, 9.2, 22] as V3, h: [0, 3.2, 0] as V3, fov: 36},
-	{t: 18, p: [14.5, 8.5, 20] as V3, h: [0, 3.2, 0] as V3, fov: 36},
+	{t: 0, p: [5.5, 8.4, 27] as V3, h: [0, 3.4, 0] as V3, fov: 40},
+	{t: 18, p: [4.6, 8.0, 25] as V3, h: [0, 3.4, 0] as V3, fov: 40},
+];
+// kalıp: önden, kalıbın iki yarısı solda ve sağda, kanat ortada öne çıkar
+const kameraUretim = [
+	{t: 0, p: [1.6, 3.6, 11.5] as V3, h: [0, 2.3, .6] as V3, fov: 36},
+	{t: 16, p: [1.3, 3.4, 10.4] as V3, h: [0, 2.3, .6] as V3, fov: 36},
+];
+const kameraBinaTek = [
+	{t: 0, p: [8.5, 7.2, 17.5] as V3, h: [0, 3.4, 0] as V3, fov: 38},
+	{t: 18, p: [7.4, 6.8, 16] as V3, h: [0, 3.4, 0] as V3, fov: 38},
 ];
 const kameraKesit = [
 	{t: 0, p: [9.5, 5.4, 11] as V3, h: [0, 2.5, 0] as V3, fov: 35},
@@ -87,8 +99,14 @@ export const KepenkliPencere3D: React.FC<{s: Sistem; sn: number; kapat?: number;
 			{hareketli ? [wh * .2, wh * .72].map((y) => <Kutu key={y} b={[.08, .16, .13]} k={[0, y, -.02]} renk="#4b4c49" cizgi={.25} />) : null}
 		</group>
 		{/* İç tekstil hacim değil, cam arkasındaki ince yüzeydir; cephe bloğuyla sahte çarpışma üretmez. */}
-		{pencere && s.icKapama === 'stor' ? <Kutu b={[ww - .16, wh * .67, .005]} k={[0, wh * .33, .19]} renk="#d9d0bf" cizgi={.2} golgeAt={false} /> : null}
-		{pencere && s.icKapama === 'perde' ? <><Kutu b={[.35, wh - .18, .005]} k={[-ww / 2 + .08, .09, .19]} renk="#c5a98e" cizgi={.15} /><Kutu b={[.35, wh - .18, .005]} k={[ww / 2 - .43, .09, .19]} renk="#c5a98e" cizgi={.15} /></> : null}
+		{/* stor: camın üst yarısını örten açık kahve perde, alt ucunda çubuk */}
+		{pencere && s.icKapama === 'stor' ? <><Kutu b={[ww - .16, wh * .55, .012]} k={[0, wh * .45 - .08, .085]} renk="#c9b48f" cizgi={.25} golgeAt={false} /><Kutu b={[ww - .12, .05, .03]} k={[0, wh * .45 - .12, .095]} renk="#8a6d45" cizgi={.2} golgeAt={false} /></> : null}
+		{/* perde: iki yanda kalın ağır kumaş ve üstte korniş */}
+		{pencere && s.icKapama === 'perde' ? <>
+			<Kutu b={[ww * .3, wh - .14, .012]} k={[-ww / 2 + ww * .15 + .06, .07, .085]} renk="#9c4f3d" cizgi={.25} golgeAt={false} />
+			<Kutu b={[ww * .3, wh - .14, .012]} k={[ww / 2 - ww * .15 - .06, .07, .085]} renk="#9c4f3d" cizgi={.25} golgeAt={false} />
+			<Kutu b={[ww - .04, .05, .03]} k={[0, wh - .1, .1]} renk="#6b4a2f" cizgi={.2} golgeAt={false} />
+		</> : null}
 		{guvU > .01 ? <group scale={[guvU, 1, 1]}><Kutu b={[ww - .18, .12, .12]} k={[0, wh / 2, .42]} renk="#9b6d31" cizgi={.4} /><Kutu b={[.3, .42, .14]} k={[0, wh / 2 - .15, .44]} renk="#b98235" cizgi={.4} /></group> : null}
 		{(s.ekler ?? []).map((e, i) => {
 			const eu = yumusat(ara(sn, [e.t, e.t + .55], [0, 1]));
@@ -134,7 +152,20 @@ const Bina3D: React.FC<{b: Bina; sn: number; x: number}> = ({b, sn, x}) => <grou
 	{/* EskiEv'in genel cephesi üstünde döneme özel, ince bir cephe yüzü. Hacim değil kaplamadır. */}
 	<Kutu b={[6.32, 5.22, .005]} k={[0, .42, 3.25]} renk={b.stil === 'victorian' ? '#b36a52' : '#eee2c4'} cizgi={.25} golgeAt={false} />
 	<Kutu b={[1.0, 2.05, .05]} k={[-1.75, .42, 3.29]} renk="#84664f" cizgi={.5} golgeAt={false} />
-	{b.stil === 'kolonyal' ? [-1.7, 0, 1.7].map((dx) => <group key={dx} position={[dx, 5.45, 1.55]} userData={{denetim: {montaj: true}}}><Kutu b={[.9, .72, .55]} renk="#eee2c4" cizgi={.4} /><Pencere w={.42} h={.38} k={[0, .16, .3]} /><Kutu b={[1.05, .1, .72]} k={[0, .72, 0]} don={[0, 0, -.45]} renk={P.cati} cizgi={.4} /></group>) : null}
+	{/* kolonyal çatı pencereleri: ön çatı yüzünden dışarı taşan küçük beşik çatılı kutular (EskiEv: saçak 5,7 m, eğim 0,42) */}
+	{b.stil === 'kolonyal' ? [-1.6, 1.6].map((dx) => <group key={dx} position={[dx, 5.82, 2.25]} userData={{denetim: {montaj: true, sinif: 'dormer', icineGirebilir: ['cati', 'kepenkli-bina']}}}>
+		<Kutu b={[1.0, .95, .9]} renk="#f4efe2" cizgi={.45} />
+		<Pencere w={.5} h={.5} k={[0, .22, .45]} />
+		<Kutu b={[.62, .06, .9]} k={[-.27, .95, .02]} don={[0, 0, .62]} renk={P.cati} cizgi={.4} />
+		<Kutu b={[.62, .06, .9]} k={[.27, .95, .02]} don={[0, 0, -.62]} renk={P.cati} cizgi={.4} />
+	</group>) : null}
+	{/* kolonyal ve Gürcü kapı: iki pilaster ve üstte alınlık (classical door surround) */}
+	{b.stil === 'kolonyal' || b.stil === 'gurcu' ? <group userData={{denetim: {montaj: true, sinif: 'kapi-cevresi'}}}>
+		<Kutu b={[.16, 2.15, .1]} k={[-2.36, .42, 3.31]} renk="#fbf8f0" cizgi={.4} golgeAt={false} />
+		<Kutu b={[.16, 2.15, .1]} k={[-1.14, .42, 3.31]} renk="#fbf8f0" cizgi={.4} golgeAt={false} />
+		<Kutu b={[1.5, .2, .14]} k={[-1.75, 2.57, 3.31]} renk="#fbf8f0" cizgi={.4} golgeAt={false} />
+		{b.stil === 'kolonyal' ? <Kutu b={[1.1, .1, .12]} k={[-1.75, 2.83, 3.31]} renk="#fbf8f0" cizgi={.4} golgeAt={false} /> : null}
+	</group> : null}
 	<EvKepenkleri b={b} sn={sn} />
 </group>;
 
@@ -148,24 +179,36 @@ const Kesit3D: React.FC<{s: Sistem; sn: number; kapat?: number; icNesne?: Acikli
 	{icNesne === 'koltuk' ? <group userData={{denetim: {montaj: true, sinif: 'mobilya'}}}><Kutu b={[2.2, .7, 1.0]} k={[.8, .18, -2.5]} renk="#807469" cizgi={.35} /><Kutu b={[2.2, .8, .25]} k={[.8, .78, -3.0]} renk="#807469" cizgi={.35} /></group> : icNesne === 'dolap' ? <Kutu b={[1.5, 2.4, .7]} k={[1.0, .18, -3.2]} renk="#807469" cizgi={.35} /> : null}
 </group>;
 
+/** Kalıp üretimi: çelik kalıbın iki yarısı (iç yüzlerinde lamel oyukları) kapalı başlar; t'de yanlara açılır ve
+ *  ortada tek parça dökülmüş, lamelleri yalnız yüzeyde kabartma olan plastik kanat öne çıkar. */
 const Uretim3D: React.FC<{sn: number; t?: number}> = ({sn, t}) => {
-	const u = t === undefined ? 0 : yumusat(ara(sn, [t, t + 1.8], [0, 1]));
-	const ac = (1 - u) * 2.3;
-	return <group userData={{denetim: {montaj: true, sinif: 'kalip'}}}>
-		<group position={[-ac, 0, 0]}><Kutu b={[.65, 4.8, 4.6]} renk="#777f82" cizgi={.55} /><Kutu b={[.18, 3.5, 1.8]} k={[.34, .65, 0]} renk="#4d5559" cizgi={.35} /></group>
-		<group position={[ac, 0, 0]}><Kutu b={[.65, 4.8, 4.6]} renk="#777f82" cizgi={.55} /><Kutu b={[.18, 3.5, 1.8]} k={[-.52, .65, 0]} renk="#4d5559" cizgi={.35} /></group>
-		<group position={[0, .65, 0]} rotation={[0, Math.PI / 2, 0]} scale={[u, u, u]}><KepenkKanadi3D w={1.7} h={3.5} tur="kalip" renk={PANEL_ACIK} /></group>
+	const u = t === undefined ? 1 : yumusat(ara(sn, [t, t + 1.8], [0, 1]));
+	const ac = .95 + u * 2.2;
+	const kalipYari = (yon: 1 | -1) => <group position={[yon * ac, .3, 0]}>
+		<Kutu b={[1.0, 4.3, 2.6]} renk="#8b9397" cizgi={.55} />
+		{Array.from({length: 9}, (_, i) => <Kutu key={i} b={[.05, .1, 1.5]} k={[-yon * .53, .45 + i * .38, 0]} renk="#5d666a" cizgi={0} golgeAt={false} />)}
+	</group>;
+	return <group>
+		{/* pres tablası: kalıp ve kanat havada durmaz */}
+		<Kutu b={[7.4, .3, 5.6]} k={[0, 0, .9]} renk="#b8b4ab" cizgi={.4} />
+		<group userData={{denetim: {montaj: true, sinif: 'kalip'}}}>{kalipYari(-1)}{kalipYari(1)}</group>
+		<group position={[0, .3, .2 + u * 2.4]} scale={.4 + .6 * u} userData={{denetim: {montaj: true, sinif: 'kanat'}}}><KepenkKanadi3D w={1.25} h={3.4} tur="kalip" renk="#7d8f86" /></group>
 	</group>;
 };
 
 export const AciklikSistemi3D: SahneBilesen<AciklikSistemiP> = ({sn, sure, p, kamera}) => {
+	const yazi = useYazi();
 	const mod = p.mod ?? 'cephe';
 	const sistemler = p.sistemler.slice(0, 2);
 	const kapat = p.kapat?.t;
-	const sahneKamera = mod === 'bina' ? kameraBina : mod === 'kesit' || mod === 'uretim' ? kameraKesit : kameraCephe;
+	const sahneKamera = mod === 'bina' ? ((p.binalar ?? []).length > 1 ? kameraBina : kameraBinaTek) : mod === 'uretim' ? kameraUretim : mod === 'kesit' ? kameraKesit : kameraCephe;
 	return <AbsoluteFill>
-		<Sahne3D sn={sn} kamera={kamera ?? sahneKamera.map((k, i, a) => ({...k, t: i === a.length - 1 ? Math.max(sure, k.t) : k.t}))} golgeAlan={mod === 'bina' ? 20 : 12} zemin={mod !== 'cephe'}>
-			{mod === 'bina' ? (p.binalar ?? []).slice(0, 2).map((b, i, a) => <Bina3D key={i} b={b} sn={sn} x={a.length === 1 ? 0 : -5.2 + i * 10.4} />) : null}
+		<Sahne3D sn={sn} ust={mod === 'bina' ? (_an, izd) => (p.binalar ?? []).slice(0, 2).map((b, i, a) => {
+			if (!b.etiket) return null;
+			const n = izd([a.length === 1 ? 0 : BINA_X[i], 0, 4.6]);
+			return <div key={i} style={{position: 'absolute', left: n.x - 260, width: 520, top: n.y + 14, textAlign: 'center', fontFamily: yazi, fontSize: 32, fontWeight: 800, color: PAFTA.grafit, letterSpacing: 1, opacity: ara(sn, [.4, .9], [0, 1])}}>{b.etiket}</div>;
+		}) : undefined} kamera={kamera ?? sahneKamera.map((k, i, a) => ({...k, t: i === a.length - 1 ? Math.max(sure, k.t) : k.t}))} golgeAlan={mod === 'bina' ? 20 : 12} zemin={mod !== 'cephe'}>
+			{mod === 'bina' ? (p.binalar ?? []).slice(0, 2).map((b, i, a) => <Bina3D key={i} b={b} sn={sn} x={a.length === 1 ? 0 : BINA_X[i]} />) : null}
 			{mod === 'cephe' || mod === 'etki' ? sistemler.map((s, i, a) => <CepheModulu key={i} s={s} sn={sn} kapat={p.kapat && (p.kapat.sistem === undefined || p.kapat.sistem === i) ? kapat : undefined} guvenlik={p.guvenlik?.t} hava={p.hava?.t} yagmur={p.yagmur?.t} x={a.length === 1 ? 0 : -3.4 + i * 6.8} />) : null}
 			{mod === 'kesit' ? <Kesit3D s={sistemler[0]} sn={sn} kapat={kapat} icNesne={p.icNesne} /> : null}
 			{mod === 'kesit' ? <><OlayNoktalari3D sn={sn} t={p.hava?.t} renk="#4b91b1" /> <OlayNoktalari3D sn={sn} t={p.isi?.t} renk="#d96b42" ters /></> : null}
