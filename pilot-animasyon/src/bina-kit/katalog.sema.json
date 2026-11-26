@@ -47,6 +47,62 @@
         "t": { "tur": "zaman", "zorunlu": true }, "n": { "tur": "nokta", "zorunlu": true, "capa": "ev" }, "r": { "tur": "sayi", "enAz": 24, "enCok": 70 },
         "etiket": { "tur": "metin", "enFazla": 26 }, "carpi": { "tur": "mantik" } } } },
       "yakin": { "tur": "dizi", "enFazlaOge": 6, "oge": { "tur": "nesne", "alanlar": { "t": { "tur": "zaman", "zorunlu": true }, "n": { "tur": "nokta", "capa": "ev" }, "olcek": { "tur": "sayi", "enAz": 0.15, "enCok": 1 } } } } } },
+    "aciklikSistemi": { "enAzSure": 5, "p": {
+      "baslik": { "tur": "metin", "enFazla": 40 },
+      "mod": { "tur": "secenek", "secenek": ["cephe", "bina", "kesit", "uretim", "etki"] },
+      "sistemler": { "tur": "dizi", "zorunlu": true, "enAzOge": 1, "enFazlaOge": 2, "oge": { "tur": "nesne", "alanlar": {
+        "etiket": { "tur": "metin", "enFazla": 22 },
+        "panel": { "tur": "secenek", "secenek": ["lamelli", "tahta", "tahtaKusak", "cerceveli", "kalip"] },
+        "montaj": { "tur": "secenek", "secenek": ["menteseli", "sabit"] },
+        "genislikOrani": { "tur": "sayi", "enAz": 0.15, "enCok": 0.65 },
+        "lamelYon": { "tur": "secenek", "secenek": ["dogru", "ters"] },
+        "bolme": { "tur": "sayi", "enAz": 1, "enCok": 6 },
+        "icKapama": { "tur": "secenek", "secenek": ["yok", "perde", "stor", "kepenk"] },
+        "bosluk": { "tur": "sayi", "enAz": 0, "enCok": 0.6 },
+        "bindirme": { "tur": "sayi", "enAz": 0, "enCok": 0.2 },
+        "menteseHatti": { "tur": "mantik" },
+        "ekler": { "tur": "dizi", "enFazlaOge": 3, "oge": { "tur": "nesne", "alanlar": {
+          "tur": { "tur": "secenek", "zorunlu": true, "secenek": ["firtinaPenceresi", "tente", "klimaUnitesi"] },
+          "t": { "tur": "zaman", "zorunlu": true }, "etiket": { "tur": "metin", "enFazla": 22 }
+        } } },
+        "koruma": { "tur": "mantik" }
+      } } },
+      "binalar": { "tur": "dizi", "enFazlaOge": 2, "oge": { "tur": "nesne", "alanlar": {
+        "etiket": { "tur": "metin", "enFazla": 22 },
+        "stil": { "tur": "secenek", "zorunlu": true, "secenek": ["gurcu", "kolonyal", "garnizon", "victorian"] },
+        "zemin": { "tur": "nesne", "alanlar": {
+          "panel": { "tur": "secenek", "secenek": ["lamelli", "tahta", "tahtaKusak", "cerceveli", "kalip"] },
+          "montaj": { "tur": "secenek", "secenek": ["menteseli", "sabit"] },
+          "genislikOrani": { "tur": "sayi", "enAz": 0.15, "enCok": 0.65 }
+        } },
+        "ust": { "tur": "nesne", "alanlar": {
+          "panel": { "tur": "secenek", "secenek": ["lamelli", "tahta", "tahtaKusak", "cerceveli", "kalip"] },
+          "montaj": { "tur": "secenek", "secenek": ["menteseli", "sabit"] },
+          "genislikOrani": { "tur": "sayi", "enAz": 0.15, "enCok": 0.65 }
+        } },
+        "icKapama": { "tur": "secenek", "secenek": ["yok", "perde", "stor"] },
+        "ekler": { "tur": "dizi", "enFazlaOge": 3, "oge": { "tur": "nesne", "alanlar": {
+          "tur": { "tur": "secenek", "zorunlu": true, "secenek": ["firtinaPenceresi", "tente", "klimaUnitesi"] },
+          "t": { "tur": "zaman", "zorunlu": true }, "etiket": { "tur": "metin", "enFazla": 22 }
+        } } },
+        "kepenkEkle": { "tur": "nesne", "alanlar": { "t": { "tur": "zaman", "zorunlu": true } } }
+      } } },
+      "cepheEtiketleri": { "tur": "dizi", "enFazlaOge": 5, "oge": { "tur": "nesne", "alanlar": {
+        "t": { "tur": "zaman", "zorunlu": true }, "bina": { "tur": "sayi", "enAz": 0, "enCok": 1 },
+        "n": { "tur": "secenek", "zorunlu": true, "secenek": ["zemin-kepenk", "ust-kepenk", "cati-penceresi", "klasik-kapi", "cikma"] },
+        "metin": { "tur": "metin", "zorunlu": true, "enFazla": 24 }
+      } } },
+      "kapat": { "tur": "nesne", "alanlar": { "t": { "tur": "zaman", "zorunlu": true }, "sistem": { "tur": "sayi", "enAz": 0, "enCok": 1 } } },
+      "hava": { "tur": "nesne", "alanlar": { "t": { "tur": "zaman", "zorunlu": true } } },
+      "yagmur": { "tur": "nesne", "alanlar": { "t": { "tur": "zaman", "zorunlu": true } } },
+      "gunes": { "tur": "nesne", "alanlar": { "t": { "tur": "zaman", "zorunlu": true } } },
+      "isi": { "tur": "nesne", "alanlar": { "t": { "tur": "zaman", "zorunlu": true } } },
+      "icNesne": { "tur": "secenek", "secenek": ["koltuk", "dolap"] },
+      "mahremiyet": { "tur": "nesne", "alanlar": { "t": { "tur": "zaman", "zorunlu": true } } },
+      "guvenlik": { "tur": "nesne", "alanlar": { "t": { "tur": "zaman", "zorunlu": true } } },
+      "darbe": { "tur": "nesne", "alanlar": { "t": { "tur": "zaman", "zorunlu": true } } },
+      "kaliplama": { "tur": "nesne", "alanlar": { "t": { "tur": "zaman", "zorunlu": true } } }
+    } },
     "tesisatKesit": { "enAzSure": 5, "p": {
       "kolonlar": { "tur": "dizi", "zorunlu": true, "enAzOge": 1, "enFazlaOge": 2, "oge": { "tur": "nesne", "alanlar": {
         "yerlesim": { "tur": "secenek", "secenek": ["tek-duvar", "daginik"] }, "kolon": { "tur": "secenek", "secenek": ["ic", "dis"] },

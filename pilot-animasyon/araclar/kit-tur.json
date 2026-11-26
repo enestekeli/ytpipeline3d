@@ -299,6 +299,130 @@
    }
   },
   {
+   "ad": "aciklikSistemi-1",
+   "tip": "aciklikSistemi",
+   "p": {
+    "baslik": "Can they close?",
+    "mod": "cephe",
+    "sistemler": [
+     {"etiket": "DECORATIVE", "panel": "kalip", "montaj": "sabit", "genislikOrani": 0.28, "icKapama": "perde", "bosluk": 0.16, "menteseHatti": true, "ekler": [{"tur": "firtinaPenceresi", "t": 1, "etiket": "STORM SASH"}, {"tur": "tente", "t": 2, "etiket": "AWNING"}, {"tur": "klimaUnitesi", "t": 3, "etiket": "WINDOW AC"}]},
+     {"etiket": "WORKING", "panel": "lamelli", "montaj": "menteseli", "genislikOrani": 0.5, "bindirme": 0.06, "lamelYon": "dogru"}
+    ],
+    "kapat": {"t": 2},
+    "hava": {"t": 3},
+    "yagmur": {"t": 4},
+    "darbe": {"t": 5},
+    "kaliplama": {"t": 6}
+   }
+  },
+  {
+   "ad": "aciklikSistemi-2",
+   "tip": "aciklikSistemi",
+   "p": {
+    "baslik": "Louver section",
+    "mod": "kesit",
+    "sistemler": [{"etiket": "REAL LOUVERS", "panel": "lamelli", "lamelYon": "dogru"}],
+    "hava": {"t": 1},
+    "yagmur": {"t": 3},
+    "gunes": {"t": 4}
+   }
+  },
+  {
+   "ad": "aciklikSistemi-3",
+   "tip": "aciklikSistemi",
+   "p": {
+    "baslik": "Molded panel",
+    "mod": "uretim",
+    "sistemler": [{"panel": "kalip"}],
+    "kaliplama": {"t": 1.5}
+   }
+  },
+  {
+   "ad": "aciklikSistemi-4",
+   "tip": "aciklikSistemi",
+   "p": {
+    "baslik": "Function becomes decoration",
+    "mod": "bina",
+    "sistemler": [{"panel": "lamelli"}],
+    "binalar": [
+     {"etiket": "GEORGIAN / FEDERAL", "stil": "gurcu", "zemin": {"panel": "cerceveli", "montaj": "menteseli", "genislikOrani": 0.5}, "ust": {"panel": "lamelli", "montaj": "menteseli", "genislikOrani": 0.5}},
+     {"etiket": "COLONIAL REVIVAL", "stil": "kolonyal", "zemin": {"panel": "kalip", "montaj": "sabit", "genislikOrani": 0.27}, "ust": {"panel": "kalip", "montaj": "sabit", "genislikOrani": 0.27}, "kepenkEkle": {"t": 1}}
+    ],
+    "cepheEtiketleri": [
+     {"t": 2, "bina": 0, "n": "zemin-kepenk", "metin": "Solid below"},
+     {"t": 3, "bina": 0, "n": "ust-kepenk", "metin": "Louvers above"},
+     {"t": 4, "bina": 1, "n": "cati-penceresi", "metin": "Dormers"}
+    ]
+   }
+  },
+  {
+   "ad": "aciklikSistemi-5",
+   "tip": "aciklikSistemi",
+   "p": {
+    "baslik": "A molded face is not a louver",
+    "mod": "kesit",
+    "sistemler": [{"etiket": "SOLID MOLDED", "panel": "kalip"}],
+    "hava": {"t": 1},
+    "gunes": {"t": 2}
+   }
+  },
+  {
+   "ad": "aciklikSistemi-6",
+   "tip": "aciklikSistemi",
+   "p": {
+    "baslik": "Victorian privacy moved inside",
+    "mod": "bina",
+    "sistemler": [{"panel": "cerceveli"}],
+    "binalar": [{"etiket": "VICTORIAN", "stil": "victorian", "icKapama": "perde"}]
+   }
+  },
+  {
+   "ad": "aciklikSistemi-7",
+   "tip": "aciklikSistemi",
+   "p": {
+    "baslik": "Warmth and sunlight",
+    "mod": "kesit",
+    "sistemler": [{"panel": "cerceveli", "montaj": "menteseli", "genislikOrani": 0.5}],
+    "isi": {"t": 1}, "gunes": {"t": 1}, "mahremiyet": {"t": 2}, "kapat": {"t": 3}, "icNesne": "koltuk"
+   }
+  },
+  {
+   "ad": "aciklikSistemi-8",
+   "tip": "aciklikSistemi",
+   "p": {
+    "baslik": "Closed before impact",
+    "mod": "etki",
+    "sistemler": [
+     {"etiket": "STILL OPEN", "panel": "cerceveli", "montaj": "menteseli", "genislikOrani": 0.5, "koruma": true},
+     {"etiket": "CLOSED FIRST", "panel": "cerceveli", "montaj": "menteseli", "genislikOrani": 0.5, "koruma": true}
+    ],
+    "kapat": {"t": 1, "sistem": 1}, "darbe": {"t": 3}
+   }
+  },
+  {
+   "ad": "aciklikSistemi-9",
+   "tip": "aciklikSistemi",
+   "p": {
+    "baslik": "Barred from inside",
+    "mod": "cephe",
+    "sistemler": [{"etiket": "SECURED", "panel": "cerceveli", "montaj": "menteseli", "genislikOrani": 0.5, "bindirme": 0.05}],
+    "kapat": {"t": 1}, "guvenlik": {"t": 3}
+   }
+  },
+  {
+   "ad": "aciklikSistemi-10",
+   "tip": "aciklikSistemi",
+   "p": {
+    "baslik": "Two solid constructions",
+    "mod": "cephe",
+    "sistemler": [
+     {"etiket": "BOARD + BATTEN", "panel": "tahtaKusak", "montaj": "menteseli", "genislikOrani": 0.5},
+     {"etiket": "FRAMED PANEL", "panel": "cerceveli", "montaj": "menteseli", "genislikOrani": 0.5}
+    ],
+    "kapat": {"t": 3}
+   }
+  },
+  {
    "ad": "banyoElektrik-1",
    "tip": "banyoElektrik",
    "p": {
