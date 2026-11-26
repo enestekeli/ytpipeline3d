@@ -132,7 +132,7 @@ const DETAY_ALANLARI = {
   aciklama: ["aciklama"],
   video: ["altyazi_stili", "video_health"],
   // Kod üretici kanalları. sahne_plani BÜYÜK (taslağın tamamı + anlatım birimleri): yalnız istenince gelir.
-  sahne_plani: ["sahne_plani", "anlatim_birimleri"],
+  sahne_plani: ["kit_kontrol", "sahne_plani", "anlatim_birimleri"],
   tarama: ["video_tarama", "kod_render"],
 };
 const BUYUK_ALANLAR = ["senaryo", "sahne_plani"];
