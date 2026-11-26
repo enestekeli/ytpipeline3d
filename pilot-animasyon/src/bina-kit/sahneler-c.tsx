@@ -668,8 +668,22 @@ export type ZamanRayiP = {
 	olaylar: {yil: number; t: number; etiket: string; yukseklik?: number}[];
 	bantlar?: {bas: number; son: number; t: number; etiket?: string; renk?: string}[];
 };
+/** Örtüşen dönem bantlarını satırlara dağıtır (ilk bant satır 0; yılları bir önceki satırdakiyle kesişen alt satıra). */
+const bantSatirlari = (bantlar: {bas: number; son: number}[]) => {
+	const satirSon: number[] = [];
+	return bantlar.map((b) => {
+		let r = satirSon.findIndex((son) => son <= b.bas);
+		if (r < 0) {
+			r = satirSon.length;
+			satirSon.push(b.son);
+		} else satirSon[r] = b.son;
+		return r;
+	});
+};
 
 export const ZamanRayi: SahneBilesen<ZamanRayiP> = ({sn, p, kamera}) => {
+	const bantSatir = bantSatirlari(p.bantlar ?? []);
+	const bantSatirSayisi = Math.max(1, ...bantSatir.map((r) => r + 1));
 	const L = 16;
 	const xYil = (y: number) => -L / 2 + ((y - p.bas) / (p.son - p.bas)) * L;
 	const adim = p.adim ?? 10;
@@ -709,9 +723,9 @@ export const ZamanRayi: SahneBilesen<ZamanRayiP> = ({sn, p, kamera}) => {
 					})}
 					{(p.bantlar ?? []).map((b, i) => {
 						if (!b.etiket) return null;
-						const s = izd([(xYil(b.bas) + xYil(b.son)) / 2, 0, 2.3]);
+						const s = izd([(xYil(b.bas) + xYil(b.son)) / 2, 0, 2.3 + bantSatirSayisi * 0.42]);
 						return (
-							<div key={i} style={{position: 'absolute', left: s.x - 200, width: 400, top: s.y - 8 + (i % 2) * 34, textAlign: 'center', fontFamily: yazi, fontSize: 26, fontWeight: 600, color: bantRenk(b, i), opacity: ara(sn, [b.t + 0.5, b.t + 0.9], [0, 1])}}>
+							<div key={i} style={{position: 'absolute', left: s.x - 200, width: 400, top: s.y - 8 + (bantSatirSayisi > 1 ? bantSatir[i] * 34 : (i % 2) * 34), textAlign: 'center', fontFamily: yazi, fontSize: 26, fontWeight: 600, color: bantRenk(b, i), opacity: ara(sn, [b.t + 0.5, b.t + 0.9], [0, 1])}}>
 								{b.etiket}
 							</div>
 						);
@@ -724,13 +738,13 @@ export const ZamanRayi: SahneBilesen<ZamanRayiP> = ({sn, p, kamera}) => {
 			{yillar.map((y) => (
 				<Kutu key={y} b={[0.05, 0.05, 0.5]} k={[xYil(y), 0.18, 0]} renk="#7a5a36" cizgi={0.2} golgeAt={false} />
 			))}
-			{/* dönem bantları: rayın önünde ayrı şerit (zeminden 1 cm yukarıda) — çentiklerle kesişmez */}
+			{/* dönem bantları: rayın önünde ayrı şerit (zeminden 1 cm yukarıda) — çentiklerle kesişmez; yılları örtüşen bant bir alt satıra iner */}
 			{(p.bantlar ?? []).map((b, i) => {
 				const u = yumusat(ara(sn, [b.t, b.t + 0.7], [0, 1]));
 				const x0 = xYil(b.bas);
 				const w = (xYil(b.son) - x0) * u;
 				// bitişik bantlar arasında 6 cm boşluk, sırayla iki renk (tek şerit gibi okunmasın)
-				return w > 0.07 ? <Kutu key={i} b={[w - 0.06, 0.03, 0.34]} k={[x0 + w / 2, 0.01, 0.62]} renk={bantRenk(b, i)} cizgi={0} golgeAt={false} /> : null;
+				return w > 0.07 ? <Kutu key={i} b={[w - 0.06, 0.03, 0.34]} k={[x0 + w / 2, 0.01, 0.62 + bantSatir[i] * 0.42]} renk={bantRenk(b, i)} cizgi={0} golgeAt={false} /> : null;
 			})}
 			{p.olaylar.map((o, i) => {
 				const u = yumusat(ara(sn, [o.t, o.t + 0.5], [0, 1]));

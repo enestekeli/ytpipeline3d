@@ -70,15 +70,17 @@ export const KepenkKanadi3D: React.FC<{w: number; h: number; tur?: PanelTur; ren
 			<Kutu b={[w - .2, .1, .045]} k={[0, h / 2 - .05, .06]} renk="#d4ddd7" cizgi={.2} />
 		</> : null}
 		{lamel ? Array.from({length: 10}, (_, i) => <Kutu key={i} b={[w - .14, .055, .105]} k={[0, .13 + i * (h - .26) / 9, .055]} don={[egim, 0, 0]} renk={tur === 'kalip' ? '#aab4b0' : '#d2dcd6'} cizgi={.2} golgeAt={false} />) : null}
+		{lamel && tur !== 'kalip' ? Array.from({length: 10}, (_, i) => <Kutu key={'a' + i} b={[w - .14, .055, .105]} k={[0, .13 + i * (h - .26) / 9, -.12]} don={[-egim, 0, 0]} renk="#d2dcd6" cizgi={.2} golgeAt={false} />) : null}
 	</group>;
 };
 
 /** Pencere + iki kanat. Kanatlar menteşe çevresinde gerçek 3D yay çizerek kapanır. */
 export const KepenkliPencere3D: React.FC<{s: Sistem; sn: number; kapat?: number; guvenlik?: number; k?: V3; olcek?: number; w?: number; h?: number; pencere?: boolean; panelOlcek?: number}> = ({s, sn, kapat, guvenlik, k = [0, 0, 0], olcek = 1, w: ww = 2.25, h: wh = 3.05, pencere = true, panelOlcek = 1}) => {
 	const oran = s.genislikOrani ?? .5;
-	const lw = ww * oran;
-	const bosluk = s.bosluk ?? .08;
+	const bosluk = s.bosluk ?? (s.montaj === 'sabit' && oran < .4 ? .2 : .08);
 	const hareketli = s.montaj !== 'sabit';
+	// tam genişlikteki çalışan çift kapanınca ortada buluşur ve pervazın üstüne biner (bindirme)
+	const lw = ww * oran + (hareketli && oran >= .49 ? bosluk + (s.bindirme ?? .07) : 0);
 	const u = kapat === undefined || !hareketli ? 0 : yumusat(ara(sn, [kapat, kapat + 1.5], [0, 1]));
 	const guvU = guvenlik === undefined ? 0 : yumusat(ara(sn, [guvenlik, guvenlik + .55], [0, 1]));
 	// Kanat yayı cephenin DIŞINDA kalır. Sağ kanat ters yönde döner; iki kanat
@@ -270,18 +272,50 @@ export const AciklikSistemi3D: SahneBilesen<AciklikSistemiP> = ({sn, sure, p, ka
 				</>;
 			}
 			const sis = p.sistemler.slice(0, 2);
-			return <>{(p.etiketler ?? []).map((e, i) => {
+			const ekCapa = (tur: string, x: number): V3 => {
+				const y0 = mod === 'kesit' ? 1.25 : 1.15;
+				if (tur === 'firtinaPenceresi') return [x + 1.2, y0 + 2.6, .55];
+				if (tur === 'tente') return [x + 1.3, y0 + 3.3, .8];
+				if (tur === 'klimaUnitesi') return [x + .62, y0 + .2, .9];
+				return [x - .45, y0 - .55, .65];
+			};
+			return <>
+				{mod !== 'kesit' ? sis.map((s0, k) => {
+					if (!s0.etiket) return null;
+					const n = izd([modulX(mod, k, sis.length), .35, .6]);
+					return <div key={'s' + k} style={{position: 'absolute', left: n.x - 240, width: 480, top: n.y - 10, textAlign: 'center', fontFamily: yazi, fontSize: 30, fontWeight: 800, letterSpacing: 1, color: PAFTA.grafit, opacity: ara(sn, [.3, .8], [0, 1])}}><span style={{padding: '3px 12px', background: 'rgba(250,249,246,.9)'}}>{s0.etiket}</span></div>;
+				}) : null}
+				{sis.flatMap((s0, k) => (s0.ekler ?? []).filter((e) => e.etiket).map((e, j) => {
+					const n = izd(ekCapa(e.tur, modulX(mod, k, sis.length)));
+					return <Etiket key={'e' + k + j} x={n.x} y={n.y} metin={e.etiket!} op={op(e.t + .3)} yon={e.tur === 'radyator' ? 'sol' : 'sag'} uzak={70 + (j % 2) * 30} boy={26} kutu />;
+				}))}
+				{(p.etiketler ?? []).map((e, i) => {
 				const k = Math.min(sis.length - 1, e.sistem ?? 0);
 				const n = izd(acikCapa(mod, sis[k], modulX(mod, k, sis.length), e.n));
 				return <Etiket key={i} x={n.x} y={n.y} metin={e.metin} op={op(e.t, e.bitis)} yon={e.yon ?? (sis.length > 1 ? (k === 0 ? 'sol' : 'sag') : e.n === 'kepenk' || e.n === 'bosluk' || e.n === 'mentese' ? 'sol' : 'sag')} uzak={120} boy={30} kutu />;
-			})}</>;
+				})}
+			</>;
 		}} kamera={kamera ?? sahneKamera.map((k, i, a) => ({...k, t: i === a.length - 1 ? Math.max(sure, k.t) : k.t}))} golgeAlan={mod === 'bina' ? 20 : 12} zemin={mod !== 'cephe'}>
 			{mod === 'bina' ? (p.binalar ?? []).slice(0, 2).map((b, i, a) => <Bina3D key={i} b={b} sn={sn} x={a.length === 1 ? 0 : BINA_X[i]} />) : null}
 			{mod === 'cephe' || mod === 'etki' ? sistemler.map((s, i, a) => <CepheModulu key={i} s={s} sn={sn} kapat={p.kapat && (p.kapat.sistem === undefined || p.kapat.sistem === i) ? kapat : undefined} guvenlik={p.guvenlik?.t} hava={p.hava?.t} yagmur={p.yagmur?.t} x={a.length === 1 ? 0 : -3.4 + i * 6.8} />) : null}
 			{mod === 'kesit' ? <Kesit3D s={sistemler[0]} sn={sn} kapat={kapat} icNesne={p.icNesne} /> : null}
 			{mod === 'kesit' ? <><OlayNoktalari3D sn={sn} t={p.hava?.t} renk="#4b91b1" /> <OlayNoktalari3D sn={sn} t={p.isi?.t} renk="#d96b42" ters /></> : null}
 			{mod === 'uretim' ? <Uretim3D sn={sn} t={p.kaliplama?.t} enjeksiyon={p.enjeksiyon?.t} soguma={p.soguma?.t} /> : null}
-			{mod === 'etki' && p.darbe ? <mesh position={[-6 + yumusat(ara(sn, [p.darbe.t, p.darbe.t + .7], [0, 1])) * 5.2, 2.7, 3.0]} castShadow><sphereGeometry args={[.22, 18, 12]} /><meshStandardMaterial color={HATA} /></mesh> : null}
+			{mod === 'etki' && p.darbe ? (() => {
+				const n = sistemler.length;
+				// hedef: kapanmayan açıklık (kapat başka sistemdeyse o değil)
+				const hedef = p.kapat?.sistem === 0 && n > 1 ? 1 : 0;
+				const hx = n === 1 ? 0 : -3.4 + hedef * 6.8;
+				const du = ara(sn, [p.darbe.t, p.darbe.t + .7], [0, 1]);
+				const vur = sn >= p.darbe.t + .7;
+				const bx = hx - 4.5 + du * 4.5, by = 4.2 - du * 1.5, bz = 7 - du * 6.45;
+				return <group>
+					{sn >= p.darbe.t ? <mesh position={vur ? [hx + .3, .5 + Math.max(0, 1.2 - (sn - p.darbe.t - .7) * 3), 1.2] : [bx, by, bz]} castShadow><sphereGeometry args={[.22, 18, 12]} /><meshStandardMaterial color={HATA} /></mesh> : null}
+					{vur ? <group position={[hx, 2.7, .56]} userData={{denetim: {disi: true}}}>
+						{[0, .9, 1.7, 2.5, 3.4, 4.3, 5.2].map((a, i) => <Kutu key={i} b={[.85 + (i % 3) * .18, .028, .012]} k={[Math.cos(a) * .42, Math.sin(a) * .42 - .014, 0]} don={[0, 0, a]} renk="#2b2b2b" cizgi={0} golgeAt={false} />)}
+					</group> : null}
+				</group>;
+			})() : null}
 		</Sahne3D>
 		<Baslik metin={p.baslik} />
 	</AbsoluteFill>;

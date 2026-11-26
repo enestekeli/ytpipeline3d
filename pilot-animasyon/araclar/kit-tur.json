@@ -366,12 +366,6 @@
       "sistem": 0,
       "n": "bosluk",
       "metin": "Bare siding strip"
-     },
-     {
-      "t": 5,
-      "sistem": 0,
-      "n": "ek",
-      "metin": "Heating, AC, storm sash"
      }
     ]
    }
@@ -4309,6 +4303,42 @@
       "t": 3.5,
       "n": "dus-basligi.basi",
       "metin": "Shower"
+     }
+    ]
+   }
+  },
+  {
+   "ad": "zamanRayi-satir",
+   "tip": "zamanRayi",
+   "p": {
+    "adim": 10,
+    "bas": 1890,
+    "son": 1980,
+    "olaylar": [
+     {
+      "yil": 1930,
+      "t": 2,
+      "etiket": "Garrison begins"
+     }
+    ],
+    "bantlar": [
+     {
+      "bas": 1900,
+      "son": 1950,
+      "t": 0.5,
+      "etiket": "Mostly decoration"
+     },
+     {
+      "bas": 1940,
+      "son": 1960,
+      "t": 1.5,
+      "etiket": "Simplified revival"
+     },
+     {
+      "bas": 1930,
+      "son": 1975,
+      "t": 3,
+      "etiket": "Garrison Revival"
      }
     ]
    }
