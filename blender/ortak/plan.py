@@ -1,0 +1,83 @@
+"""Parametrik test planı. bpy gerekmez; yalnız açık kayıtlı parçalar."""
+import math
+import re
+from parcalar import water_heater, blok_duvar, beton_zemin
+
+PARCALAR = {"water_heater":water_heater,"blok_duvar":blok_duvar,"beton_zemin":beton_zemin}
+
+def sayi(v, ad, alt=-10000, ust=10000):
+    if type(v) not in (int,float) or not math.isfinite(v) or not alt <= v <= ust:
+        raise ValueError("geçersiz sayı: "+ad)
+    return v
+
+def vektor(v, ad):
+    if not isinstance(v,list) or len(v)!=3:
+        raise ValueError("3 bileşen gerekli: "+ad)
+    return [sayi(x,ad) for x in v]
+
+def anahtarlar(v, izin, ad):
+    if not isinstance(v,dict):
+        raise ValueError("nesne gerekli: "+ad)
+    fazla = set(v)-set(izin)
+    if fazla:
+        raise ValueError(ad+" desteklenmeyen alan: "+", ".join(sorted(fazla)))
+
+def parametreler(mod, prm):
+    anahtarlar(prm,mod.SEMA,"prm")
+    sonuc = {}
+    for ad,s in mod.SEMA.items():
+        v = prm.get(ad,s.get("varsayilan"))
+        if s["tur"]=="sayi":
+            v = sayi(v,ad,s["enAz"],s["enCok"])
+        elif s["tur"]=="secenek":
+            if v not in s["secenek"]:
+                raise ValueError("geçersiz seçenek: "+ad)
+        else:
+            raise ValueError("bilinmeyen şema türü")
+        sonuc[ad]=v
+    return sonuc
+
+def dogrula(plan):
+    anahtarlar(plan,("ortam","parcalar","kamera","fps","kareSayisi"),"sahne")
+    ortam = plan.get("ortam","bodrum")
+    if ortam not in ("bodrum","studyo"):
+        raise ValueError("desteklenmeyen ortam")
+    fps,n = plan.get("fps",30),plan.get("kareSayisi",30)
+    if type(fps) is not int or not 1<=fps<=120 or type(n) is not int or not 1<=n<=999999:
+        raise ValueError("fps/kareSayisi geçersiz")
+    ps = plan.get("parcalar")
+    if not isinstance(ps,list) or not 1<=len(ps)<=100:
+        raise ValueError("1–100 parça gerekli")
+    ids,parcalar,capalar = set(),[],set()
+    for p in ps:
+        anahtarlar(p,("id","parca","k","don","prm"),"parça")
+        id,ad = p.get("id"),p.get("parca")
+        if not isinstance(id,str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,64}",id) or id in ids:
+            raise ValueError("geçersiz veya tekrar eden parça id")
+        if not isinstance(ad,str) or ad not in PARCALAR:
+            raise ValueError("blender parçası yok: "+str(ad))
+        mod = PARCALAR[ad]
+        ids.add(id)
+        capalar.update(id+"."+c for c in mod.CAPALAR)
+        parcalar.append(dict(id=id,parca=ad,k=vektor(p.get("k",[0,0,0]),"k"),
+            don=sayi(p.get("don",0),"don",-360,360),prm=parametreler(mod,p.get("prm",{}))))
+    kam = plan.get("kamera")
+    if not isinstance(kam,list) or not kam:
+        raise ValueError("kamera anahtarları gerekli")
+    once=-1
+    kameralar=[]
+    for k in kam:
+        anahtarlar(k,("t","p","h","lens"),"kamera")
+        t=sayi(k.get("t"),"t",0,(n-1)/fps)
+        if t<=once or not kameralar and t!=0:
+            raise ValueError("kamera zamanı sıralı ve ilk t=0 olmalı")
+        # Blender'ın 1 tabanlı kaynak karelerine dönüştür.
+        f=1+round(t*fps)
+        if kameralar and f<=kameralar[-1]["kare"]:
+            raise ValueError("kamera anahtarları aynı kareye düşüyor")
+        p,h=vektor(k.get("p"),"kamera.p"),vektor(k.get("h"),"kamera.h")
+        if p==h:
+            raise ValueError("kamera hedefi ile konum eşit")
+        kameralar.append(dict(kare=f,p=p,h=h,lens=sayi(k.get("lens",30),"lens",12,200)))
+        once=t
+    return dict(ortam=ortam,parcalar=parcalar,kamera=kameralar,fps=fps,kareSayisi=n,capalar=sorted(capalar))

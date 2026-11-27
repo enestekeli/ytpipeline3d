@@ -1,8 +1,8 @@
 # Blender entegrasyonu — ilk dikey dilim (deneysel)
 
 Mevcut Remotion üretimi değişmedi. Bu branch, yerel Blender MCP ve kayıtlı .blend
-dosyasından headless çıktı almak için ilk altyapıdır. Canlı MCP, Eevee ve viewport
-playblast Windows makinesinde doğrulanmadan üretime alınmaz.
+dosyasından headless çıktı almak için ilk altyapıdır. Canlı MCP ve viewport playblast Windows makinesinde doğrulandı (kullanıcı raporu);
+kilitli Eevee ve parametrik render henüz doğrulanmadı.
 
 ## 1. Canlı MCP
 
@@ -54,6 +54,27 @@ python -m py_compile blender/kos.py blender/sozlesme.py
 ```
 
 Bu testler bpy gerektirmez; gerçek Eevee render testi değildir.
-Sonraki işler: canlı playblast ve üç prova karesi, parametrik parça kütüphanesi,
+Sonraki işler: kilitli sahne üç prova karesi ve final, parametrik parça görsel turu,
 Blender cache, Remotion medya/çapa bileşeni, şema/preflight, BLENDER_KURULUM.
 Mevcut Three.js kitini bu aşamada değiştirmiyoruz.
+
+## 4. Parametrik geliştirme/test modu
+
+`ortak/plan.py` bpy olmadan sahne ve parça parametrelerini doğrular. Açık kayıtlı
+parçalar: water_heater (gaz, 30–80 galon yaklaşık oran), blok_duvar, beton_zemin.
+Kurulum ve malzeme kütüphanesi Blender içinde çağrılır. Orijinal su ısıtıcısı
+denemesinden uyarlanmıştır; gaz/su/baca bağlantı uçları yerel, bina tesisatı ve
+tavan kirişleri bu parçaya dahil değildir. Elektrikli varyant, kesit, olaylar,
+katmanlar ve çapa tabanlı kamera henüz desteklenmez; bilinmeyen alanlar reddedilir.
+Kamera t değerleri saniye ve ilk anahtar 0; kareler 1 tabanlıdır. don derece.
+Çapalar nesne yerel koordinatlarıdır; görünürlük görsel test bekliyor.
+
+```powershell
+& $B -b --factory-startup --disable-autoexec --python-exit-code 1 -P blender/kos.py -- --sahne blender/test/tur.json --profil metadata --cikti blender/local/tur-meta
+& $B -b --factory-startup --disable-autoexec --python-exit-code 1 -P blender/kos.py -- --sahne blender/test/tur.json --profil kare --bas 1 --cikti blender/local/tur-kare
+& $B -b --factory-startup --disable-autoexec --python-exit-code 1 -P blender/kos.py -- --sahne blender/test/tur.json --profil taslak --cikti blender/local/tur-taslak
+```
+
+Workbench 960×540; test planındaki FPS korunur, 15 fps isteniyorsa test JSON'unda
+fps ve kareSayisi/kamera zamanları birlikte ayarlanmalıdır. Bu yol yalnız test
+ve geliştirme içindir. Kilitli .blend yolu geometriyi yeniden kurmaz.

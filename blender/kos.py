@@ -6,24 +6,24 @@ import time
 from pathlib import Path
 
 import bpy
-from mathutils import Vector
-from bpy_extras.object_utils import world_to_camera_view
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from sozlesme import capalari_dogrula, json_oku, json_yaz, kare_araligi, manifest_dogrula, sha256
+from ortak.capa import izdusus
 
 def argumanlar():
     p = argparse.ArgumentParser()
     g = p.add_mutually_exclusive_group(required=True)
     g.add_argument("--kilitle", type=Path, help="mevcut kayıtlı blend için manifest oluştur")
     g.add_argument("--manifest", type=Path)
+    g.add_argument("--sahne", type=Path, help="parametrik test JSON; üretim yolu değildir")
     p.add_argument("--capalar", type=Path, help="çapa tanımları (kilitle)")
-    p.add_argument("--profil", choices=("metadata", "kare", "final"), default="metadata")
+    p.add_argument("--profil", choices=("metadata", "kare", "final", "taslak"), default="metadata")
     p.add_argument("--cikti", type=Path)
     p.add_argument("--bas", type=int)
     p.add_argument("--son", type=int)
-    p.add_argument("--genislik", type=int, default=1920)
-    p.add_argument("--yukseklik", type=int, default=1080)
+    p.add_argument("--genislik", type=int, default=None)
+    p.add_argument("--yukseklik", type=int, default=None)
     p.add_argument("--ornek", type=int, default=8)
     return p.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
 
@@ -67,35 +67,21 @@ def kilitle(a, sc, blend):
     json_yaz(a.kilitle, m)
     return dict(ok=True, manifest=str(a.kilitle), kare=son-bas+1)
 
-def izdusus(sc, capalar):
-    dg = bpy.context.evaluated_depsgraph_get()
-    cam = sc.camera.evaluated_get(dg)
-    orijin = cam.matrix_world.translation
-    sonuc = {}
-    for ad, tanim in capalar.items():
-        nesne = sc.objects[tanim["nesne"]].evaluated_get(dg)
-        nokta = nesne.matrix_world @ Vector(tanim.get("yerel", [0, 0, 0]))
-        uv = world_to_camera_view(sc, cam, nokta)
-        gorunur = uv.z > cam.data.clip_start and uv.z < cam.data.clip_end and 0 <= uv.x <= 1 and 0 <= uv.y <= 1
-        if gorunur:
-            yon = nokta - orijin
-            mesafe = yon.length
-            if mesafe > 1e-6:
-                hit, _, _, _, ob, _ = sc.ray_cast(dg, orijin, yon.normalized(), distance=mesafe)
-                if hit and ob is not None and ob.original != nesne.original:
-                    gorunur = False
-        sonuc[ad] = dict(x=uv.x * sc.render.resolution_x,
-                         y=(1-uv.y) * sc.render.resolution_y,
-                         gorunur=bool(gorunur), derinlik=uv.z)
-    return sonuc
-
-def calistir(a, sc, blend):
-    m = manifest_dogrula(json_oku(a.manifest), a.manifest, blend)
+def calistir(a, sc, blend=None, capalar=None):
+    if a.sahne:
+        m = dict(kamera=sc.camera.name, fps=fps_oku(sc), blenderSurumu=bpy.app.version_string,
+                 bas=sc.frame_start, son=sc.frame_end, capalar=capalari_dogrula(capalar))
+    else:
+        if a.profil == "taslak":
+            raise ValueError("Workbench taslak yalnız parametrik test modunda")
+        m = manifest_dogrula(json_oku(a.manifest), a.manifest, blend)
     if sc.camera.name != m["kamera"] or fps_oku(sc) != m["fps"] or bpy.app.version_string != m["blenderSurumu"]:
         raise ValueError("kamera/FPS/Blender sürümü kilitle farklı; yeniden kilitle")
     nesneleri_dogrula(sc, m["capalar"])
     if not a.cikti:
         raise ValueError("--cikti gerekli")
+    a.genislik = a.genislik if a.genislik is not None else (960 if a.profil == "taslak" else 1920)
+    a.yukseklik = a.yukseklik if a.yukseklik is not None else (540 if a.profil == "taslak" else 1080)
     if not (16 <= a.genislik <= 7680 and 16 <= a.yukseklik <= 4320 and 1 <= a.ornek <= 1024):
         raise ValueError("render profili geçersiz")
     bas = a.bas if a.bas is not None else m["bas"]
@@ -121,11 +107,18 @@ def calistir(a, sc, blend):
             raise ValueError("v1 sahne içi kamera değişimini desteklemez")
         kayit.append(dict(k=k, capalar=izdusus(sc, m["capalar"])))
     if a.profil != "metadata":
-        sc.render.engine = "BLENDER_EEVEE"
-        if not hasattr(sc.eevee, "taa_render_samples"):
-            raise RuntimeError("Eevee örnek ayarı bulunamadı; Blender sürümünü kontrol et")
-        sc.eevee.taa_render_samples = a.ornek
-        sc.view_settings.view_transform = "AgX"
+        if a.profil == "taslak":
+            sc.render.engine = "BLENDER_WORKBENCH"
+            sc.display.shading.light = "STUDIO"
+            sc.display.shading.color_type = "MATERIAL"
+            sc.display.shading.show_shadows = True
+            sc.display.shading.show_object_outline = True
+        else:
+            sc.render.engine = "BLENDER_EEVEE"
+            if not hasattr(sc.eevee, "taa_render_samples"):
+                raise RuntimeError("Eevee örnek ayarı bulunamadı; Blender sürümünü kontrol et")
+            sc.eevee.taa_render_samples = a.ornek
+            sc.view_settings.view_transform = "AgX"
         sc.render.image_settings.file_format = "JPEG"
         sc.render.image_settings.color_mode = "RGB"
         sc.render.image_settings.quality = 92
@@ -144,6 +137,14 @@ def calistir(a, sc, blend):
 
 def main():
     a = argumanlar()
+    t = time.monotonic()
+    if a.sahne:
+        from ortak.sahne import kur
+        sc, capalar = kur(json_oku(a.sahne))
+        r = calistir(a, sc, capalar=capalar)
+        r["sure"] = round(time.monotonic() - t, 3)
+        print("SONUC:" + json.dumps(r, ensure_ascii=False), flush=True)
+        return
     if not bpy.data.filepath:
         raise ValueError("önce kayıtlı .blend açılmalı")
     blend = Path(bpy.data.filepath).resolve()
@@ -151,7 +152,6 @@ def main():
     if sc.camera is None:
         raise ValueError("aktif kamera yok")
     yerel_varliklar()
-    t = time.monotonic()
     r = kilitle(a, sc, blend) if a.kilitle else calistir(a, sc, blend)
     r["sure"] = round(time.monotonic() - t, 3)
     print("SONUC:" + json.dumps(r, ensure_ascii=False), flush=True)
