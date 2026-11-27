@@ -18,7 +18,7 @@ def kur(ctx, prm):
     for sx in (-1,1):
         for i in range(math.ceil(d/.55)):
             dy=d/math.ceil(d/.55)
-            y.kutu("parselSinir",(.065,dy*.63,.016),(sx*w/2,-d/2+(i+.5)*dy,.012),m["valf"],0)
+            sinir=y.kutu("parselSinir",(.065,dy*.63,.016),(sx*w/2,-d/2+(i+.5)*dy,.012),m["valf"],0)
     a=y.kutu("yapiAlani",(6.2+2*p,6.8+2*p,.04),(0,-.3,.025),m["parselMavi"],0)
     # Outline wall footprint, independent from counted roof overhang.
     for sy in (-1,1):y.kutu("duvarIz",(6.2,.045,.012),(0,-.3+sy*3.4,.055),m["etiketBeyaz"],0)
@@ -32,6 +32,6 @@ def kur(ctx, prm):
     on=y.kutu("onOlcu",(.035,yy-3.1,.014),(-2.2,(yy+3.1)/2,.075),m["kirmizi"],0)
     yan=y.kutu("yanOlcu",(w/2-3.1,.035,.014),((w/2+3.1)/2,-1.5,.075),m["kirmizi"],0)
     return {"kok":y.grup_bitir("parsel",once),"capalar":{
-        "sinir":y.capa(z,(w/2,-3,.10)),"yapiAlani":y.capa(a,(0,0,.021)),
+        "sinir":y.capa(sinir,(0,0,.009)),"yapiAlani":y.capa(a,(0,0,.021)),
         "yol":y.capa(yol,(0,1,.026)),"onMesafe":y.capa(on,(0,0,.008)),
         "yanMesafe":y.capa(yan,(0,0,.008))},"alt":{}}

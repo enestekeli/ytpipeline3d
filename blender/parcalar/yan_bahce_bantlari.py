@@ -19,12 +19,12 @@ def kur(ctx, prm):
         b.append(o)
     for i in range(math.ceil(d/.55)):
         dy=d/math.ceil(d/.55)
-        y.kutu("sinir",(.055,dy*.64,.014),(0,-d/2+(i+.5)*dy,.032),m["kirmizi"],0)
+        sinir=y.kutu("sinir",(.055,dy*.64,.014),(0,-d/2+(i+.5)*dy,.032),m["kirmizi"],0)
     a=y.kutu("aDuvarIz",(.06,d,.04),(-ua,0,.035),m["valf"],0)
     bduvar=y.kutu("bDuvarIz",(.06,d,.04),(ub,0,.035),m["valf"],0)
     o=y.kutu("olcu",(ua,.035,.018),(-ua/2,d/2+.16,.035),m["kirmizi"],0)
     return {"kok":y.grup_bitir("yan_bahce_bantlari",once),"capalar":{
-        "sinir":y.capa(z,(-(lo+hi)/2,-d*.3,.041+.06)),
+        "sinir":y.capa(sinir,(0,0,.008)),
         "bant03":y.capa(b[0],(0,0,.010)),"bant35":y.capa(b[1],(0,0,.010)),
         "bant5":y.capa(b[2],(0,0,.010)),"aDuvar":y.capa(a,(0,0,.021)),
         "bDuvar":y.capa(bduvar,(0,0,.021)),"olcu":y.capa(o,(0,0,.010))},"alt":{}}

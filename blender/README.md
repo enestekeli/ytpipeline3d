@@ -228,3 +228,7 @@ Parsel ve yan bahçe eğitim diyagramlarıdır; yasal limit hesaplamaz.
 Beş ayrı test JSON'u ve iki ev karşılaştırması blender/test/ev_kiyas.json.
 Eski Three.js sahnelerinin tamamı korunuyor. Bu kodun geometrisi gerçek
 bpy/Eevee ile doğrulanmadan eşdeğerlik veya üretim kalitesi iddia edilmez.
+
+Saf Python mimari smoke testi kapalı çatı ağlarının kenarlarını, pozitif
+ölçüleri, sokak ev sayılarını ve çapa sözleşmesini denetler; bpy çağrılarını
+taklit eder, fiziksel kesişim veya görsel kalite kanıtı değildir.

@@ -44,15 +44,18 @@ def ev_kur(ctx,prm,tip):
         ridge_z=z0+rise
     else:
         ridge_z=h+d/2*pitch;z0=h-e*pitch
-        v=[(-x,-yy,z0),(x,-yy,z0),(x,yy,z0),(-x,yy,z0),(-x,0,ridge_z),(x,0,ridge_z)]
-        faces=[(0,3,2,1),(0,1,5,4),(2,3,4,5),(3,0,4),(1,2,5)]
+        # Roof is a thin closed shell, independent of the wall-width gable infill.
+        v=[(-x,-yy,z0),(x,-yy,z0),(x,0,ridge_z),(-x,0,ridge_z),(-x,yy,z0),(x,yy,z0)]
+        v += [(a,b,c+.16) for a,b,c in v]
+        faces=[(0,3,2,1),(3,4,5,2),(6,7,8,9),(9,8,11,10),(0,1,7,6),(1,2,8,7),(2,5,11,8),(5,4,10,11),(4,3,9,10),(3,0,6,9)]
     base=y.kutu("temel",(w+.06,d+.06,.4),(0,0,.2),m["beton"],.008)
     wallmat=m["evTugla" if prm["kaplama"]=="tugla" else "evSiding"]
     wall=y.kutu("evGovde",(w,d,h-.4),(0,0,(h+.4)/2),wallmat,.008)
     if tip=="besik":
-        # Closed roof volume ends at the gable edge; give gable triangles wall material.
-        # Roof planes use roof material, end triangles match facade.
-        roof=y.ag("besikCati",v,faces,m["cati"],{3:wallmat,4:wallmat})
+        # Gable infill at actual wall width, no fake wall in the side overhang.
+        a=w/2;b=d/2
+        y.ag("kalkan",[(-a,-b,h),(a,-b,h),(a,b,h),(-a,b,h),(-a,0,ridge_z),(a,0,ridge_z)],[(0,3,2,1),(0,1,5,4),(2,3,4,5),(3,0,4),(1,2,5)],wallmat)
+        roof=y.ag("besikCati",v,faces,m["cati"])
     else:roof=y.ag("kirmaCati",v,faces,m["cati"])
     for sx in (-1,1):
         for sy in (-1,1):
@@ -79,5 +82,5 @@ def ev_kur(ctx,prm,tip):
     return {"kok":y.grup_bitir("ev_"+tip,once),"capalar":{
       "cephe":y.capa(wall,(0,d/2+.015,wz)),"arka":y.capa(wall,(0,-d/2-.015,wz)),
       "sag":y.capa(wall,(w/2+.015,0,wz)),"sol":y.capa(wall,(-w/2-.015,0,wz)),
-      "sacak":y.capa(roof,(0,yy,z0+.008)),"mahya":y.capa(roof,(0,0,ridge_z+.012)),
+      "sacak":y.capa(roof,(0,yy,z0+(.168 if tip=="besik" else .008))),"mahya":y.capa(roof,(0,0,ridge_z+(.172 if tip=="besik" else .012))),
       "temel":y.capa(base,(0,(d+.06)/2+.012,0))},"alt":{}}
