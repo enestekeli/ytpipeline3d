@@ -47,7 +47,7 @@ const SES_POLL_ARALIK_MS = stepRuntime.ZAMANLAMA.sesPollAralikMs;
 // elle tekrarlandıkları sürece birbirinden kopuyor ve sessiz hatalara dönüşüyorlardı.
 
 // Sürüm izi: SW konsolunda hangi kodun çalıştığını görmek için (bayat-kod şüphesinde ilk bakılacak yer).
-console.log("[YT Pipeline] sürüm:", chrome.runtime.getManifest().version, "- TAMAM işe ↺ (re-montaj) + otomatik medya silme kapalı (görseller korunur)");
+console.log("[YT Pipeline] sürüm:", chrome.runtime.getManifest().version, "- kod üretimi / yeniden render / iş arşivi");
 
 // Test modunda hedef durum atlanacaklar listesindeyse AKIS_DURUMLARI sırasında ilerleyip
 // atlanmayan ilk duruma geçilir. Atlama listesi sözleşmede bildirimsel duruyor; burada
@@ -1140,7 +1140,7 @@ async function tik() {
     calisiyor.add(job.id); // mesaj handler'larına "bu job şu an işleniyor" sinyali
     adimBaslangici.set(job.id, Date.now());
     // `tumu` listesi tik başında okundu; export yoklaması ve disk düzenlemeleri (helper HTTP)
-    // sürerken `calisiyor` boştu ve adimaDon / gorselDegistir / artifactYenile kapıdan geçip işi
+    // sürerken `calisiyor` boştu ve adimaDon / artifactYenile kapıdan geçip işi
     // değiştirmiş olabilir. Bayat kopyayla adım çalıştırmak yanlış adımı çalıştırıyordu: taze
     // kaydı oku, durum/tur değiştiyse bu tiki atla (sonraki tik yeni durumu işler).
     {

@@ -1,13 +1,13 @@
 // StepRegistry: üretim adımlarının GENERIC kataloğu.
 //
-// Bu dosya eski durum makinesini BİLMEZ. `KONU_BULMA`, `FFMPEG_MONTAJ` gibi runtime
+// Bu dosya eski durum makinesini BİLMEZ. `KONU_BULMA`, `KOD_RENDER` gibi runtime
 // durum adları buraya girmez; çeviri işi compatibility katmanının (legacy-state.js).
 // Sebep: WorkflowEngine geldiğinde generic registry'nin migration borcunu taşımasını
 // istemiyoruz — workflow `["topic", "script", ...]` konuşmalı, `["KONU_BULMA", ...]` değil.
 //
 // KRİTİK AYRIM: WORKFLOW ADIMI != RUNTIME DURUMU.
-// Bir adımın birden çok işlemi olabilir (script → üretim + düzeltme, media → planlama +
-// üretim + onay, render → onay + montaj). İşlem adları generic: `uret`, `duzelt`,
+// Bir adımın birden çok işlemi olabilir (script → üretim + düzeltme,
+// package → üretim + onay). İşlem adları generic: `uret`, `duzelt`,
 // `planla`, `onayla`. Eski durumlar bu işlemlere legacy-state.js'te eşlenir.
 //
 // Descriptor bilerek minimal: her alan BUGÜN kodda doğrulanabilir olduğu için var.

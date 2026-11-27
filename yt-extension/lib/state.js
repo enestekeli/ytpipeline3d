@@ -486,7 +486,7 @@ export async function ayarlar() {
 }
 
 // Ayarlar tek bir anahtarda yaşıyor ama onu beş ayrı yer yazıyor: Ayarlar ekranı, Prompt
-// Merkezi, prompt formatı, Gemini keşfi, Flow referans önbelleği ve YouTube başlık önbelleği.
+// Merkezi, prompt formatı ve YouTube başlık önbelleği.
 // Hepsi kilitsiz oku-değiştir-yaz yapıyordu: eşzamanlı iki yazmada son yazan diğerinin
 // alanlarını sessizce siliyordu. Tek kuyruk + alan bazlı birleştirme ikisini de çözer.
 export async function ayarPatch(yama) {
