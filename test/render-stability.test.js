@@ -21,11 +21,14 @@ export default async function() {
     const d=fs.mkdtempSync(path.join(os.tmpdir(),'cache-src-'));
     try {
       fs.mkdirSync(path.join(d,'src/bina-kit'),{recursive:true}); fs.mkdirSync(path.join(d,'public/modeller'),{recursive:true});
-      fs.writeFileSync(path.join(d,'src/bina-kit/BinaVideo.tsx'),"import {Foo} from './foo';\n  foo: Foo,\n");
+      fs.writeFileSync(path.join(d,'src/bina-kit/BinaVideo.tsx'),"import {Foo} from './foo';\nimport {Shared} from './shared';\n  foo: Foo,\n");
+      fs.writeFileSync(path.join(d,'src/bina-kit/shared.ts'),"export const Shared = 1;");
       fs.writeFileSync(path.join(d,'src/bina-kit/foo.tsx'),"export const Foo = 1;");
       const m=path.join(d,'public/modeller/x.glb'); fs.writeFileSync(m,'a');
       const a=tipSurumleri(d,['a']).tip('foo');
       fs.writeFileSync(m,'b'); const b=tipSurumleri(d,['b']).tip('foo'); dogru(a!==b);
+      fs.writeFileSync(path.join(d,'src/bina-kit/shared.ts'),'export const Shared = 2;');
+      dogru(tipSurumleri(d,['c']).tip('foo')!==b);
     } finally {fs.rmSync(d,{recursive:true,force:true});}
   });
   await test('preflight kare yuvarlaması, olay örnekleri ve kamera ortası', () => {
@@ -39,7 +42,7 @@ export default async function() {
   await test('boş veya yanlış kare telemetrisi temiz geçmez; 2D sahne 3D gerektirmez', () => {
     const k={i:0,tip:'kesit',yerelFrame:30};
     esit(telemetriSorunlari(k,{}).map(s=>s.tur),['sahne_telemetrisi_eksik','3d_telemetrisi_eksik']);
-    const kayit={sahneLog:[{i:0,tip:'kesit',frame:30}],ucD:[{parca:0,carpisma:[],kameraIcinde:[]}]};
+    const kayit={sahneLog:[{i:0,tip:'kesit',frame:30}],ucD:[{frame:30,parca:0,carpisma:[],kameraIcinde:[]}]};
     esit(telemetriSorunlari(k,kayit),[]);
     dogru(telemetriSorunlari({...k,yerelFrame:31},kayit).length);
     esit(telemetriSorunlari({...k,tip:'kapak'},{sahneLog:[{i:0,tip:'kapak',frame:30}]}),[]);

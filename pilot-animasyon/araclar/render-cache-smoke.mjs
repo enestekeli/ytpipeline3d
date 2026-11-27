@@ -11,7 +11,7 @@ const ci = process.argv.includes('--ci');
 const kaynak = path.resolve(ci ? path.join(KOK, 'deneme-pafta', 'plan.json') : process.argv[2] || path.join(KOK, 'deneme-pafta', 'plan.json'));
 const plan = ci ? {fps: 30, sahneler: [
   {tip:'baslikKarti', sure:2, gecis:'kesme',p:{ust:'SMOKE',baslik:'Opening',alt:'CI',numara:'01'}},
-  {tip:'veriIzgara', sure:2, gecis:'kesme',p:{adimlar:[{t:0.2,oran:0.2,yil:'2000',etiket:'20%'}]}},
+  {tip:'veriIzgara', sure:2, gecis:'kesme',p:{satir:2,sutun:2,adimlar:[{t:0.2,oran:0.2,yil:'2000',etiket:'20%'}]}},
   {tip:'baslikKarti', sure:2, gecis:'kesme',p:{ust:'SMOKE',baslik:'Closing',alt:'CI',numara:'02'}}
 ]} : JSON.parse(fs.readFileSync(kaynak, 'utf8').replace(/^\uFEFF/, ''));
 plan.sahneler = plan.sahneler.slice(0, 3);

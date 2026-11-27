@@ -59,12 +59,13 @@ export function tipSurumleri(KOK, ekDosyalar = []) {
 	}
 	const ortak = createHash('sha256');
 	ortak.update(bv);
-	const sahneDosyalari = new Set(bilesenDosya.values());
+	const sahneBilesenleri = new Set([...bv.matchAll(/^\s*[a-zA-Z0-9]+:\s*([A-Z][A-Za-z0-9]*),/gm)].map(m => m[1]));
 	// BinaVideo'nun ortak importları (renk/marka/altyazı vb.) sahne bağımlılığından
 	// bağımsız da değişebilir. Giriş dosyasının kendi içeriği yukarıdaki listeye girer.
-	for (const m of bv.matchAll(/from\s+['"](\.[^'"]+)['"]/g)) {
-		const f = coz(binaVideo, m[1]);
-		if (!f || sahneDosyalari.has(f)) continue;
+	for (const m of bv.matchAll(/import\s*\{([^}]*)\}\s*from\s*['"](\.[^'"]+)['"]/g)) {
+		const f = coz(binaVideo, m[2]);
+		const adlar = m[1].split(',').map(x => x.trim().replace(/^type\s+/, '')).filter(Boolean);
+		if (!f || adlar.every(ad => sahneBilesenleri.has(ad))) continue;
 		for (const d of [...kapanis(f)].sort()) { ortak.update(path.relative(KOK, d)); ortak.update(fs.readFileSync(d)); }
 	}
 	// Model yolu dinamik oluşturulsa da yanlış cache kullanılmasın.

@@ -18,8 +18,8 @@ export function ornekleriHazirla(plan, oranlar) {
   const uyarilar = [];
   const kareler = sahneler.flatMap((s,i) => {
     const sahne = plan.sahneler[i];
-    const lo = s.giris;
-    const hi = s.uzunluk-1-(sahneler[i+1]?.giris || 0);
+    const lo = Math.max(s.giris, (sahne.gecis ?? 'beyaz')==='beyaz' ? Math.ceil(0.45*fps) : 0);
+    const hi = s.uzunluk-1-Math.max(sahneler[i+1]?.giris || 0, (plan.sahneler[i+1]?.gecis ?? 'beyaz')==='beyaz' ? Math.ceil(0.35*fps) : 0);
     if (hi < lo) throw Error('tek başına görünen kare yok: scene '+(i+1));
     const sabit = new Set(), olay = new Set();
     const ekle = (set,t) => { if (Number.isFinite(t)) set.add(Math.max(lo,Math.min(hi,Math.round(t)))); };
@@ -46,7 +46,7 @@ export function ornekleriHazirla(plan, oranlar) {
 export function telemetriSorunlari(k, kayit) {
   const sorun = [];
   if (!Array.isArray(kayit.sahneLog) || !kayit.sahneLog.some(x=>x?.i===k.i && x?.tip===k.tip && x?.frame===k.yerelFrame)) sorun.push({tur:'sahne_telemetrisi_eksik'});
-  if (ucDBekleniyor(k.tip) && (!Array.isArray(kayit.ucD) || !kayit.ucD.some(x=>x && Number.isFinite(x.parca) && Array.isArray(x.carpisma) && Array.isArray(x.kameraIcinde)))) sorun.push({tur:'3d_telemetrisi_eksik'});
+  if (ucDBekleniyor(k.tip) && (!Array.isArray(kayit.ucD) || !kayit.ucD.some(x=>x && x.frame===k.yerelFrame && Number.isFinite(x.parca) && Array.isArray(x.carpisma) && Array.isArray(x.kameraIcinde)))) sorun.push({tur:'3d_telemetrisi_eksik'});
   if (kayit.logHatasi) sorun.push({tur:'telemetri_json_gecersiz'});
   return sorun;
 }
