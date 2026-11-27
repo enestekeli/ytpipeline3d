@@ -25,7 +25,7 @@ const tamsayi = (v,alt,ust,ad) => {
   return v;
 };
 const bekle = ms => new Promise(r=>setTimeout(r,ms));
-const guvenliAd = v => typeof v==='string' && /^[A-Za-z0-9_-]{1,64}$/.test(v);
+const guvenliAd = v => typeof v==='string' && /^[A-Za-z0-9_-]{1,64}$/.test(v) && !['__proto__','constructor','prototype'].includes(v);
 const varMi = async p => { try { await fs.access(p); return true; } catch(e) { if(e.code==='ENOENT') return false; throw e; } };
 
 export function calistir(exe,args,{timeoutMs=30*60_000,log=()=>{}}={}) {
@@ -186,7 +186,11 @@ export async function blenderSahneRender(secenekler) {
   await kilitAl(kilit,kilitTimeoutMs);
   let tmp;
   try{
-    if(await gecerli(dizin,girdi)) return sonuc(true);
+    if((await cacheGirdisi(opts)).anahtar!==girdi.anahtar) throw new Error('cache kilidi beklenirken kaynak değişti');
+    if(await gecerli(dizin,girdi)) {
+      if((await cacheGirdisi(opts)).anahtar!==girdi.anahtar) throw new Error('cache okunurken kaynak değişti');
+      return sonuc(true);
+    }
     if(await varMi(dizin)) await fs.rm(dizin,{recursive:true,force:true});
     tmp=await fs.mkdtemp(dizin+'.tmp-');
     const a=girdi.ayar;
@@ -223,13 +227,13 @@ export async function blenderSahneleriniHazirla(plan,{manifestler={},...opts}={}
   }
   if(!sahneler.length)return {sahneler:{},hit:0,miss:0};
   const kimlik=opts.kimlik||await blenderKimligi(opts.blender||process.env.YT_BLENDER_EXE||'blender',opts.run||calistir);
-  const sonuclar={};
+  const sonuclar=[];
   let hit=0;
   for(const s of sahneler){
     const r=await blenderSahneRender({...opts,kimlik,manifest:manifestler[s.id],sahne:undefined});
-    sonuclar[s.id]=r;if(r.hit)hit++;
+    sonuclar.push([s.id,r]);if(r.hit)hit++;
   }
-  return {sahneler:sonuclar,hit,miss:sahneler.length-hit};
+  return {sahneler:Object.fromEntries(sonuclar),hit,miss:sahneler.length-hit};
 }
 
 async function main(){

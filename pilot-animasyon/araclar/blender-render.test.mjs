@@ -126,3 +126,9 @@ test('kararlı ID şartı ve 2D sahneler için sıfır Blender çağrısı',asyn
   assert.deepEqual(await blenderSahneleriniHazirla({sahneler:[{tip:'pafta'}]},{run:async()=>{throw Error('çağrılmamalı')}}),{sahneler:{},hit:0,miss:0});
   await assert.rejects(blenderSahneleriniHazirla({sahneler:[{tip:'blender'}]},f.opts),/id\/manifest/);
 });
+
+test('manifest çapa değişikliği yeni anahtar üretir',async t=>{
+  const f=await fixture(t),a=await cacheGirdisi(f.opts);
+  await yaz(f.manifest,{...f.m,capalar:{'isitici.valf':{nesne:'valf',yerel:[1,0,0]}}});
+  assert.notEqual((await cacheGirdisi(f.opts)).anahtar,a.anahtar);
+});
