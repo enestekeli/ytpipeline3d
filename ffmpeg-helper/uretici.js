@@ -704,6 +704,7 @@ function olustur({ repoKok, yuklemeDir, ciktiDir, ffmpeg = "ffmpeg", ffprobe = "
     const s = sonucSatiri(r.stdout);
     if (!s) throw new Error(`derleme komutu sonuç vermedi (çıkış ${r.kod}): ${(r.stderr || r.stdout).slice(-500).replace(/\s+/g, " ")}`);
     const sonuc = { ok: r.kod === 0 && !!s.ok && fs.existsSync(yol("plan.json")), derlemeId: randomUUID(), hatalar: s.hatalar || [], uyarilar: s.uyarilar || [], ozet: s.ozet || null };
+    if (Array.isArray(s.kitIhtiyaclari) && s.kitIhtiyaclari.length) sonuc.kitIhtiyaclari = s.kitIhtiyaclari;
     if (s.ok && !sonuc.ok) sonuc.hatalar.push("derleme ok dedi ama plan dosyası yazılmadı");
     fs.writeFileSync(yol("derleme.json"), JSON.stringify(sonuc, null, 1));
     // Plan değiştiyse eski planın ön ısıtması boşa çalışır (aynı plan yeniden derlendiyse sürer).

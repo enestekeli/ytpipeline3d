@@ -269,3 +269,14 @@ A room that comes back in several scenes can be written once under `varliklar` (
 4. Every `"bN"` belongs to the scene it is written in.
 5. Every label fits its limit and says something the narration does not already say word for word.
 6. Every figure on screen is spoken in the narration.
+
+## Deneysel Blender sahnesi — `blender`
+
+Geçiş tamamlanana kadar yalnız elle/deneysel planda kullan; mevcut 3B tipler
+kalır. Kararlı benzersiz `id` zorunlu. `p.sahne.parcalar` yerel metre,
+`don` derece, `p.kamera` lens mm, `t` ses birimi ifadesi veya saniye.
+`p.etiketler[].n` parçaId.çapa; etiket minimum 28 px. Dosya yolu yazma.
+Örnek: `{"tip":"blender","id":"s01","birim":0,"p":{"sahne":{"parcalar":[{"id":"isitici","parca":"water_heater","prm":{"galon":40}}]},"kamera":[{"t":0,"p":[2,3,1.6],"h":[0,0,1],"lens":30}],"etiketler":[{"t":"b0+0.5","n":"isitici.valf","metin":"Gas valve"}]}}`.
+Şu an gazlı water_heater, blok_duvar, beton_zemin; ortam bodrum/studyo.
+Kesit, katmanlar, olaylar ve çapa ile kamera yakınlaşması henüz desteklenmez;
+derleyici bunları reddeder. Eksik parça kitIhtiyaclari olarak döner.

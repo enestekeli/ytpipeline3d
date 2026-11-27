@@ -137,3 +137,27 @@ preflight henüz bağlanmadı: elle kesin plan ile deneysel kullanım.
 CI: sahte Blender koşuculu cache testleri, medya doğrulama testleri ve
 gerçek Remotion + sentetik viewport JPEG karma MP4 smoke. Gerçek Blender
 çıktıları, çapa konumlarının görsel doğruluğu ve performans yerelde test edilmeli.
+
+## 7. Derleme ve metadata kapısı
+
+`tip: blender` taslağı: `id` + `p.sahne.parcalar` + `p.kamera` +
+`p.etiketler`. Derleyici ses zamanına çözer; `blender-plan.mjs` doğrular.
+`parca-sozlesmesi.json` Python SEMA/CAPALAR ile CI parity testinde eşleşir;
+Faz 7'de otomatik üretilecek. Desteklenmeyen katman, kesit, olay ve çapa
+kamera alanları reddedilir; eksik parça kitIhtiyaclari döner. Mevcut
+helper sonucu taşır; iş akışındaki otomatik kit bekleme/BLENDER_KURULUM
+entegrasyonu henüz tamamlanmadı.
+
+```powershell
+node pilot-animasyon/araclar/blender-preflight.mjs --plan blender/local/plan.json --blender-manifestler blender/local/manifestler.json --blender $B --cikti blender/local/metadata-rapor.json
+# Metadata temizse ayrı son prova (2–3 kare, tam sahne renderı değil):
+node pilot-animasyon/araclar/blender-preflight.mjs --plan blender/local/plan.json --blender-manifestler blender/local/manifestler.json --blender $B --cikti blender/local/prova-rapor.json --prova
+```
+
+Metadata tüm kaynak karelerinde aktif etiketleri (yaklaşık kutu), çapa
+görünürlüğü, çakışma ve güvenli alanları kontrol eder. Tam Blender renderı
+yapmaz. `plan-preflight.mjs` karma plan için hem --blender-manifestler hem
+--blender-onizlemeler ister; görsel still'ler hazır viewport karelerinden
+alınır. Geometri/kamera içi denetimi Blender tarafında henüz yok, rapor uyarır.
+Prova üretimi insan/ajan görsel onayının yerine geçmez. Final CLI için bu
+kapı henüz otomatik zorunlu değildir; Faz 8 iş akışında bağlanacak.

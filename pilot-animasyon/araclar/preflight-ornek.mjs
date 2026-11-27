@@ -2,7 +2,7 @@
 // denetim logları karışabileceğinden tek sahnenin görünür olduğu aralığı örnekle.
 const ORTUSME = {karisma: 0.6, aydinger: 0.8};
 const ikiD = new Set(['baslikKarti','kapak','pafta','asBuilt','sayac','sifonDetay','kacakDetay','dugmeDetay','detayPafta','revizyonNotu']);
-export const ucDBekleniyor = tip => !ikiD.has(tip);
+export const ucDBekleniyor = tip => tip!=='blender' && !ikiD.has(tip);
 export function ornekleriHazirla(plan, oranlar) {
   const fps = Number(plan.fps) || 30;
   let bas = 0;
@@ -47,6 +47,7 @@ export function telemetriSorunlari(k, kayit) {
   const sorun = [];
   if (!Array.isArray(kayit.sahneLog) || !kayit.sahneLog.some(x=>x?.i===k.i && x?.tip===k.tip && x?.frame===k.yerelFrame)) sorun.push({tur:'sahne_telemetrisi_eksik'});
   if (ucDBekleniyor(k.tip) && (!Array.isArray(kayit.ucD) || !kayit.ucD.some(x=>x && x.frame===k.yerelFrame && Number.isFinite(x.parca) && Array.isArray(x.carpisma) && Array.isArray(x.kameraIcinde)))) sorun.push({tur:'3d_telemetrisi_eksik'});
+  if(k.tip==='blender'&&(!Array.isArray(kayit.capa3D)||!kayit.capa3D.some(x=>Array.isArray(x)&&x.every(c=>c.frame===k.yerelFrame)))) sorun.push({tur:'blender_capa_telemetrisi_eksik'});
   if (kayit.logHatasi) sorun.push({tur:'telemetri_json_gecersiz'});
   return sorun;
 }

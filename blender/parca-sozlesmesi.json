@@ -1,0 +1,81 @@
+{
+  "water_heater": {
+    "SEMA": {
+      "galon": {
+        "tur": "sayi",
+        "enAz": 30,
+        "enCok": 80,
+        "varsayilan": 40
+      },
+      "yakit": {
+        "tur": "secenek",
+        "secenek": [
+          "gaz"
+        ],
+        "varsayilan": "gaz"
+      }
+    },
+    "CAPALAR": [
+      "ust",
+      "valf",
+      "tp",
+      "baca",
+      "soguk",
+      "sicak",
+      "dip",
+      "kapak",
+      "tahliye"
+    ]
+  },
+  "blok_duvar": {
+    "SEMA": {
+      "genislik": {
+        "tur": "sayi",
+        "enAz": 0.4,
+        "enCok": 12,
+        "varsayilan": 6
+      },
+      "yukseklik": {
+        "tur": "sayi",
+        "enAz": 0.2,
+        "enCok": 5,
+        "varsayilan": 2.6
+      },
+      "kalinlik": {
+        "tur": "sayi",
+        "enAz": 0.1,
+        "enCok": 0.6,
+        "varsayilan": 0.2
+      }
+    },
+    "CAPALAR": [
+      "ust",
+      "yuz"
+    ]
+  },
+  "beton_zemin": {
+    "SEMA": {
+      "genislik": {
+        "tur": "sayi",
+        "enAz": 0.5,
+        "enCok": 20,
+        "varsayilan": 6
+      },
+      "derinlik": {
+        "tur": "sayi",
+        "enAz": 0.5,
+        "enCok": 20,
+        "varsayilan": 6
+      },
+      "kalinlik": {
+        "tur": "sayi",
+        "enAz": 0.05,
+        "enCok": 1,
+        "varsayilan": 0.1
+      }
+    },
+    "CAPALAR": [
+      "yuz"
+    ]
+  }
+}
