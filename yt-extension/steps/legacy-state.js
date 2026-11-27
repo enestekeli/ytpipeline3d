@@ -47,6 +47,7 @@ export const ADIM_GIRIS_DURUMU = Object.freeze({
 export const ORKESTRATOR_DURUMLARI = Object.freeze([
   "SIRADA",                 // kuyruk girişi: konu var mı yok mu, yönlendirme
   "ONAY_BEKLIYOR_KONU",     // operatör fikir seçer
+  "BLENDER_KURULUM",        // external live modeling / proof approval
   "GEMINI_ONAY_BEKLIYOR",   // operatör kalite raporunu kabul eder
 ]);
 
@@ -56,6 +57,7 @@ export const ORKESTRATOR_DURUMLARI = Object.freeze([
 export const ORKESTRATOR_ADIM_SAHIBI = Object.freeze({
   ONAY_BEKLIYOR_KONU: "topic",
   GEMINI_ONAY_BEKLIYOR: "quality",
+  BLENDER_KURULUM: "sceneplan",
 });
 
 // Durumun adım karşılığı. Eşleşme yoksa null — çağıran kendi switch'ine devam eder.

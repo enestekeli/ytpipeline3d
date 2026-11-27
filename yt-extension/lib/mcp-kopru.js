@@ -18,7 +18,7 @@ import * as kodPlan from "./kod-plan.js";
 export const MCP_IZINLI_MESAJLAR = Object.freeze([
   "konuEkle", "tik", "konuSec", "konuYenile", "baslikSec", "onayVer", "geminiOnayla", "geminiDuzelt",
   "mcpDuzenle", "yenidenDene", "adimaDon", "renderIptal", "artifactYenile", "saglikKontrol", "kredi",
-  "mcpProfilYenile", "mcpAnaliz",
+  "mcpProfilYenile", "mcpAnaliz", "blenderKilitle",
 ]);
 
 // İş şu an Claude'dan (ya da operatörden) ne bekliyor. null = akış kendi ilerliyor.
@@ -31,6 +31,7 @@ export function kararNoktasi(job) {
     case "ONAY_BEKLIYOR_VIDEO": return "video_onayi";
     // Kod üretici kanalları: video üretildi, otomatik tarama raporu hazır; kontak tabakaları
     // gözle incelenmeden onaylanmaz (rehber: video_tarama).
+    case "BLENDER_KURULUM": return "blender_kurulum";
     case "ONAY_BEKLIYOR_TARAMA": return "video_tarama";
     case "HATA": return "hata";
     case "TAMAM": return "tamam";
@@ -94,7 +95,7 @@ export function isDetayi(job) {
   // Kod üretici kanalları: sahne planı, render durumu, tarama raporu. Anlatım birimleri yalnız
   // plan üzerinde çalışılırken eklenir (uzun liste; sahne_plani yazmak/düzeltmek için gerekli).
   if (job.kit_kontrol || job.kod_plan || job.kod_render || job.video_tarama) {
-    const planda = ["SAHNE_PLANI_YAZILIYOR", "KOD_RENDER", "ONAY_BEKLIYOR_TARAMA"];
+    const planda = ["SAHNE_PLANI_YAZILIYOR", "BLENDER_KURULUM", "KOD_RENDER", "ONAY_BEKLIYOR_TARAMA"];
     Object.assign(d, kodPlan.detay(job, { birimlerDahil: planda.includes(job.durum) || (job.durum === "HATA" && planda.includes(job.hata_durum)) }));
   }
   return d;

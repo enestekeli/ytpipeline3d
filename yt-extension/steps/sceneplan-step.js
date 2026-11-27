@@ -146,5 +146,8 @@ export async function calistir(job, runtime) {
   await log.basari(DURUM, `sahne planı hazır: ${o.sahne || "?"} sahne, ${o.tipSayisi || "?"} tip, ${Math.round(o.sure || 0)} sn`
     + (job.kod_plan.uyarilar.length ? ` · ${job.kod_plan.uyarilar.length} uyarı` : ""), { jobId: job.id });
   job.onayIstendi = false;
-  job.durum = sonrakiDurum(job, "KOD_RENDER");
+  delete job.blender_kilit;
+  delete job.kod_taslak_onayi;
+  const hedef = sonrakiDurum(job, "KOD_RENDER");
+  job.durum = hedef === "KOD_RENDER" && taslak.sahneler.some(s=>s.tip==="blender") ? "BLENDER_KURULUM" : hedef;
 }

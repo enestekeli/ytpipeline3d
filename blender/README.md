@@ -187,3 +187,25 @@ Derleyicide `blender3D: true` (secenekler JSON) eski fiziksel 3D tiplerini
 reddeder; varsayılan geçiş uyumluluğu için kapalıdır. Çeşitlilik ve kahraman
 denetimi ilk dolgu olmayan parça ailesini kullanır, aynı Blender motor adı
 nedeniyle bütün sahneleri tek tip saymaz. Bu, görsel kalite ölçümü değildir.
+
+## 9. İş akışı / MCP (Faz 8)
+Blender sahnesi içeren derleme sonrası iş BLENDER_KURULUM kararında bekler.
+`blender_sahneleri(is_id)` derlenmiş sahne niyetini, kare sayısını, dosya
+yollarını ve niyetSha değerini verir. İş klasöründe <id>.blend, <id>.json ve
+<id>-onizleme/preview.json + JPEG'ler oluştur. Manifesti normal --kilitle
+ile üret, sonra **niyetSha** alanını ekle; preview.json'a son manifest
+dosyasının SHA256'sını **manifestSha** olarak ekle. Kareler 1..N, kaynak FPS
+plan FPS'i. Dosyaları dışarı taşıma. Helper, kanal iş klasörü yoksa kendi
+iş dizinini kullanır (araç kesin yolu verir).
+`blender_kilitle` ilk çağrıda kaynak hash'lerini alır, işin özel kilit
+kopyasını hazırlar, metadata ve en fazla üç Eevee prova karesi üretir.
+Görsel olarak incele ve yalnız temizse `onay_imzasi` ile ikinci çağrı yap.
+Kilit değişirse eski onay reddedilir. Taslakta yalnız viewport kareleri,
+finalde onaylı snapshot. Blender işi için helper'ın tüm-MP4 cache'i ve
+final ön ısıtması kapalı; Blender ve Remotion sahne cache'leri korunur.
+`adima_don BLENDER_KURULUM` yalnız görsel onayı/video kaydını sıfırlar,
+ses ve sahne planına dokunmaz. Yalnız değişen niyetleri/medyayı yenile.
+Blender exe: kanal üretici secenekler.blender.yol veya YT_BLENDER_EXE;
+MCP portu secenekler.blender.mcpPort (varsayılan 9876, yalnız loopback TCP
+erişim testi; gerçek MCP yanıtı değildir). Geometri/kamera-içi denetimi,
+otomatik viewport manifest üretimi ve snapshot disk kotası henüz yok.

@@ -292,6 +292,8 @@ function hukumVer(olcum, beklenen = {}, ayar = {}) {
 }
 
 // ---------------------------------------------------------------- modül
+const blenderIs = require("./blender-is.js");
+
 function olustur({ repoKok, yuklemeDir, ciktiDir, ffmpeg = "ffmpeg", ffprobe = "ffprobe", gunluk = console.log }) {
   const aktif = new Map(); // isId → { surec, iptal }
   const surecBaglami = new AsyncLocalStorage();
@@ -419,7 +421,7 @@ function olustur({ repoKok, yuklemeDir, ciktiDir, ffmpeg = "ffmpeg", ffprobe = "
     return [...bas, ...satirlar, ...son, ""].join("\n");
   }
 
-  function komutCalistir(paket, ad, degiskenler, { sinirMs = 5 * 60 * 1000, satir = null, isId = null, surecAl = null } = {}) {
+  function komutCalistir(paket, ad, degiskenler, { sinirMs = 5 * 60 * 1000, satir = null, isId = null, surecAl = null, ekArg = [] } = {}) {
     return new Promise((resolve, reject) => {
       const kalip = paket.tanim.komutlar[ad];
       if (!kalip) { reject(new Error(`üretici paketinde "${ad}" komutu yok`)); return; }
@@ -427,7 +429,7 @@ function olustur({ repoKok, yuklemeDir, ciktiDir, ffmpeg = "ffmpeg", ffprobe = "
       const exe = args[0] === "node" ? process.execPath : args[0];
       let p;
       try {
-        p = spawn(exe, args.slice(1), { cwd: paket.proje, windowsHide: true, detached: process.platform !== "win32", stdio: ["ignore", "pipe", "pipe"],
+        p = spawn(exe, [...args.slice(1), ...ekArg], { cwd: paket.proje, windowsHide: true, detached: process.platform !== "win32", stdio: ["ignore", "pipe", "pipe"],
           env: Object.assign({}, process.env, { URETICI_KANAL: paket.kanal }) });
       } catch (e) { reject(new Error(`"${ad}" komutu başlatılamadı: ${e.message}`)); return; }
       if (isId) aktif.set(isId, Object.assign(aktif.get(isId) || {}, { surec: p }));
@@ -634,6 +636,7 @@ function olustur({ repoKok, yuklemeDir, ciktiDir, ffmpeg = "ffmpeg", ffprobe = "
     const d = dizin(isId);
     const planAsil = path.join(d, "plan.json");
     if (!fs.existsSync(planAsil)) return { basladi: false, sebep: "plan yok" };
+    if (blenderIs.sahneler(jsonOkuDosya(planAsil)).length) return {basladi:false,sebep:"Blender finali yalnız taslak onayından sonra"};
     const anahtar = sessizRenderCacheAnahtari(planAsil, paket, profil);
     const cacheVideo = path.join(renderCacheDizini, anahtar + ".mp4");
     if (await cacheVideoGecerliMi(cacheVideo, profil)) return { basladi: false, sebep: "hazır" };
@@ -682,7 +685,7 @@ function olustur({ repoKok, yuklemeDir, ciktiDir, ffmpeg = "ffmpeg", ffprobe = "
   }
 
   // ---------------------------------------------------------------- iş akışı
-  async function derle(isId, paket, { taslak, zamanlama, secenekler }) {
+  async function derle(isId, paket, { taslak, zamanlama, secenekler, isKlasor }) {
     if (aktif.has(isId)) throw new Error("render sürerken plan değiştirilemez");
     const d = dizin(isId);
     fs.mkdirSync(d, { recursive: true });
@@ -691,7 +694,7 @@ function olustur({ repoKok, yuklemeDir, ciktiDir, ffmpeg = "ffmpeg", ffprobe = "
     fs.writeFileSync(yol("zamanlama.json"), JSON.stringify(zamanlama || {}, null, 1));
     fs.writeFileSync(yol("secenekler.json"), JSON.stringify(Object.assign({}, paket.secenekler, secenekler || {}), null, 1));
     fs.writeFileSync(yol("paket.json"), JSON.stringify({ kanal: paket.kanal, proje: paket.proje, tanim: paket.tanim,
-      secenekler: Object.assign({}, paket.secenekler, secenekler || {}) }, null, 1));
+      secenekler: Object.assign({}, paket.secenekler, secenekler || {}), ...(isKlasor?{blenderIsKlasor:isKlasor}:{}) }, null, 1));
     try { fs.rmSync(yol("plan.json"), { force: true }); } catch (e) {}
     if (!paket.tanim.komutlar.derle) {
       // Derleme adımı olmayan paket: taslak doğrudan plandır.
@@ -713,13 +716,23 @@ function olustur({ repoKok, yuklemeDir, ciktiDir, ffmpeg = "ffmpeg", ffprobe = "
     return sonuc;
   }
 
+  const blenderPlanVar=isId=>blenderIs.sahneler(jsonOkuDosya(path.join(dizin(isId),"plan.json"))).length>0;
+  function blenderKok(isId,paket) {
+    return path.join(path.dirname(kontrolDizini(isId,paket,paket.blenderIsKlasor)),"blender");
+  }
+  async function blenderKilit(isId,paket,imza) {
+    if(!blenderPlanVar(isId))return null;
+    return blenderIs.kilitDogrula(dizin(isId),blenderKok(isId,paket),paket,imza);
+  }
+
   /** Planı tam video oluşturmadan düşük çözünürlüklü sahne kareleriyle sınar. */
-  async function preflight(isId, paket, profilAdi = "taslak") {
+  async function preflight(isId, paket, profilAdi = "taslak", blenderImza) {
     const plan = path.join(dizin(isId), "plan.json");
     if (!fs.existsSync(plan)) return { ok: false, planYok: true, hatalar: ["plan yok"], uyarilar: [] };
     const profil = renderProfili(paket, profilAdi);
     const ayar = storyboardQcAyari(profil.tarama?.storyboardQc);
-    if (!ayar.etkin) return { ok: true, atlandi: true, hatalar: [], uyarilar: [], ozet: null };
+    const bKilit=await blenderKilit(isId,paket,blenderImza);
+    if (!ayar.etkin && !bKilit) return { ok: true, atlandi: true, hatalar: [], uyarilar: [], ozet: null };
     if (!paket.tanim.komutlar.preflight) return { ok: false, hatalar: ["storyboard QC açık fakat üretici paketinde komutlar.preflight yok"], uyarilar: [] };
     const klasor = path.join(dizin(isId), "preflight");
     fs.mkdirSync(klasor, { recursive: true });
@@ -727,7 +740,7 @@ function olustur({ repoKok, yuklemeDir, ciktiDir, ffmpeg = "ffmpeg", ffprobe = "
     const tabanGenislik = Number(paket.tanim.video?.genislik) || profil.genislik;
     fs.writeFileSync(ayarYol, JSON.stringify(Object.assign({}, ayar, { scale: Math.min(1, profil.genislik / tabanGenislik) }), null, 1));
     const r = await komutCalistir(paket, "preflight", { plan, storyboard: klasor, ayar: ayarYol, profil: profil.ad,
-      genislik: profil.genislik, yukseklik: profil.yukseklik, fps: profil.fps, ao: profil.ao }, { sinirMs: 10 * 60 * 1000 });
+      genislik: profil.genislik, yukseklik: profil.yukseklik, fps: profil.fps, ao: profil.ao }, { sinirMs: 10 * 60 * 1000, ekArg:blenderIs.cli(bKilit,"preflight") });
     const sonuc = sonucSatiri(r.stdout) || { ok: false, hatalar: [r.stderr.slice(-500).replace(/\s+/g, " ") || "preflight sonucu okunamadı"], uyarilar: [] };
     const kayit = Object.assign({}, sonuc, { profil: profil.ad, tarih: new Date().toISOString() });
     fs.writeFileSync(path.join(dizin(isId), "preflight.json"), JSON.stringify(kayit, null, 1));
@@ -748,7 +761,7 @@ function olustur({ repoKok, yuklemeDir, ciktiDir, ffmpeg = "ffmpeg", ffprobe = "
     return surecBaglami.run(isId, () => uretim(isId, paket, secenekler));
   }
 
-  async function uretim(isId, paket, { dosyaAdi, isKlasor, profil: profilAdi = "final" }) {
+  async function uretim(isId, paket, { dosyaAdi, isKlasor, profil: profilAdi = "final", blenderImza }) {
     const d = dizin(isId);
     const yol = (ad) => path.join(d, ad);
     const derleme = jsonOkuDosya(yol("derleme.json"), {}) || {};
@@ -763,7 +776,9 @@ function olustur({ repoKok, yuklemeDir, ciktiDir, ffmpeg = "ffmpeg", ffprobe = "
       const ham = yol("video-ham.mp4");
       try { fs.rmSync(ham, { force: true }); } catch (e) {}
       const sinirMs = Math.max(30, Number(tanim.sinirDk) || Math.ceil(((ozet.sure || 600) / 60) * 12) + 20) * 60 * 1000;
-      const cacheAnahtari = sessizRenderCacheAnahtari(yol("plan.json"), paket, profil);
+      const bKilit=await blenderKilit(isId,paket,blenderImza);
+      // Blender own media/segment caches are authoritative; never reuse whole helper MP4.
+      const cacheAnahtari = bKilit ? null : sessizRenderCacheAnahtari(yol("plan.json"), paket, profil);
       const cacheVideo = path.join(renderCacheDizini, cacheAnahtari + ".mp4");
       renderCacheTemizle();
       // Aynı planın bu profili arkada çiziliyorsa (ön ısıtma) bitmesi beklenir; başka her ön ısıtma durur.
@@ -775,7 +790,7 @@ function olustur({ repoKok, yuklemeDir, ciktiDir, ffmpeg = "ffmpeg", ffprobe = "
         iptalMi();
       } else onIsitmaDurdur();
       let cacheKullanildi = false;
-      if (await cacheVideoGecerliMi(cacheVideo, profil)) {
+      if (!bKilit && await cacheVideoGecerliMi(cacheVideo, profil)) {
         fs.copyFileSync(cacheVideo, ham);
         cacheKullanildi = true;
         durumYaz(isId, { ilerleme: 1, cache: "tam" });
@@ -785,7 +800,7 @@ function olustur({ repoKok, yuklemeDir, ciktiDir, ffmpeg = "ffmpeg", ffprobe = "
           plan: yol("plan.json"), video: ham, profil: profil.ad, genislik: profil.genislik,
           yukseklik: profil.yukseklik, fps: profil.fps, ao: profil.ao, crf: profil.crf, es: profil.es,
         }, {
-          sinirMs, isId,
+          sinirMs, isId, ekArg:blenderIs.cli(bKilit,profil.ad),
           satir: (s) => {
             const m = s.match(/^ILERLEME\s+([\d.]+)/);
             if (m && Date.now() - sonYazim > 2000) { sonYazim = Date.now(); durumYaz(isId, { ilerleme: Math.min(1, Number(m[1])) }); }
@@ -794,6 +809,8 @@ function olustur({ repoKok, yuklemeDir, ciktiDir, ffmpeg = "ffmpeg", ffprobe = "
         iptalMi();
         if (r.kod !== 0 || !fs.existsSync(ham)) throw new Error("render başarısız: " + (r.stderr || r.stdout).slice(-700).replace(/\s+/g, " "));
         if (!(await cacheVideoGecerliMi(ham, profil))) throw new Error(`render çıktısı ${profil.genislik}×${profil.yukseklik}/${profil.fps} fps profiline uymuyor`);
+        if(bKilit) await blenderKilit(isId,paket,blenderImza);
+        if(!bKilit){
         fs.mkdirSync(renderCacheDizini, { recursive: true });
         const geciciCache = cacheVideo + "." + process.pid + ".tmp";
         fs.copyFileSync(ham, geciciCache);
@@ -801,6 +818,7 @@ function olustur({ repoKok, yuklemeDir, ciktiDir, ffmpeg = "ffmpeg", ffprobe = "
         catch (e) {
           if (!fs.existsSync(cacheVideo)) throw e;
           try { fs.rmSync(geciciCache, { force: true }); } catch (_) {}
+        }
         }
       }
       // 2. ses
@@ -990,13 +1008,29 @@ function olustur({ repoKok, yuklemeDir, ciktiDir, ffmpeg = "ffmpeg", ffprobe = "
       return true;
       } finally { yaziliyor.delete(isId); }
     }
+    if (["blendersahneleri","blenderdurum","blenderkilitle"].includes(islem)) {
+      if (!fs.existsSync(path.join(dizin(isId),"plan.json"))) { cevap(res,409,{ok:false,hata:"güncel plan yok"});return true; }
+      const paket=jsonOkuDosya(path.join(dizin(isId),"paket.json"));
+      if(!paket||paket.kanal!==veri.kanal){cevap(res,409,{ok:false,hata:"plan başka kanala ait"});return true;}
+      if(islem==="blenderkilitle") {
+        if(!mcpMi(req)){cevap(res,403,{ok:false,hata:"Blender prova/kilit yalnız MCP"});return true;}
+        if(aktif.size||yaziliyor.has(isId)){cevap(res,409,{ok:false,hata:"iş meşgul"});return true;}
+        yaziliyor.add(isId);
+        try{onIsitmaDurdur();cevap(res,200,{ok:true,blender:await blenderIs.kilitle(dizin(isId),blenderKok(isId,paket),paket,{onayImzasi:veri.onayImzasi})});}
+        finally{yaziliyor.delete(isId);}
+      }else{
+        const r=await blenderIs.durum(dizin(isId),blenderKok(isId,paket),paket);
+        cevap(res,200,{ok:true,blender:r});
+      }
+      return true;
+    }
     if (islem === "preflight") {
       if (aktif.has(isId) || yaziliyor.has(isId)) { cevap(res, 409, { ok: false, hata: "iş meşgul; preflight başlatılamaz" }); return true; }
       yaziliyor.add(isId);
       try {
         const paket = jsonOkuDosya(path.join(dizin(isId), "paket.json")) || paketCoz(veri.kanal);
         if (paket.kanal !== veri.kanal) { cevap(res, 409, { ok: false, hata: "plan başka kanala ait" }); return true; }
-        cevap(res, 200, { ok: true, preflight: await preflight(isId, paket, String(veri.profil || "taslak")) });
+        cevap(res, 200, { ok: true, preflight: await preflight(isId, paket, String(veri.profil || "taslak"),veri.blenderImza) });
         return true;
       } finally { yaziliyor.delete(isId); }
     }
@@ -1013,6 +1047,8 @@ function olustur({ repoKok, yuklemeDir, ciktiDir, ffmpeg = "ffmpeg", ffprobe = "
         if (a.iptal || a.revizyon !== revizyon || a.girdiImzasi !== veri.girdiImzasi || a.profil !== profil) { cevap(res, 409, { ok: false, hata: "başka render revizyonu/profili sürüyor; önce durdur" }); return true; }
         cevap(res, 200, { ok: true, zatenCalisiyor: true, revizyon, profil, girdiImzasi: a.girdiImzasi }); return true;
       }
+      // Validate before completed-render shortcut as well.
+      if(blenderPlanVar(isId))await blenderKilit(isId,paket,veri.blenderImza);
       const onceki = durumOku(isId);
       if (revizyon && onceki?.asama === "bitti" && onceki.revizyon === revizyon && onceki.girdiImzasi === veri.girdiImzasi && onceki.profil === profil && fs.existsSync(onceki.video || "")) {
         cevap(res, 200, { ok: true, zatenCalisiyor: true, tamamlandi: true, revizyon, profil, girdiImzasi: veri.girdiImzasi }); return true;
@@ -1028,7 +1064,7 @@ function olustur({ repoKok, yuklemeDir, ciktiDir, ffmpeg = "ffmpeg", ffprobe = "
       const a = { calisiyor: true, iptal: false, surec: null, revizyon, profil, girdiImzasi: veri.girdiImzasi };
       aktif.set(isId, a);
       durumYaz(isId, { asama: "render", revizyon: revizyon || null, profil, girdiImzasi: veri.girdiImzasi || null, ilerleme: 0, hata: null, video: null, rapor: null, baslangic: Date.now(), kanal: paket.kanal });
-      a.bitti = uret(isId, paket, { dosyaAdi: veri.dosyaAdi, isKlasor: veri.isKlasor, profil });
+      a.bitti = uret(isId, paket, { dosyaAdi: veri.dosyaAdi, isKlasor: veri.isKlasor, profil, blenderImza:veri.blenderImza });
       cevap(res, 200, { ok: true, basladi: true, revizyon, profil, girdiImzasi: veri.girdiImzasi });
       return true;
     }
@@ -1061,7 +1097,10 @@ function olustur({ repoKok, yuklemeDir, ciktiDir, ffmpeg = "ffmpeg", ffprobe = "
       const hedef = path.join(kontrolDir, `kare-${saniye.toFixed(2)}.jpg`);
       if (veri.kaynak === "plan") {
         if (!paket || !paket.tanim.komutlar.kare) { cevap(res, 400, { ok: false, hata: "üretici paketinde kare komutu yok" }); return true; }
-        const r = await komutCalistir(paket, "kare", { plan: path.join(dizin(isId), "plan.json"), saniye: String(saniye), kare: hedef }, { sinirMs: 6 * 60 * 1000 });
+        const kayitliPaket=jsonOkuDosya(path.join(dizin(isId),"paket.json"))||paket;
+        const bDurum=blenderPlanVar(isId)?await blenderIs.durum(dizin(isId),blenderKok(isId,kayitliPaket),kayitliPaket):null;
+        const bKilit=await blenderKilit(isId,kayitliPaket,bDurum?.imza);
+        const r = await komutCalistir(kayitliPaket, "kare", { plan: path.join(dizin(isId), "plan.json"), saniye: String(saniye), kare: hedef }, { sinirMs: 6 * 60 * 1000, ekArg:blenderIs.cli(bKilit,"kare") });
         if (r.kod !== 0 || !fs.existsSync(hedef)) { cevap(res, 200, { ok: false, hata: "kare çizilemedi: " + r.stderr.slice(-400).replace(/\s+/g, " ") }); return true; }
       } else {
         if (!d.video || !fs.existsSync(d.video)) { cevap(res, 409, { ok: false, hata: "bu işin bitmiş videosu yok (kaynak: \"plan\" ile plandan çizilebilir)" }); return true; }

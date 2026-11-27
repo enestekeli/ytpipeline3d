@@ -669,7 +669,7 @@ function mesajIsle(msg, sendResponse) {
       const ozet = cozum.ozet.join(" · ") + (planSonucu ? ` · ${planSonucu.not}` : "") + (cozum.not ? ` — not: ${cozum.not}` : "");
       await log.basari(j.durum, "Claude düzenledi: " + ozet, { jobId: j.id });
       cevapla({ ok: true, ozet,
-        sahne_plani: planSonucu ? { uyarilar: planSonucu.uyarilar, sonraki: planSonucu.sonraki } : undefined });
+        sahne_plani: planSonucu ? { uyarilar: planSonucu.uyarilar, sonraki: planSonucu.sonraki, blenderKurulum:planSonucu.blenderKurulum } : undefined });
     } else if (msg.tip === "artifactYenile") {
       // Kullanıcı "Buradan yeniden üret" dedi: iş ilgili duruma geri atılır,
       // stale flag'ler temizlenir. Kredi harcayan adımlar yine onay kapısından geçer.
@@ -769,6 +769,19 @@ function mesajIsle(msg, sendResponse) {
       await log.bilgi("SESLENDIRME", `var olan ses görevi işe bağlandı (task ${taskId}) — kredi harcanmaz`, { jobId: j.id });
       cevapla({ ok: true });
       ilerlet();
+    } else if (msg.tip === "blenderKilitle") {
+      const j=await state.bul(msg.id);
+      if(!j||j.durum!=="BLENDER_KURULUM"||calisiyor.has(j.id)){cevapla({ok:false,hata:"iş Blender kurulumunda değil veya meşgul"});return;}
+      if(["ses","altyazi","sahnePlani"].some(k=>j.artifacts?.[k]?.stale)){cevapla({ok:false,hata:"plan/ses güncel değil"});return;}
+      calisiyor.add(j.id);
+      try{
+        const b=await uretici.blenderDurum(j,state.jobKanalId(j));
+        if(!b.hazir||b.imza!==msg.imza)throw Error("Blender görsel onayı eksik/eski");
+        kodRenderTemizle(j);
+        delete j.kod_taslak_onayi;
+        j.blender_kilit={imza:b.imza};j.durum="KOD_RENDER";j.elleOnay=false;j.onayIstendi=false;
+        await state.kaydet(j);cevapla({ok:true});ilerlet();
+      }finally{calisiyor.delete(j.id);}
     } else if (msg.tip === "adimaDon") {
       const j = await state.bul(msg.id);
       if (!j) { cevapla({ ok: false, hata: "iş bulunamadı" }); return; }
@@ -897,8 +910,11 @@ async function sahnePlaniUygula(j, taslak) {
   kodRenderTemizle(j);
   j.elleOnay = false;
   j.onayIstendi = false;
+  delete j.blender_kilit;
+  delete j.kod_taslak_onayi;
+  const blenderKurulum=taslak.sahneler?.some(s=>s.tip==="blender")===true;
   const sonraki = "adima_don SAHNE_PLANI_YAZILIYOR (plan modele gitmeden derlenir, video yeniden üretilir)";
-  return { ok: true, uyarilar: derleme.uyarilar || [], sonraki,
+  return { ok: true, uyarilar: derleme.uyarilar || [], sonraki, blenderKurulum,
     not: `sahne planı derlendi (${o.sahne || "?"} sahne, ${(derleme.uyarilar || []).length} uyarı) — video için ${sonraki}` };
 }
 
@@ -1076,6 +1092,9 @@ const TAKILMA_MS = 5 * 60 * 1000;
 const ADIM_UZUN_MS = 15 * 60 * 1000;
 
 async function takilmaDurumu(j) {
+  if(j?.durum==="BLENDER_KURULUM"){
+    try{const b=await uretici.blenderDurum(j,state.jobKanalId(j));return b.blenderAcik?null:{sebep:"Blender açık değil veya MCP portu kapalı"};}catch(e){return {sebep:"Blender durumu okunamadı: "+e.message};}
+  }
   if (!j || BITMIS_DURUMLARI.includes(j.durum) || ONAY_DURUMLARI.has(j.durum)) return null;
   const simdi = Date.now();
   const dk = (ms) => Math.round(ms / 60000);
