@@ -568,7 +568,9 @@ export const GrafikLevha: SahneBilesen<GrafikLevhaP> = ({sn, p, kamera}) => {
 		// çubukta i. çubuğun boyu: tler varsa kendi zamanı, yoksa sıra ile
 		const cubukK = (i: number) => (kler ? kler[i] : Math.max(0, Math.min(1, son - i + 1)));
 		// para: "$197,554" (binlik ayraçlı, işaret başta); büyük sayılar binlik ayraçla
-		const sayi = (v: number) => (Number.isInteger(v) ? (Math.abs(v) >= 10000 ? v.toLocaleString('en-US') : String(v)) : v.toFixed(1));
+		// ondalık hane değerlerin kendisinden: 0.30 ve 0.060 gibi küçük değerler 0.1'e yuvarlanmaz (aynı grafikte aynı hane)
+		const ond = Math.min(3, Math.max(1, ...(p.degerler ?? []).map((d: number) => (Number.isInteger(d) ? 0 : (String(d).split('.')[1] ?? '').length))));
+		const sayi = (v: number) => (Number.isInteger(v) ? (Math.abs(v) >= 10000 ? v.toLocaleString('en-US') : String(v)) : v.toFixed(ond));
 		const deger = (v: number) => `${p.birim === '$' ? '$' : ''}${sayi(v)}${p.birim === '%' ? '%' : ''}`;
 		// eşik çizgisi (değerlerin arkasında; değer yazıları zeminli, çizgi onları kesmez)
 		if (p.esik && esikOp > 0) {

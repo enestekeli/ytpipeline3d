@@ -56,8 +56,8 @@ export const YanBahce: SahneBilesen<YanBahceP> = ({sn, sure, p, kamera}) => {
 	const capa = (n: string): V3 => {
 		if (n === 'a-yan') return [-uzA + 0.05, 3.0, 0.6];
 		if (n === 'b-yan') return [uzB - 0.05, 3.0, 0.6];
-		if (n === 'sinir') return [0, 0.1, EV_D / 2 + 1.2];
-		if (n === 'bahce') return [-uzA / 2, 0.1, EV_D / 2 - 0.6];
+		if (n === 'sinir') return [0, 0.1, EV_D / 2 - 0.4];
+		if (n === 'bahce') return [-uzA / 2, 0.1, 0];
 		if (n === 'b-on') return [bx, 4.2, EV_D / 2 + 0.05];
 		if (n === 'a-cam') {
 			const c = yanCam[0] ?? {u: 0, y: 3, w: 1, h: 1};
@@ -68,12 +68,31 @@ export const YanBahce: SahneBilesen<YanBahceP> = ({sn, sure, p, kamera}) => {
 	const panelAdet = Math.max(2, Math.min(6, p.paneller?.adet ?? 4));
 	const yanCam = sagCamlar(aPencere, EV_D);
 	const camPay = yanCam.reduce((a, c) => a + c.w * c.h, 0) / (EV_D * ESKI_EV_H);
-	const evEtiketi = (metin: string | undefined, x: number) => {
-		if (!metin) return null;
-		return (n: {x: number; y: number}) => <div key={metin} style={{position: 'absolute', left: n.x - 220, width: 440, top: n.y, textAlign: 'center', fontFamily: yazi, fontSize: 30, fontWeight: 800, color: PAFTA.grafit, letterSpacing: 1, opacity: ara(sn, [0.3, 0.8], [0, 1])}}>{metin}</div>;
+	type ZeminYazi = {k: string; ax: number; ay: number; metin: string; boy: number; renk: string; mono?: boolean; op: number; zemin: boolean};
+	/** Zemin yazılarını yerleştirir: istenen yerden başlar, öncekilerle çakışırsa aşağı (sonra yukarı) kayar; kayan yazıya kılavuz çizgisi. */
+	const yerlestir = (liste: ZeminYazi[]) => {
+		const kutular: {x0: number; y0: number; x1: number; y1: number}[] = [];
+		return liste.filter((z) => z.op > 0.01).map((z) => {
+			const g = Math.max(80, z.metin.length * z.boy * (z.mono ? 0.62 : 0.56) + 24);
+			const h = z.boy + 12;
+			let x0 = Math.max(24, Math.min(1896 - g, z.ax - g / 2));
+			let y0 = z.ay - h / 2;
+			const carpar = (a: {x0: number; y0: number; x1: number; y1: number}) => kutular.some((b) => a.x0 < b.x1 + 8 && a.x1 > b.x0 - 8 && a.y0 < b.y1 + 6 && a.y1 > b.y0 - 6);
+			for (let adim = 0; adim < 14; adim++) {
+				const dy = adim === 0 ? 0 : (adim % 2 ? 1 : -1) * Math.ceil(adim / 2) * (h + 8);
+				const k = {x0, y0: z.ay - h / 2 + dy, x1: x0 + g, y1: z.ay + h / 2 + dy};
+				if (k.y1 > 880) continue;
+				if (!carpar(k)) { y0 = k.y0; break; }
+			}
+			const kutu = {x0, y0, x1: x0 + g, y1: y0 + h};
+			kutular.push(kutu);
+			const kaydi = Math.abs(y0 + h / 2 - z.ay) > 6;
+			return <React.Fragment key={z.k}>
+				{kaydi ? <svg width={1920} height={1080} style={{position: 'absolute', inset: 0, opacity: z.op}}><line x1={z.ax} y1={z.ay} x2={x0 + g / 2} y2={y0 + (y0 > z.ay ? 0 : h)} stroke={PAFTA.grafitAcik} strokeWidth={2} /><circle cx={z.ax} cy={z.ay} r={4} fill={PAFTA.grafitAcik} /></svg> : null}
+				<div style={{position: 'absolute', left: x0, top: y0, width: g, height: h, lineHeight: h + 'px', textAlign: 'center', fontFamily: z.mono ? MONO : yazi, fontSize: z.boy, fontWeight: 800, color: z.renk, letterSpacing: z.mono ? 0 : 1, opacity: z.op, background: z.zemin ? 'rgba(250,249,246,.92)' : 'transparent'}}>{z.metin}</div>
+			</React.Fragment>;
+		});
 	};
-	const aEt = evEtiketi(p.a.etiket, ax);
-	const bEt = evEtiketi(p.b?.etiket, bx);
 	return (
 		<Sahne3D
 			sn={sn}
@@ -85,18 +104,22 @@ export const YanBahce: SahneBilesen<YanBahceP> = ({sn, sure, p, kamera}) => {
 			golgeAlan={16}
 			ust={(_an, izd) => (
 				<>
-					{aEt ? aEt(izd([ax, 0, EV_D / 2 + 1.4])) : null}
-					{bEt ? bEt(izd([bx, 0, EV_D / 2 + 1.4])) : null}
-					{(p.bantlar ?? []).map((b, i) => {
-						const x = -((b.bas + b.son) / 2) * FT;
-						const n = izd([x, 0.05, EV_D / 2 + 0.9 + (i % 2) * 0.9]);
-						return <div key={'bt' + i} style={{position: 'absolute', left: n.x - 160, width: 320, top: n.y - 18, textAlign: 'center', fontFamily: yazi, fontSize: 32, fontWeight: 800, color: PAFTA.grafit, opacity: op(b.t + 0.3)}}><span style={{padding: '2px 10px', background: 'rgba(250,249,246,.9)'}}>{b.etiket}</span></div>;
-					})}
-					{p.olcu ? (() => {
-						const n = izd([-uzA / 2, 0.06, EV_D / 2 + 0.3]);
-						const dolu = sn >= p.olcu.t;
-						return <div style={{position: 'absolute', left: n.x - 120, width: 240, top: n.y + 8, textAlign: 'center', fontFamily: MONO, fontSize: 30, fontWeight: 700, color: dolu ? RENK.kirmizi : PAFTA.grafitAcik, opacity: op(p.olcu.bosT ?? p.olcu.t)}}><span style={{padding: '2px 10px', background: 'rgba(250,249,246,.92)'}}>{dolu ? p.olcu.metin : '?'}</span></div>;
-					})() : null}
+					{yerlestir([
+						// önce ölçü (sınıra en yakın, sayı), sonra bantlar (sınırdan dışa), en son ev adları
+						...(p.olcu ? [(() => {
+							const n = izd([-uzA / 2, 0.06, EV_D / 2 + 0.3]);
+							const dolu = sn >= p.olcu.t;
+							return {k: 'olcu', ax: n.x, ay: n.y + 26, metin: dolu ? p.olcu.metin : '?', boy: 30, renk: dolu ? RENK.kirmizi : PAFTA.grafitAcik, mono: true, op: op(p.olcu.bosT ?? p.olcu.t), zemin: true};
+						})()] : []),
+						...(p.bantlar ?? []).map((b, i) => {
+							const n = izd([-((b.bas + b.son) / 2) * FT, 0.05, EV_D / 2 + 1.0]);
+							return {k: 'bt' + i, ax: n.x, ay: n.y, metin: b.etiket, boy: 30, renk: PAFTA.grafit, op: op(b.t + 0.3), zemin: true};
+						}),
+						...([[p.a.etiket, ax], [p.b?.etiket, bx]] as [string | undefined, number][]).filter(([m]) => m).map(([m, x], i) => {
+							const n = izd([x, 0, EV_D / 2 + 1.4]);
+							return {k: 'ev' + i, ax: n.x, ay: n.y + 18, metin: m!, boy: 28, renk: PAFTA.grafit, op: ara(sn, [0.3, 0.8], [0, 1]), zemin: false};
+						}),
+					])}
 					{p.oran ? (() => {
 						const u = yumusat(ara(sn, [p.oran.t + 0.4, p.oran.t + 2.4], [0, 1]));
 						const sinir = p.oran.sinir ?? 0.25;

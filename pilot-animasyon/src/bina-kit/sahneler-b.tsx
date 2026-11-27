@@ -864,7 +864,7 @@ export const Sokak: SahneBilesen<SokakP> = ({sn, sure, p, kamera}) => {
 				const yb = p.yanBant;
 				const ybEt = yb?.etiket && xs[yb.ev - 1] !== undefined ? (() => {
 					const q = izd([xs[yb.ev - 1] + 3.3 + ((yb.genislik ?? 5) * 0.3048) / 2, 0.05, -4.4]);
-					return <div key="yb" style={{position: 'absolute', left: q.x - 140, width: 280, top: Math.min(q.y - 18, 780), textAlign: 'center', fontFamily: yazi, fontSize: 26, fontWeight: 800, color: PAFTA.grafit, opacity: op(yb.t + 0.4, yb.bitis)}}><span style={{padding: '2px 10px', background: 'rgba(250,249,246,.92)'}}>{yb.etiket}</span></div>;
+					return <div key="yb" style={{position: 'absolute', left: Math.max(30, Math.min(1610, q.x - 140)), width: 280, top: Math.min(q.y - 18, 780), textAlign: 'center', fontFamily: yazi, fontSize: 26, fontWeight: 800, color: PAFTA.grafit, opacity: op(yb.t + 0.4, yb.bitis)}}><span style={{padding: '2px 10px', background: 'rgba(250,249,246,.92)'}}>{yb.etiket}</span></div>;
 				})() : null;
 				return <>
 					{ybEt}
@@ -872,7 +872,7 @@ export const Sokak: SahneBilesen<SokakP> = ({sn, sure, p, kamera}) => {
 						const c = capa(e.n);
 						if (!c) return null;
 						const q = izd(c);
-						return <Etiket key={'se' + i} x={q.x} y={q.y} metin={e.metin} op={op(e.t, e.bitis)} yon={q.x > 960 ? 'sag' : 'sol'} uzak={110} boy={30} kutu />;
+						return <Etiket key={'se' + i} x={q.x} y={q.y} metin={e.metin} op={op(e.t, e.bitis)} yon={q.x > 1250 ? 'sol' : q.x < 670 ? 'sag' : q.x > 960 ? 'sag' : 'sol'} uzak={110} boy={30} kutu />;
 					})}
 				</>;
 			}}
