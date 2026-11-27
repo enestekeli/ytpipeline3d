@@ -24,7 +24,6 @@ Kısaca neyin nerede yaşadığı:
 - [ ] Yedekle (harici disk / bulut):
   - [ ] `kanallar\` klasörünün tamamı (profiller, promptlar, `isler\`, `referans\`, `secrets\`).
   - [ ] `%USERPROFILE%\.claude\projects\C--Users-Windows-Desktop-din\` (Claude Code hafızası).
-  - [ ] İsteğe bağlı: export bekleyen CapCut projeleri varsa onların klasörleri + `C:\ytp-bible`, `C:\ytp-biblia` (draft'lar medyaya bu yollardan bakar).
   - [ ] Yayınlanmamış final MP4 dosyaları (yüklenmediyse).
 
 ## 1. Araçlar
@@ -34,7 +33,6 @@ Kısaca neyin nerede yaşadığı:
 - [ ] FFmpeg + ffprobe PATH'te (bugün gyan.dev full build 2025-05-19). `ffmpeg -version`, `ffprobe -version`.
 - [ ] Python 3 (bugün 3.14) — yalnız test işlerindeki yerel TTS için: `pip install edge-tts`.
 - [ ] Google Chrome.
-- [ ] CapCut (masaüstü). Bir kez açıp kapat (klasörleri oluşsun).
 - [ ] Claude Code.
 - [ ] Kök ve `ffmpeg-helper` paketleri için npm kurulumu gerekmez. Remotion üreticisi için proje kökünde `npm ci --prefix pilot-animasyon` çalıştır. CI Node.js 22 kullanır.
 
