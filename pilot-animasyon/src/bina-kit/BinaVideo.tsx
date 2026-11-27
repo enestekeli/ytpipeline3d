@@ -11,6 +11,7 @@
  *            iki farklı 3D sahnede ÇİFT GÖRÜNTÜ verir; yalnız aynı kadrajlı sahneler arasında kullan)
  */
 import React from 'react';
+import {denetimAcik} from './denetim';
 import {AbsoluteFill, type CalculateMetadataFunction, Sequence, useCurrentFrame, useVideoConfig} from 'remotion';
 import {GunesAcisi, KatmanYakin, ParselPlan, SinirDuzlemi, VeriIzgara} from './sahneler-a';
 import {BaslikKarti, IsaretliEv, KesitSahne, MalzemeBloklari, NoktaHarita, Sokak, VurguSira} from './sahneler-b';
@@ -153,7 +154,8 @@ const Altyazi: React.FC<{satirlar: NonNullable<PlanSahne['altyazi']>; sn: number
 
 export const KARISMA_SN = 0.6;
 
-const SahneKap: React.FC<{s: PlanSahne; sonrakiGecis?: PlanSahne['gecis']; bolum: PlanSahne['bolum']; altyazi?: boolean; kimlik: KimlikTip}> = ({
+const SahneKap: React.FC<{i: number; s: PlanSahne; sonrakiGecis?: PlanSahne['gecis']; bolum: PlanSahne['bolum']; altyazi?: boolean; kimlik: KimlikTip}> = ({
+	i,
 	s,
 	sonrakiGecis,
 	bolum,
@@ -163,6 +165,7 @@ const SahneKap: React.FC<{s: PlanSahne; sonrakiGecis?: PlanSahne['gecis']; bolum
 	const frame = useCurrentFrame();
 	const {fps} = useVideoConfig();
 	const sn = frame / fps;
+	if (denetimAcik()) console.log('DENETIMSAHNE ' + JSON.stringify({i, tip: s.tip, frame}));
 	const Bilesen = SAHNE_TIPLERI[s.tip];
 	if (!Bilesen) throw new Error(`Bilinmeyen sahne tipi: ${s.tip}`);
 	const kart = KART_TIPLERI.has(s.tip);
@@ -238,7 +241,7 @@ export const BinaVideo: React.FC<{plan: Plan}> = ({plan}) => {
 		bas -= ortusme(s, i, fps);
 		const el = (
 			<Sequence key={i} from={bas} durationInFrames={kare} name={`${i + 1}. ${s.tip}`}>
-				<SahneKap s={s} sonrakiGecis={plan.sahneler[i + 1]?.gecis} bolum={bolum} altyazi={plan.altyazi} kimlik={kimlik} />
+				<SahneKap i={i} s={s} sonrakiGecis={plan.sahneler[i + 1]?.gecis} bolum={bolum} altyazi={plan.altyazi} kimlik={kimlik} />
 			</Sequence>
 		);
 		bas += kare;

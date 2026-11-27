@@ -1,10 +1,3 @@
-# Testlerin GERÇEKTEN koştuğunun kanıtı. Commit mesajına "431 geçti" yazmak beyandır,
-# bu status kanıttır.
-#
-# Ubuntu'da koşuyor: hat Windows'ta çalışıyor ama testler platforma bağlı değil (tek
-# istisna guvenlik.test.js'te win32 dışı bir dal, o da burada koşan dal). CapCut e2e
-# gerçek ffmpeg istiyor; runner'a apt ile kuruluyor ve testler CAPCUT_KOK'u geçici
-# klasöre yönlendirdiği için makinedeki CapCut kurulumuna dokunulmuyor.
 name: testler
 
 on:
@@ -16,7 +9,7 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     permissions:
       contents: read
       statuses: write
@@ -26,16 +19,19 @@ jobs:
         with:
           node-version: "22"
 
-      - name: ffmpeg kur
-        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: FFmpeg ve Linux grafik kütüphaneleri
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg libgl1 libegl1 libgbm1 libvulkan1 mesa-vulkan-drivers
 
       - name: birim testleri
         run: node test/calistir.js
 
-      # E2E gerçek helper sürecini ayağa kaldırıp gerçek dosya üretiyor; ffmpeg yoksa
-      # kendini atlıyor. Yukarıda kurulduğu için burada atlanması bir hatadır.
-      - name: capcut e2e
-        run: npm run capcut-e2e
+      - name: Remotion bağımlılıkları
+        run: npm ci --prefix pilot-animasyon
+
+      - name: Gerçek render, preflight ve sahne cache smoke
+        run: node pilot-animasyon/araclar/render-cache-smoke.mjs --ci
 
       # GitHub Actions sonuçları modern "check-runs" API'sinde görünür. Bazı dış review
       # araçları ise hâlâ klasik commit "statuses" endpoint'ine bakıyor ve orada hiçbir

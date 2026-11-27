@@ -10,6 +10,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {tipSurumleri} from './kaynak-surum.mjs';
+import {globalGorselGirdi} from './render-cache-girdi.mjs';
+import {ornekleriHazirla, telemetriSorunlari} from './preflight-ornek.mjs';
 
 const KOK = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const arg = (ad) => { const i = process.argv.indexOf(`--${ad}`); return i >= 0 ? process.argv[i + 1] : undefined; };
@@ -30,76 +32,79 @@ const kurallar = new Set(Array.isArray(ayar.kurallar) && ayar.kurallar.length
 const kuralAcik = (...adlar) => adlar.some((ad) => kurallar.has(ad));
 const scale = Math.max(0.2, Math.min(1, Number(ayar.scale) || 0.5));
 const fps = Number(plan.fps) || 30;
-const ORTUSME = {karisma: 0.6, aydinger: 0.8};
+const gl = process.env.YT_RENDER_GL || 'angle';
+const timeoutInMilliseconds = Math.max(30000, Number(process.env.YT_RENDER_TIMEOUT_MS) || 30000);
+const es = Math.max(1, Math.min(4, Math.floor(Number(process.env.YT_PREFLIGHT_CONCURRENCY) || 4)));
 fs.mkdirSync(cikti, {recursive: true});
 for (const ad of fs.readdirSync(cikti)) if (/^(s\d+-o\d+\.png|manifest\.json)$/.test(ad)) fs.rmSync(path.join(cikti, ad), {force: true});
 
-let bas = 0;
-const sahneler = (plan.sahneler || []).map((s, i) => {
-	if (i > 0) bas -= ORTUSME[s.gecis] ?? 0;
-	const x = {i, tip: s.tip, bas, bit: bas + Number(s.sure || 0)};
-	bas = x.bit;
-	return x;
-});
-const kareler = sahneler.flatMap((s) => oranlar.map((oran, ornek) => ({...s, oran, ornek, t: s.bas + (s.bit - s.bas) * oran})));
+const {sahneler, kareler, uyarilar: ornekUyarilari} = ornekleriHazirla(plan, oranlar);
 const guvenli = Array.isArray(ayar.guvenliAlanlar) ? ayar.guvenliAlanlar : [];
 const kesisir = (a, b) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
 const pxAlan = (a) => ({x0: Number(a.x) * 1920, y0: Number(a.y) * 1080, x1: (Number(a.x) + Number(a.w)) * 1920, y1: (Number(a.y) + Number(a.h)) * 1080});
 const bulgular = [];
 const hatalar = [];
-const uyarilar = [];
+const uyarilar = [...ornekUyarilari];
 
+let tarayici = null;
 try {
 	const serveUrl = await bundle({entryPoint: path.join(KOK, 'src/index.tsx')});
 	const inputProps = {plan: {...plan, _render: {profil: 'taslak', ao: 'medium'}}, denetim: true};
-	const composition = await selectComposition({serveUrl, id: 'KanalVideo', inputProps});
+	tarayici = await openBrowser('chrome', {chromiumOptions: {gl}, logLevel: 'error'});
+	const composition = await selectComposition({serveUrl, id: 'KanalVideo', inputProps, puppeteerInstance: tarayici, chromiumOptions: {gl}, timeoutInMilliseconds});
 	// Kare önbelleği: sahne + komşusu + tip kaynak özeti + mutlak kare + bölüm bağlamı + o andaki
 	// altyazı aynıysa kare ve denetim kayıtları yeniden üretilmez. Kareler 4'erli, tek tarayıcıda alınır.
-	const surum = tipSurumleri(KOK, ['araclar/plan-preflight.mjs']);
+	const surum = tipSurumleri(KOK, ['araclar/plan-preflight.mjs', 'araclar/preflight-ornek.mjs']);
 	const onbDizin = path.join(KOK, '.render-cache', 'preflight');
 	fs.mkdirSync(onbDizin, {recursive: true});
 	const bolumBaglami = (i) => plan.sahneler.slice(0, i + 1).map((s, n) => (s.tip === 'pafta' || s.bolum !== undefined ? {n, tip: s.tip, p: s.tip === 'pafta' ? s.p : undefined, bolum: s.bolum} : null)).filter(Boolean);
-	let tarayici = null;
-	const tarayiciAl = async () => (tarayici ??= await openBrowser('chrome', {logLevel: 'error'}));
 	let isabet = 0;
 	const kareIsle = async (k) => {
 		const dosya = path.join(cikti, `s${String(k.i + 1).padStart(3, '0')}-o${k.ornek + 1}.png`);
-		const frame = Math.max(0, Math.min(composition.durationInFrames - 1, Math.round(k.t * fps)));
-		const anahtar = createHash('sha256').update(JSON.stringify({v: 1, scale, frame, kimlik: plan.kimlik, baslik: plan.baslik, altyazi: plan.altyazi ? true : false,
+		const frame = Math.max(0, Math.min(composition.durationInFrames - 1, k.frame));
+		const anahtar = createHash('sha256').update(JSON.stringify({v: 3, gl, scale, fps, frame, global: globalGorselGirdi(plan),
 			sahne: plan.sahneler[k.i], onceki: plan.sahneler[k.i - 1] || null, sonrakiGecis: plan.sahneler[k.i + 1]?.gecis,
 			tip: [surum.tip(plan.sahneler[k.i - 1]?.tip), surum.tip(plan.sahneler[k.i].tip)], bolum: bolumBaglami(k.i)})).digest('hex');
 		const png = path.join(onbDizin, anahtar + '.png');
 		const kayit = path.join(onbDizin, anahtar + '.json');
 		if (fs.existsSync(png) && fs.existsSync(kayit)) {
-			isabet++;
-			fs.copyFileSync(png, dosya);
-			return {k, dosya, ...JSON.parse(fs.readFileSync(kayit, 'utf8'))};
+			try {
+				const veri = JSON.parse(fs.readFileSync(kayit, 'utf8'));
+				if (!telemetriSorunlari(k, veri).length && Array.isArray(veri.ikiD) && Array.isArray(veri.capa3D) && fs.statSync(png).size > 0) {
+					isabet++; fs.copyFileSync(png, dosya); return {k, dosya, ...veri};
+				}
+			} catch { /* bozuk cache yeniden çizilir */ }
 		}
 		const ikiD = [];
 		const ucD = [];
 		const capa3D = [];
+		const sahneLog = [];
+		let logHatasi = false;
 		await renderStill({
-			composition, serveUrl, inputProps, output: dosya, frame, scale, puppeteerInstance: await tarayiciAl(),
+			composition, serveUrl, inputProps, output: dosya, frame, scale, puppeteerInstance: tarayici, chromiumOptions: {gl}, timeoutInMilliseconds,
 			onBrowserLog: (log) => {
-				const m = String(log.text ?? '').match(/^(DENETIM2D|DENETIM3D|DENETIMCAPA)\s+(.+)$/);
+				const m = String(log.text ?? '').match(/^(DENETIM2D|DENETIM3D|DENETIMCAPA|DENETIMSAHNE)\s+(.+)$/);
 				if (!m) return;
-				try { (m[1] === 'DENETIM2D' ? ikiD : m[1] === 'DENETIM3D' ? ucD : capa3D).push(JSON.parse(m[2])); } catch {}
+				try { (m[1] === 'DENETIM2D' ? ikiD : m[1] === 'DENETIM3D' ? ucD : m[1] === 'DENETIMSAHNE' ? sahneLog : capa3D).push(JSON.parse(m[2])); } catch { logHatasi = true; }
 			},
 		});
-		try { fs.copyFileSync(dosya, png); fs.writeFileSync(kayit, JSON.stringify({ikiD, ucD, capa3D})); } catch {}
-		return {k, dosya, ikiD, ucD, capa3D};
+		const veri = {ikiD, ucD, capa3D, sahneLog, logHatasi};
+		if (!telemetriSorunlari(k, veri).length) try { fs.copyFileSync(dosya, png); fs.writeFileSync(kayit, JSON.stringify(veri)); } catch {}
+		return {k, dosya, ...veri};
 	};
 	const sonuclar = new Array(kareler.length);
 	let sira = 0;
 	const isci = async () => { while (sira < kareler.length) { const j = sira++; sonuclar[j] = await kareIsle(kareler[j]); } };
-	try { await Promise.all(Array.from({length: Math.min(4, kareler.length)}, isci)); }
-	finally { if (tarayici) await Promise.race([tarayici.close({silent: true}).catch(() => {}), new Promise((r) => setTimeout(r, 5000))]); }
+	const isciSonuclari = await Promise.allSettled(Array.from({length: Math.min(es, kareler.length)}, isci));
+	const red = isciSonuclari.find(r => r.status === 'rejected');
+	if (red) throw red.reason;
 	console.error(`PREFLIGHT_ONBELLEK hit=${isabet} miss=${kareler.length - isabet}`);
-	for (const {k, dosya, ikiD, ucD, capa3D} of sonuclar) {
+	for (const sonuc of sonuclar) {
+		const {k, dosya, ikiD, ucD, capa3D} = sonuc;
 		const tumEtiketKayitlari = ikiD.flat().filter((x) => x);
 		const etiketHam = tumEtiketKayitlari.filter((x) => Number(x.op) > 0.5);
 		const etiketler = [...new Map(etiketHam.map((x) => [`${x.metin}|${[x.x0,x.y0,x.x1,x.y1].map((n)=>Number(n).toFixed(1)).join('|')}`, x])).values()];
-		const sorun = [];
+		const sorun = telemetriSorunlari(k, sonuc);
 		for (let a = 0; a < etiketler.length; a++) {
 			const e = etiketler[a];
 			if (kuralAcik('capa_gorunurlugu') && Number(e.hamOp ?? e.op) > 0.5 && e.capaKadrajda === false && Number(e.op) > 0.5) sorun.push({tur: 'capa_kadraj_disinda', metin: e.metin});
@@ -107,11 +112,12 @@ try {
 			if (kuralAcik('etiket_cakismasi')) for (let b = a + 1; b < etiketler.length; b++) if (kesisir(e, etiketler[b])) sorun.push({tur: 'etiket_cakismasi', a: e.metin, b: etiketler[b].metin});
 			if (kuralAcik('altyazi_guvenli_alani', 'guvenli_alan')) for (const z of guvenli) if (kesisir(e, pxAlan(z))) sorun.push({tur: 'guvenli_alan', metin: e.metin, alan: z.ad || 'alan'});
 		}
-		const carpismalar = [...new Map(ucD.flatMap((x) => Array.isArray(x?.carpisma) ? x.carpisma : []).map((x) => [JSON.stringify(x), x])).values()];
+		const gecerli3D = ucD.filter(x => x?.frame === k.yerelFrame);
+		const carpismalar = [...new Map(gecerli3D.flatMap((x) => Array.isArray(x?.carpisma) ? x.carpisma : []).map((x) => [JSON.stringify(x), x])).values()];
 		const carpisma3d = carpismalar.length;
 		if (carpisma3d) sorun.push({tur: 'geometri_kesismesi', adet: carpisma3d});
 		const sonCapaDurumu = new Map();
-		for (const x of capa3D.flat()) if (x?.ad) sonCapaDurumu.set(x.ad, x);
+		for (const x of capa3D.flat()) if (x?.ad && x.frame === k.yerelFrame) sonCapaDurumu.set(x.ad, x);
 		if (kuralAcik('capa_gorunurlugu')) for (const x of sonCapaDurumu.values()) if (x && x.gorunur === false) {
 			// Örtülü/kadraj dışı çapa kabul edilmez; fakat etiketi ortak katman gerçekten gizlediyse
 			// ekranda asılı bir kılavuz kalmaz. hamOp görünmek istediğini, op son görünürlüğü taşır.
@@ -122,7 +128,7 @@ try {
 			const guvenleGizli = !!bagli && Number(bagli.op) <= 0.5 && !x.ortulu;
 			if (!guvenleGizli) sorun.push({tur: x.ortulu ? (bagli ? 'etiket_gizlendi_capa_ortulu' : 'capa_ortulu') : 'capa_kadraj_disinda', metin: bagli?.metin ?? x.ad});
 		}
-		const kameraIcinde = ucD.reduce((n, x) => n + (Array.isArray(x?.kameraIcinde) ? x.kameraIcinde.length : 0), 0);
+		const kameraIcinde = gecerli3D.reduce((n, x) => n + (Array.isArray(x?.kameraIcinde) ? x.kameraIcinde.length : 0), 0);
 		if (kuralAcik('kamera_geometrisi') && kameraIcinde) sorun.push({tur: 'kamera_geometri_icinde', adet: kameraIcinde});
 		bulgular.push({sahne: k.i, tip: k.tip, ornek: k.ornek, oran: k.oran, t: +k.t.toFixed(3), dosya, etiket: etiketler.length,
 			geometri: carpismalar.slice(0, 60), sorun});
@@ -133,11 +139,13 @@ try {
 	}
 } catch (e) {
 	hatalar.push(`preflight render failed: ${e.message}`);
+} finally {
+	if (tarayici) await Promise.race([tarayici.close({silent: true}).catch(() => {}), new Promise(r => setTimeout(r, 5000))]);
 }
 
-const manifest = {surum: 1, plan: path.resolve(planYol), oranlar, kurallar: [...kurallar], guvenliAlanlar: guvenli, sahneler, kareler: bulgular, hatalar: [...new Set(hatalar)], uyarilar: [...new Set(uyarilar)]};
+const manifest = {surum: 2, plan: path.resolve(planYol), oranlar, kurallar: [...kurallar], guvenliAlanlar: guvenli, sahneler, kareler: bulgular, hatalar: [...new Set([...hatalar, ...(bulgular.length !== kareler.length || !kareler.length ? ['preflight kare kapsamı eksik'] : [])])], uyarilar: [...new Set(uyarilar)]};
 const manifestYol = path.join(cikti, 'manifest.json');
 fs.writeFileSync(manifestYol, JSON.stringify(manifest, null, 1));
 console.log(`SONUC ${JSON.stringify({ok: manifest.hatalar.length === 0, hatalar: manifest.hatalar, uyarilar: manifest.uyarilar, ozet: {manifest: manifestYol, klasor: path.resolve(cikti), kare: bulgular.length, sahne: sahneler.length}})}`);
 // Açık tarayıcı tutamakları süreci ayakta tutmasın.
-process.exit(0);
+process.exit(manifest.hatalar.length ? 1 : 0);
