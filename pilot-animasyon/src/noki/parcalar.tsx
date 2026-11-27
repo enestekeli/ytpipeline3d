@@ -428,7 +428,21 @@ const kirmaCatiGeo = (W: number, D: number, o: number, egim: number) => {
 };
 
 /** kar: çatıda kar örtüsü; buz: saçak kenarında buz sırtı + sarkıtlar (yalnız beşik çatı; kırma çatıda yok sayılır). */
-export const EskiEv: React.FC<{k: V3; w?: number; d?: number; tip?: 'kirma' | 'beşik'; don?: number; saydam?: number; kar?: boolean; buz?: boolean; o?: number; yan?: number; leke?: number; baca?: boolean; pvc?: boolean; metalBoru?: boolean; kutuBaca?: boolean; tuglaOn?: boolean; tuglaTum?: boolean}> = ({
+/** Bir duvarın pencere düzeni: normal (evin olağan pencereleri), az (iki dar uzun pencere), yok (çıplak duvar),
+ *  camDuvar (zemin katta duvar boyu cam, üstte iki geniş pencere), cok (her katta iki-dört pencere). */
+export type PencereDuzeni = 'normal' | 'az' | 'yok' | 'camDuvar' | 'cok';
+export type EvPencereleri = {on?: PencereDuzeni; sag?: PencereDuzeni; sol?: PencereDuzeni; arka?: PencereDuzeni};
+
+/** Bir yüzün pencereleri, yüzün kendi ekseninde: u = yüz boyunca (m, merkez 0), uzunluk L; y yukarı. */
+const yuzPencereleri = (duzen: PencereDuzeni, L: number, onYuz: boolean): {u: number; y: number; w: number; h: number}[] => {
+	if (duzen === 'yok') return [];
+	if (duzen === 'az') return [{u: -L * 0.16, y: 3.25, w: 0.42, h: 1.55}, {u: L * 0.16, y: 3.25, w: 0.42, h: 1.55}];
+	if (duzen === 'camDuvar') return [{u: onYuz ? 0.55 : 0, y: 0.55, w: onYuz ? L - 2.6 : L - 1.0, h: 2.35}, {u: -L * 0.24, y: 3.6, w: L * 0.3, h: 1.25}, {u: L * 0.24, y: 3.6, w: L * 0.3, h: 1.25}];
+	if (duzen === 'cok') return [-0.33, -0.11, 0.11, 0.33].map((f) => ({u: f * L, y: 3.7, w: Math.min(1.2, L * 0.16), h: 1.0})).concat([{u: (onYuz ? 0.05 : -0.22) * L, y: 0.85, w: L * 0.2, h: 1.3}, {u: 0.3 * L, y: 0.85, w: L * 0.18, h: 1.3}]);
+	return [{u: -L * 0.2, y: 3.7, w: Math.min(1.7, L * 0.24), h: 1.0}, {u: L * 0.2, y: 3.7, w: Math.min(1.7, L * 0.24), h: 1.0}, {u: onYuz ? L * 0.13 : 0, y: 0.75, w: Math.min(2.4, L * 0.32), h: 1.8}];
+};
+
+export const EskiEv: React.FC<{k: V3; w?: number; d?: number; tip?: 'kirma' | 'beşik'; don?: number; saydam?: number; kar?: boolean; buz?: boolean; o?: number; yan?: number; leke?: number; baca?: boolean; pvc?: boolean; metalBoru?: boolean; kutuBaca?: boolean; tuglaOn?: boolean; tuglaTum?: boolean; pencereler?: EvPencereleri}> = ({
 	k,
 	w = 7.6,
 	d = 6.8,
@@ -445,6 +459,7 @@ export const EskiEv: React.FC<{k: V3; w?: number; d?: number; tip?: 'kirma' | 'b
 	kutuBaca = false,
 	tuglaOn = false,
 	tuglaTum = false,
+	pencereler,
 }) => {
 	// tuğla kaplamanın kalınlığı: ön duvar öğeleri (pencere, kapı) bunun önüne çıkar
 	const tk = tuglaOn || tuglaTum ? 0.1 : 0;
@@ -550,15 +565,19 @@ export const EskiEv: React.FC<{k: V3; w?: number; d?: number; tip?: 'kirma' | 'b
 					))}
 				</group>
 			) : null}
-			{/* pencereler (turuncu çerçeve); tuğla cephede tuğlanın önüne çıkar */}
-			<Pencere eski w={1.7} h={1.0} k={[-1.6, 3.7, on + tk]} />
-			<Pencere eski w={1.7} h={1.0} k={[1.6, 3.7, on + tk]} />
-			<Pencere eski w={2.4} h={1.8} k={[1.0, 0.75, on + tk]} />
-			<Pencere eski w={0.8} h={1.0} k={[w / 2 + (tuglaTum ? 0.1 : 0), 3.8, -1.4]} don={[0, Math.PI / 2, 0]} />
+			{/* pencereler (turuncu çerçeve); tuğla cephede tuğlanın önüne çıkar; pencereler verilmişse o yüz düzene göre */}
+			{pencereler?.on ? yuzPencereleri(pencereler.on, w, true).map((p, i) => <Pencere key={'on' + i} eski w={p.w} h={p.h} k={[p.u, p.y, on + tk]} />) : <>
+				<Pencere eski w={1.7} h={1.0} k={[-1.6, 3.7, on + tk]} />
+				<Pencere eski w={1.7} h={1.0} k={[1.6, 3.7, on + tk]} />
+				<Pencere eski w={2.4} h={1.8} k={[1.0, 0.75, on + tk]} />
+			</>}
+			{pencereler?.sag ? yuzPencereleri(pencereler.sag, d, false).map((p, i) => <Pencere key={'sg' + i} eski w={p.w} h={p.h} k={[w / 2 + (tuglaTum ? 0.1 : 0), p.y, -p.u]} don={[0, Math.PI / 2, 0]} />) : <Pencere eski w={0.8} h={1.0} k={[w / 2 + (tuglaTum ? 0.1 : 0), 3.8, -1.4]} don={[0, Math.PI / 2, 0]} />}
+			{pencereler?.sol ? yuzPencereleri(pencereler.sol, d, false).map((p, i) => <Pencere key={'sl' + i} eski w={p.w} h={p.h} k={[-w / 2 - (tuglaTum ? 0.1 : 0), p.y, p.u]} don={[0, -Math.PI / 2, 0]} />) : null}
+			{pencereler?.arka ? yuzPencereleri(pencereler.arka, w, false).map((p, i) => <Pencere key={'ar' + i} eski w={p.w} h={p.h} k={[-p.u, p.y, -on - tk]} don={[0, Math.PI, 0]} />) : null}
 			{/* üst yan pencerenin arka üst köşesinden aşağı inen koyu yağmur izi (kalkan duvarında) */}
 			{leke > 0 ? <Kutu b={[0.024, 2.0 * leke, 0.13]} k={[w / 2 + 0.012, 4.32 - 2.0 * leke, -1.9]} renk="#6b5d4c" cizgi={0} golgeAt={false} denetim={{disi: true}} /> : null}
-			<Pencere eski w={0.8} h={1.0} k={[w / 2 + (tuglaTum ? 0.1 : 0), 1.4, 1.2]} don={[0, Math.PI / 2, 0]} />
-			<Pencere eski w={0.8} h={1.0} k={[-w / 2 - (tuglaTum ? 0.1 : 0), 3.8, 1.2]} don={[0, -Math.PI / 2, 0]} />
+			{pencereler?.sag ? null : <Pencere eski w={0.8} h={1.0} k={[w / 2 + (tuglaTum ? 0.1 : 0), 1.4, 1.2]} don={[0, Math.PI / 2, 0]} />}
+			{pencereler?.sol ? null : <Pencere eski w={0.8} h={1.0} k={[-w / 2 - (tuglaTum ? 0.1 : 0), 3.8, 1.2]} don={[0, -Math.PI / 2, 0]} />}
 			{/* tuğla baca: arka yamaçtan, mahyanın 1 m üstüne çıkar (çatıyı deler: denetim dışı) */}
 			{baca ? (
 				<group userData={{denetim: {disi: true}}}>

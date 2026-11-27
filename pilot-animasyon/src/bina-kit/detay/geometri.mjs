@@ -20,7 +20,7 @@ export const BASLIK_ALT = 7.5;
 /** Kontak, kaydırma, vurgu geçişi (sn). */
 export const GECIS = {belir: 0.6, son: 0.5, kontak: 0.3, kaydir: 0.4, geriKaydir: 0.45, dur: 0.35, seyrel: 0.8};
 
-const ORTAK = ['tur', 'id', 't', 'bitis', 'vurgu', 'kaydir'];
+const ORTAK = ['tur', 'id', 't', 'bitis', 'vurgu', 'kaydir', 'boyut'];
 /** Her ilkelin alanları (ORTAK hepsinde) ve zorunluları. Şemadaki birleşik alan listesi bunun birleşimidir. */
 export const TURLER = {
 	tarama: {alanlar: ['x', 'y', 'g', 'h', 'aci', 'aralik', 'delikler', 'renk', 'dolgu'], zorunlu: ['x', 'y', 'g', 'h'], aciklama: 'hatched section (cut material) with optional vertical gaps'},
@@ -36,6 +36,7 @@ export const TURLER = {
 	alev: {alanlar: ['x', 'y', 'g', 'h'], zorunlu: ['x', 'y', 'g', 'h'], aciklama: 'a burner flame flickering inside the box (base at the bottom edge)'},
 	termometre: {alanlar: ['x', 'y', 'g', 'h', 'seviye', 'dusus'], zorunlu: ['x', 'y', 'g', 'h'], aciklama: 'thermometer in the box: red column at seviye (0..1, default 0.85); dusus {t, seviye} drops it and it turns blue'},
 	damla: {alanlar: ['x', 'y', 'g', 'h', 'adet'], zorunlu: ['x', 'y', 'g', 'h'], aciklama: 'water drops forming at the top of the box and falling to its bottom (adet drops, default 3)'},
+	ok: {alanlar: ['a', 'b', 'renk', 'kalinlik', 'adet', 'aralik'], zorunlu: ['a', 'b'], aciklama: 'arrow from a to b; adet parallel arrows (1–8) spaced aralik apart (default 1.6), e.g. heat leaving a wall'},
 };
 export const TUR_ADLARI = Object.keys(TURLER);
 export const ALANLAR = [...new Set([...ORTAK, ...Object.values(TURLER).flatMap((x) => x.alanlar)])];
@@ -131,6 +132,10 @@ export function ogeKutusu(o, cizgisiz = false) {
 		case 'termometre':
 		case 'damla':
 			return {x0: o.x - yariK, y0: o.y - yariK, x1: o.x + o.g + yariK, y1: o.y + o.h + yariK};
+		case 'ok': {
+			const p = okParcalari(o).flat();
+			return {x0: Math.min(...p.map((q) => q[0])) - 0.6, y0: Math.min(...p.map((q) => q[1])) - 0.6, x1: Math.max(...p.map((q) => q[0])) + 0.6, y1: Math.max(...p.map((q) => q[1])) + 0.6};
+		}
 		case 'halka': {
 			const ry = o.ry ?? o.rx;
 			const ek = (o.dis ? DIS_BOY : 0) + yariK;
@@ -185,8 +190,22 @@ export function govdeler(o) {
 	return [];
 }
 
+/** Ok ilkelinin paralel okları (birim): her biri [baş, uç]. */
+export function okParcalari(o) {
+	const n = Math.max(1, Math.min(8, o.adet ?? 1));
+	const ara = o.aralik ?? 1.6;
+	const L = Math.hypot(o.b[0] - o.a[0], o.b[1] - o.a[1]) || 1;
+	const nx = -(o.b[1] - o.a[1]) / L;
+	const ny = (o.b[0] - o.a[0]) / L;
+	return Array.from({length: n}, (_, i) => {
+		const k = (i - (n - 1) / 2) * ara;
+		return [[o.a[0] + nx * k, o.a[1] + ny * k], [o.b[0] + nx * k, o.b[1] + ny * k]];
+	});
+}
+
 /** Çizgi parçaları (yazının kesmemesi gereken). */
 export function cizgiler(o) {
+	if (o.tur === 'ok' && o.a && o.b) return okParcalari(o);
 	if (o.tur === 'kablo' && o.yol) return o.yol.slice(1).map((p, i) => [o.yol[i], p]);
 	if (o.tur === 'kontak') return [[o.a, o.b], ...(o.sap ? [[o.sap, [(o.a[0] + o.b[0]) / 2, (o.a[1] + o.b[1]) / 2]]] : [])];
 	if (o.tur === 'olcu') {
@@ -213,6 +232,8 @@ export function capalar(o, ogeler = []) {
 			const ry = o.ry ?? o.rx;
 			return {merkez: [o.x, o.y], ust: [o.x, o.y - ry], alt: [o.x, o.y + ry], sol: [o.x - o.rx, o.y], sag: [o.x + o.rx, o.y]};
 		}
+		case 'ok':
+			return {orta: [(o.a[0] + o.b[0]) / 2, (o.a[1] + o.b[1]) / 2], bas: o.a, bit: o.b};
 		case 'vida':
 			return {merkez: [o.x, o.y]};
 		case 'toprak':

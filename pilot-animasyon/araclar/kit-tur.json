@@ -4342,6 +4342,342 @@
      }
     ]
    }
+  },
+  {
+   "ad": "isaretliEv-pencere",
+   "tip": "isaretliEv",
+   "p": {
+    "ev": "kirma",
+    "pencereler": {
+     "on": "normal",
+     "sag": "az",
+     "sol": "normal"
+    },
+    "pencereDegisim": {
+     "t": 3,
+     "pencereler": {
+      "on": "normal",
+      "sag": "yok",
+      "sol": "normal"
+     }
+    },
+    "komsu": {
+     "aralik": 5
+    },
+    "sayim": {
+     "t": 1,
+     "on": 3,
+     "sag": 2,
+     "sol": 3,
+     "arka": 3,
+     "adim": 0.7,
+     "cevre": {
+      "on": "Street",
+      "sag": "Neighbor, 5 ft",
+      "sol": "Open yard",
+      "arka": "Back yard"
+     }
+    },
+    "isaretler": [
+     {
+      "t": 1.2,
+      "n": "yan-duvar",
+      "r": 40,
+      "etiket": "Two narrow windows"
+     }
+    ]
+   }
+  },
+  {
+   "ad": "abKiyas-ikiz",
+   "tip": "abKiyas",
+   "p": {
+    "yan": true,
+    "sol": {
+     "ev": "kirma",
+     "baslik": "Your design",
+     "deger": "12 %",
+     "pencereler": {
+      "on": "az",
+      "sag": "yok"
+     }
+    },
+    "sag": {
+     "ev": "kirma",
+     "baslik": "Reference twin",
+     "deger": "15 %",
+     "hayalet": true,
+     "pencereler": {
+      "on": "normal",
+      "sag": "normal",
+      "sol": "normal",
+      "arka": "normal"
+     },
+     "t": 0.6
+    },
+    "pusula": {
+     "t": 2
+    },
+    "tDeger": 3
+   }
+  },
+  {
+   "ad": "abKiyas-sonra",
+   "tip": "abKiyas",
+   "p": {
+    "yan": true,
+    "sol": {
+     "ev": "kirma",
+     "baslik": "Energy rule",
+     "pencereler": {
+      "on": "cok",
+      "sag": "cok"
+     },
+     "sonra": {
+      "t": 2.5,
+      "pencereler": {
+       "on": "normal",
+       "sag": "normal"
+      }
+     }
+    },
+    "sag": {
+     "ev": "kirma",
+     "baslik": "Distance rule",
+     "pencereler": {
+      "on": "cok",
+      "sag": "cok"
+     },
+     "sonra": {
+      "t": 4,
+      "pencereler": {
+       "on": "cok",
+       "sag": "yok"
+      }
+     },
+     "t": 0.6
+    }
+   }
+  },
+  {
+   "ad": "sokak-karsi",
+   "tip": "sokak",
+   "p": {
+    "evler": [
+     "kirma",
+     "besik",
+     "kirma"
+    ],
+    "evPencereleri": [
+     {
+      "on": "az"
+     },
+     {},
+     {
+      "on": "az"
+     }
+    ],
+    "karsi": [
+     {
+      "tip": "besik",
+      "pencereler": {
+       "on": "camDuvar"
+      }
+     },
+     {
+      "tip": "kirma"
+     }
+    ],
+    "direk": false,
+    "araba": false
+   }
+  },
+  {
+   "ad": "parselPlan-olcu",
+   "tip": "parselPlan",
+   "p": {
+    "t0": 0.4,
+    "ortaCizgi": {
+     "t": 1
+    },
+    "olculer": [
+     {
+      "t": 1.5,
+      "tur": "on",
+      "metin": "to street center"
+     },
+     {
+      "t": 3,
+      "tur": "yan",
+      "metin": "4 ft"
+     }
+    ],
+    "daralma": {
+     "t": 4.5,
+     "genislik": 7.4,
+     "derinlik": 9
+    }
+   }
+  },
+  {
+   "ad": "yanBahce-1",
+   "tip": "yanBahce",
+   "p": {
+    "a": {
+     "uzaklik": 4,
+     "ev": "kirma",
+     "pencereler": {
+      "on": "normal",
+      "sag": "az"
+     },
+     "etiket": "NEW HOUSE"
+    },
+    "b": {
+     "uzaklik": 4,
+     "ev": "kirma",
+     "mutfak": true,
+     "etiket": "NEIGHBOR"
+    },
+    "bantlar": [
+     {
+      "bas": 0,
+      "son": 3,
+      "t": 0.8,
+      "etiket": "No openings",
+      "renk": "kirmizi"
+     },
+     {
+      "bas": 3,
+      "son": 5,
+      "t": 1.6,
+      "etiket": "25 % max",
+      "renk": "sari"
+     }
+    ],
+    "olcu": {
+     "bosT": 0.5,
+     "t": 2.5,
+     "metin": "4 ft"
+    },
+    "paneller": {
+     "t": 3.2,
+     "adet": 4,
+     "acik": 1
+    },
+    "oran": {
+     "t": 4,
+     "deger": 0.25
+    },
+    "bakis": {
+     "t": 6
+    },
+    "etiketler": [
+     {
+      "t": 5,
+      "n": "a-yan",
+      "metin": "Side wall"
+     }
+    ]
+   }
+  },
+  {
+   "ad": "pencerePervazi-1",
+   "tip": "pencerePervazi",
+   "p": {
+    "pervaz": 5,
+    "genislik": 20,
+    "gunes": {
+     "t": 0.8,
+     "aci": 22
+    },
+    "el": {
+     "t": 2.5
+    },
+    "etiketler": [
+     {
+      "t": 1.5,
+      "n": "isik",
+      "metin": "Afternoon light"
+     },
+     {
+      "t": 3,
+      "n": "el",
+      "metin": "Barely a hand wide"
+     }
+    ]
+   }
+  },
+  {
+   "ad": "detayPafta-ok",
+   "tip": "detayPafta",
+   "p": {
+    "baslik": "Wall against glass",
+    "ogeler": [
+     {
+      "tur": "kutu",
+      "id": "duvar",
+      "x": 18,
+      "y": 14,
+      "g": 20,
+      "h": 20,
+      "metin": "Wall",
+      "dolgu": "kagitKoyu"
+     },
+     {
+      "tur": "kutu",
+      "id": "cam",
+      "x": 60,
+      "y": 14,
+      "g": 20,
+      "h": 20,
+      "metin": "Glass",
+      "dolgu": "su"
+     },
+     {
+      "tur": "ok",
+      "id": "o1",
+      "a": [
+       28,
+       13
+      ],
+      "b": [
+       28,
+       6.5
+      ],
+      "t": 1
+     },
+     {
+      "tur": "ok",
+      "id": "o5",
+      "a": [
+       70,
+       13
+      ],
+      "b": [
+       70,
+       6.5
+      ],
+      "adet": 5,
+      "aralik": 3,
+      "t": 1.5
+     },
+     {
+      "tur": "kutu",
+      "id": "oda",
+      "x": 40,
+      "y": 36,
+      "g": 20,
+      "h": 6,
+      "dolgu": "acik",
+      "boyut": {
+       "t": 3,
+       "g": 9,
+       "h": 6,
+       "enAz": true
+      }
+     }
+    ]
+   }
   }
  ]
 }

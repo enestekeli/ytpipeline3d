@@ -21,6 +21,8 @@ import {BanyoElektrik, DugmeDetay, KacakDetay} from './sahneler-g';
 import {OdaKesit} from './oda-kesit';
 import {DetayPafta} from './detay-pafta';
 import {AciklikSistemi3D} from './aciklik-sistemi-3d';
+import {YanBahce} from './yan-bahce';
+import {PencerePervazi} from './pencere-pervazi';
 import {DeneyDuzengi, PatlatilmisDuvar, RontgenDetay, TehlikeRotasi} from './sahneler-f';
 import {AsBuilt, AntetSeridi, Kase, KapakPaftasi, PaftaKarti, type PaftaBilgi, PaftaListesi, RevizyonNotu} from './pafta';
 import {AltyaziPayi, BolumEtiketi, type Anahtar, GorselDil, type GorselDilAyar, Kimlik, type KimlikTip, METIN, PAFTA, RenderKalitesi, type RenderKalite, SERIF, SahneSure, ara, yumusat} from './temel';
@@ -66,6 +68,8 @@ export const SAHNE_TIPLERI: Record<string, HerhangiSahne> = {
 	dugmeDetay: DugmeDetay,
 	detayPafta: DetayPafta,
 	aciklikSistemi: AciklikSistemi3D,
+	yanBahce: YanBahce,
+	pencerePervazi: PencerePervazi,
 	revizyonNotu: RevizyonNotu,
 	rontgenDetay: RontgenDetay,
 	patlatilmisDuvar: PatlatilmisDuvar,

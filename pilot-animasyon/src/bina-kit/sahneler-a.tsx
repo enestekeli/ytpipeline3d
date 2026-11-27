@@ -113,6 +113,12 @@ export type ParselPlanP = {
 	/** Kenar ölçüsü yazısı (örn. "3.3 ft"). */
 	olcu?: string;
 	t0?: number;
+	/** Yolun ortasında kesikli orta çizgi (yol ekseni), t'de belirir. */
+	ortaCizgi?: {t: number};
+	/** Zamanlı ölçüler: 'on' = evin ön duvarından yolun orta çizgisine (uzun), 'yan' = evin yan duvarından yan parsel sınırına (kısa). */
+	olculer?: {t: number; tur: 'on' | 'yan'; metin: string}[];
+	/** Parsel sınırı evin çevresinde t'den itibaren daralır (m; ev 6,2 × 6,8, parsel 10 × 12 başlar). */
+	daralma?: {t: number; genislik: number; derinlik: number};
 };
 
 const kesikCizgi = (pts: [number, number][], y: number) => {
@@ -127,18 +133,27 @@ export const ParselPlan: SahneBilesen<ParselPlanP> = ({sn, p, kamera}) => {
 	const aw = 6.2 + 2 * (p.pay ?? 0);
 	const adp = 6.8 + 2 * (p.pay ?? 0);
 	const buyu = yumusat(ara(sn, [t0, t0 + 1.0], [0, 1]));
+	// daralma: parsel genişliği ve derinliği evin çevresinde yavaşça küçülür (ev yerinde kalır)
+	const dU = p.daralma ? yumusat(ara(sn, [p.daralma.t, p.daralma.t + 2.5], [0, 1])) : 0;
+	const pw = p.daralma ? w + (Math.max(6.6, p.daralma.genislik) - w) * dU : w;
+	const pd = p.daralma ? d + (Math.max(7.4, p.daralma.derinlik) - d) * dU : d;
+	// ev ve yol parsele göre: ev merkezi (0, -0.3), yol ön sınırın 3,6 m önünde
+	const pz = -0.3;
+	const yolZ = pd / 2 + 3.6 + (d - pd) / 2 * 0;
 	const cizgi = useMemo(() => {
 		const g = kesikCizgi(
 			[
-				[-w / 2, -d / 2],
-				[w / 2, -d / 2],
-				[w / 2, d / 2],
-				[-w / 2, d / 2],
+				[-pw / 2, pz + 0.3 - pd / 2],
+				[pw / 2, pz + 0.3 - pd / 2],
+				[pw / 2, pz + 0.3 + pd / 2],
+				[-pw / 2, pz + 0.3 + pd / 2],
 			],
 			0.06,
 		);
 		return g;
-	}, []);
+	}, [pw, pd]);
+	// ölçü çizgileri (zemin üstünde): ön duvar (z = pz + 3,4) → yol ortası; yan duvar (x = 3,1) → yan sınır
+	const olcuUclari = (tur: 'on' | 'yan'): [V3, V3] => (tur === 'on' ? [[-2.2, 0.08, pz + 3.4], [-2.2, 0.08, yolZ]] : [[3.1, 0.08, pz - 1.2], [pw / 2, 0.08, pz - 1.2]]);
 	const malz = useMemo(() => new THREE.LineDashedMaterial({color: '#3a332b', dashSize: 0.35, gapSize: 0.2}), []);
 	const line = useMemo(() => {
 		const l = new THREE.Line(cizgi, malz);
@@ -161,15 +176,21 @@ export const ParselPlan: SahneBilesen<ParselPlanP> = ({sn, p, kamera}) => {
 					<>
 						{p.etiket ? <Sayi x={m.x} y={m.y} deger={p.etiket} op={buyu} boy={36} renk="#ffffff" kutu={false} /> : null}
 						{p.olcu ? <Sayi x={o.x} y={o.y} deger={p.olcu} op={buyu} boy={32} kutu /> : null}
+						{(p.olculer ?? []).map((q, i) => {
+							const [a, b] = olcuUclari(q.tur);
+							const m = izd([(a[0] + b[0]) / 2, 0.08, (a[2] + b[2]) / 2]);
+							const op = ara(sn, [q.t + 0.6, q.t + 1.0], [0, 1]);
+							return <Sayi key={'o' + i} x={m.x + (q.tur === 'yan' ? 0 : 70)} y={m.y - (q.tur === 'yan' ? 34 : 0)} deger={q.metin} op={op} boy={30} kutu renk={RENK.kirmizi} />;
+						})}
 					</>
 				);
 			}}
 		>
 			{/* komşu evler */}
-			<KutuEv k={[-11.5, 0, -1.5]} w={6.6} d={7.2} h={5.8} />
+			<KutuEv k={[-11.5 + (w - pw) / 2, 0, -1.5]} w={6.6} d={7.2} h={5.8} />
 			<KutuEv k={[0, 0, -0.3]} w={6.2} d={6.8} h={5.9} />
-			<KutuEv k={[11.5, 0, -1.2]} w={6.6} d={7.0} h={5.6} />
-			<primitive object={line} />
+			<KutuEv k={[11.5 - (w - pw) / 2, 0, -1.2]} w={6.6} d={7.0} h={5.6} />
+			<primitive key={pw.toFixed(2) + pd.toFixed(2)} object={line} />
 			{/* mavi yapı alanı */}
 			<mesh position={[0, 6.4, -0.3]} scale={[Math.max(0.001, buyu * aw), Math.max(0.001, buyu * adp), 1]} rotation={[-Math.PI / 2, 0, 0]}>
 				<planeGeometry args={[1, 1]} />
@@ -177,6 +198,19 @@ export const ParselPlan: SahneBilesen<ParselPlanP> = ({sn, p, kamera}) => {
 			</mesh>
 			{/* yol */}
 			<Kutu b={[60, 0.04, 6]} k={[0, 0, d / 2 + 3.6]} renk={P.yol} cizgi={0.25} golgeAt={false} />
+			{p.ortaCizgi && sn >= p.ortaCizgi.t ? Array.from({length: 14}, (_, i) => <Kutu key={'oc' + i} b={[1.6, 0.02, 0.16]} k={[-26 + i * 4, 0.05, d / 2 + 3.6]} renk="#f2d46b" cizgi={0} golgeAt={false} denetim={{disi: true}} />) : null}
+			{(p.olculer ?? []).map((q, i) => {
+				const [a, b] = olcuUclari(q.tur);
+				const u = yumusat(ara(sn, [q.t, q.t + 0.6], [0, 1]));
+				if (u <= 0.01) return null;
+				const L = Math.hypot(b[0] - a[0], b[2] - a[2]) * u;
+				const yon = q.tur === 'on' ? [0, 1] : [1, 0];
+				return <group key={'ol' + i} userData={{denetim: {disi: true}}}>
+					<Kutu b={yon[0] ? [L, 0.03, 0.12] : [0.12, 0.03, L]} k={[a[0] + yon[0] * L / 2, 0.08, a[2] + yon[1] * L / 2]} renk={RENK.kirmizi} cizgi={0} golgeAt={false} denetim={{disi: true}} />
+					<Kutu b={yon[0] ? [0.08, 0.03, 0.7] : [0.7, 0.03, 0.08]} k={[a[0], 0.08, a[2]]} renk={RENK.kirmizi} cizgi={0} golgeAt={false} denetim={{disi: true}} />
+					{u > 0.98 ? <Kutu b={yon[0] ? [0.08, 0.03, 0.7] : [0.7, 0.03, 0.08]} k={[b[0], 0.08, b[2]]} renk={RENK.kirmizi} cizgi={0} golgeAt={false} denetim={{disi: true}} /> : null}
+				</group>;
+			})}
 		</Sahne3D>
 	);
 };

@@ -6,16 +6,16 @@ import React, {useMemo} from 'react';
 import {AbsoluteFill} from 'remotion';
 import * as THREE from 'three';
 import {KESIT, IslakDuvar, KesitEv, Yagmur} from '../noki/kesit';
-import {Agac, Araba, BlokDuvar, Direk, EskiEv, GunesEv, Kutu, KutuEv, P, RanchEv, Serit, Teller} from '../noki/parcalar';
+import {Agac, Araba, BlokDuvar, Direk, EskiEv, type EvPencereleri, GunesEv, Kutu, KutuEv, P, RanchEv, Serit, Teller} from '../noki/parcalar';
 import type {SahneBilesen} from './sahneler-a';
 import {kameraBeklet, kameraOrnekle} from './sahne-cekirdegi';
 import type {Anahtar} from '../noki/kamera';
 import {KenarEtiketleri} from './sahneler-d';
 import {Delta, RevizyonBulutu} from './pafta';
-import {Etiket, Kimlik, KirmiziDaire, PAFTA, RENK, SERIF, Sahne3D, Sayi, TEKNIK, type V3, ara, tohumlu, useYazi, yumusat} from './temel';
+import {Etiket, Kimlik, KirmiziDaire, MONO, PAFTA, RENK, SERIF, Sahne3D, Sayi, TEKNIK, type V3, ara, tohumlu, useYazi, yumusat} from './temel';
 
 type EvTip = 'kutu' | 'egimli' | 'kirma' | 'besik' | 'ranch';
-const Ev: React.FC<{tip: EvTip; k: V3; h?: number; kar?: boolean; buz?: boolean; kisa?: boolean; leke?: number; baca?: boolean; pvc?: boolean; metalBoru?: boolean; kutuBaca?: boolean; tuglaOn?: boolean; tuglaTum?: boolean}> = ({tip, k, h, kar, buz, kisa, leke, baca, pvc, metalBoru, kutuBaca, tuglaOn, tuglaTum}) =>
+const Ev: React.FC<{tip: EvTip; k: V3; h?: number; kar?: boolean; buz?: boolean; kisa?: boolean; leke?: number; baca?: boolean; pvc?: boolean; metalBoru?: boolean; kutuBaca?: boolean; tuglaOn?: boolean; tuglaTum?: boolean; pencereler?: EvPencereleri}> = ({tip, k, h, kar, buz, kisa, leke, baca, pvc, metalBoru, kutuBaca, tuglaOn, tuglaTum, pencereler}) =>
 	tip === 'kutu' ? (
 		<KutuEv k={k} w={5.4} d={6.0} h={h ?? 5.8} />
 	) : tip === 'egimli' ? (
@@ -23,14 +23,22 @@ const Ev: React.FC<{tip: EvTip; k: V3; h?: number; kar?: boolean; buz?: boolean;
 	) : tip === 'ranch' ? (
 		<RanchEv k={k} />
 	) : tip === 'kirma' ? (
-		<EskiEv k={k} w={6.6} d={6.2} baca={baca} pvc={pvc} metalBoru={metalBoru} kutuBaca={kutuBaca} tuglaOn={tuglaOn} tuglaTum={tuglaTum} />
+		<EskiEv k={k} w={6.6} d={6.2} baca={baca} pvc={pvc} metalBoru={metalBoru} kutuBaca={kutuBaca} tuglaOn={tuglaOn} tuglaTum={tuglaTum} pencereler={pencereler} />
 	) : (
-		<EskiEv k={k} w={6.6} d={6.2} tip="beşik" kar={kar} buz={buz} o={kisa ? 0.3 : 0.9} yan={kisa ? 0.06 : 0.4} leke={leke} baca={baca} pvc={pvc} metalBoru={metalBoru} kutuBaca={kutuBaca} tuglaOn={tuglaOn} tuglaTum={tuglaTum} />
+		<EskiEv k={k} w={6.6} d={6.2} tip="beşik" kar={kar} buz={buz} o={kisa ? 0.3 : 0.9} yan={kisa ? 0.06 : 0.4} leke={leke} baca={baca} pvc={pvc} metalBoru={metalBoru} kutuBaca={kutuBaca} tuglaOn={tuglaOn} tuglaTum={tuglaTum} pencereler={pencereler} />
 	);
 
 // ================================================================ 6. İŞARETLİ EV
 export type IsaretliEvP = {
 	ev?: EvTip;
+	/** kirma / besik: duvar başına pencere düzeni {on, sag, sol, arka}: normal | az | yok | camDuvar | cok. */
+	pencereler?: EvPencereleri;
+	/** t'de pencere düzeni bu hale geçer (ör. yan duvar boşalır). */
+	pencereDegisim?: {t: number; pencereler: EvPencereleri};
+	/** Sağ köşede küçük plan: evin her yüzündeki pencere sayısı sırayla yazılır, en azı vurgulanır; çevre = her yüzün baktığı şey. */
+	sayim?: {t: number; on: number; sag: number; sol: number; arka: number; adim?: number; vurgu?: 'on' | 'sag' | 'sol' | 'arka'; cevre?: {on?: string; sag?: string; sol?: string; arka?: string}};
+	/** Sağ yanda yakın komşu ev: duvarlar arası aralik (ft); t'de belirir. */
+	komsu?: {t?: number; aralik: number};
 	/** Beşik çatıda kar örtüsü / saçakta buz sırtı + sarkıtlar. */
 	kar?: boolean;
 	buz?: boolean;
@@ -128,6 +136,35 @@ const evYakinKamera = (yakin: NonNullable<IsaretliEvP['yakin']>, sure: number): 
 	return kameraOrnekle([...yol, {...son, t: Math.max(sure, son.t + 1)}]);
 };
 
+/** Köşe planı: ev bir kare, her yüzün yanında pencere sayısı sırayla, en azı kırmızı; dışında baktığı şey. */
+const SayimPlani: React.FC<{sn: number; s: NonNullable<IsaretliEvP['sayim']>}> = ({sn, s}) => {
+	const yazi = useYazi();
+	const adim = s.adim ?? 0.9;
+	const sira: ('on' | 'sag' | 'arka' | 'sol')[] = ['on', 'sag', 'arka', 'sol'];
+	const sayilar = {on: s.on, sag: s.sag, sol: s.sol, arka: s.arka};
+	const enAz = s.vurgu ?? sira.reduce((a, b) => (sayilar[b] < sayilar[a] ? b : a), 'on' as const);
+	const op0 = ara(sn, [s.t, s.t + 0.5], [0, 1]);
+	const C = {x: 1600, y: 330};
+	const K = 150;
+	const yer = {on: [C.x, C.y + K / 2 + 40], arka: [C.x, C.y - K / 2 - 40], sag: [C.x + K / 2 + 92, C.y], sol: [C.x - K / 2 - 92, C.y]} as const;
+	const dis = {on: [C.x, C.y + K / 2 + 92], arka: [C.x, C.y - K / 2 - 92], sag: [C.x + K / 2 + 92, C.y + 52], sol: [C.x - K / 2 - 92, C.y + 52]} as const;
+	return (
+		<div style={{position: 'absolute', inset: 0, opacity: op0, fontFamily: yazi}}>
+			<div style={{position: 'absolute', left: C.x - 250, top: C.y - 230, width: 500, height: 440, background: 'rgba(250,249,246,.94)', border: `2px solid ${PAFTA.grafit}`}} />
+			<div style={{position: 'absolute', left: C.x - K / 2, top: C.y - K / 2, width: K, height: K, border: `4px solid ${PAFTA.grafit}`, background: '#efe9dc'}} />
+			{sira.map((y, i) => {
+				const t = s.t + 0.5 + i * adim;
+				const o = ara(sn, [t, t + 0.4], [0, 1]);
+				const vur = y === enAz && sn >= s.t + 0.5 + 4 * adim;
+				return <React.Fragment key={y}>
+					<div style={{position: 'absolute', left: yer[y][0] - 40, top: yer[y][1] - 30, width: 80, textAlign: 'center', fontFamily: MONO, fontSize: 48, fontWeight: 700, color: vur ? RENK.kirmizi : PAFTA.grafit, opacity: o}}>{sayilar[y]}</div>
+					{s.cevre?.[y] ? <div style={{position: 'absolute', left: dis[y][0] - 80, top: dis[y][1] - 14, width: 160, textAlign: 'center', fontSize: 22, fontWeight: 700, color: PAFTA.grafitAcik, opacity: o}}>{s.cevre[y]}</div> : null}
+				</React.Fragment>;
+			})}
+		</div>
+	);
+};
+
 export const IsaretliEv: SahneBilesen<IsaretliEvP> = ({sn, sure, p, kamera}) => {
 	const tip = p.ev ?? 'kutu';
 	const pafta = React.useContext(Kimlik) === 'pafta';
@@ -191,10 +228,11 @@ export const IsaretliEv: SahneBilesen<IsaretliEvP> = ({sn, sure, p, kamera}) => 
 							{m.etiket && e ? <DisEtiket ax={s.x} ay={s.y} r={r} {...e} metin={m.etiket} op={u} /> : null}
 						</React.Fragment>
 					);
-				});
+				}).concat(p.sayim ? [<SayimPlani key="sayim" sn={sn} s={p.sayim} />] : []);
 			}}
 		>
-			<Ev tip={tip} k={[0, 0, 0]} kar={p.kar} buz={p.buz} kisa={p.kisaSacak} baca={p.baca} pvc={p.pvc} metalBoru={p.metalBoru} kutuBaca={p.kutuBaca} tuglaOn={p.tuglaOn} tuglaTum={p.tuglaTum} leke={p.leke ? yumusat(ara(sn, [p.leke.t, p.leke.t + 1.6], [0, 1])) : 0} />
+			{p.komsu ? <group position={[8.4 + p.komsu.aralik * 0.3048, 0, 0]} scale={yumusat(ara(sn, [p.komsu.t ?? 0, (p.komsu.t ?? 0) + 0.6], [0.001, 1]))} userData={{denetim: {montaj: true, sinif: 'komsu'}}}><Ev tip="kirma" k={[0, 0, 0]} pencereler={{sol: 'normal'}} /></group> : null}
+			<Ev tip={tip} k={[0, 0, 0]} kar={p.kar} buz={p.buz} kisa={p.kisaSacak} baca={p.baca} pvc={p.pvc} metalBoru={p.metalBoru} kutuBaca={p.kutuBaca} tuglaOn={p.tuglaOn} tuglaTum={p.tuglaTum} pencereler={p.pencereDegisim && sn >= p.pencereDegisim.t ? p.pencereDegisim.pencereler : p.pencereler} leke={p.leke ? yumusat(ara(sn, [p.leke.t, p.leke.t + 1.6], [0, 1])) : 0} />
 		</Sahne3D>
 	);
 };
@@ -525,7 +563,7 @@ export const NoktaHarita: SahneBilesen<NoktaHaritaP> = ({sn, p, kamera}) => {
 
 // ================================================================ 9. VURGULU SIRA
 export type VurguSiraP = {
-	evler: {tip: EvTip; vurgu?: 'turuncu' | 'kirmizi' | 'x' | 'soru'; t?: number; baca?: boolean; pvc?: boolean; metalBoru?: boolean; kutuBaca?: boolean; tuglaOn?: boolean; tuglaTum?: boolean}[];
+	evler: {tip: EvTip; vurgu?: 'turuncu' | 'kirmizi' | 'x' | 'soru'; t?: number; baca?: boolean; pvc?: boolean; metalBoru?: boolean; kutuBaca?: boolean; tuglaOn?: boolean; tuglaTum?: boolean; pencereler?: EvPencereleri}[];
 	etiket?: string;
 	/** Bu anda etiketin (yaygın cevap) üstü kırmızı çizgiyle çizilir, soru işaretleri söner. */
 	iptal?: number;
@@ -620,7 +658,7 @@ export const VurguSira: SahneBilesen<VurguSiraP> = ({sn, sure, p, kamera}) => {
 				const u = renkli ? yumusat(ara(sn, [e.t ?? 1, (e.t ?? 1) + 0.6], [0, 1])) * (sn < sonT ? 1 : ara(sn, [sonT, sonT + 0.6], [1, 0.3])) : 0;
 				return (
 					<group key={i}>
-						<Ev tip={e.tip} k={[x, 0, -3]} h={[5.8, 5.5, 5.9, 5.6, 5.7][i % 5]} baca={e.baca} pvc={e.pvc} metalBoru={e.metalBoru} kutuBaca={e.kutuBaca} tuglaOn={e.tuglaOn} tuglaTum={e.tuglaTum} />
+						<Ev tip={e.tip} k={[x, 0, -3]} h={[5.8, 5.5, 5.9, 5.6, 5.7][i % 5]} baca={e.baca} pvc={e.pvc} metalBoru={e.metalBoru} kutuBaca={e.kutuBaca} tuglaOn={e.tuglaOn} tuglaTum={e.tuglaTum} pencereler={e.pencereler} />
 						{u > 0 ? (
 							<mesh position={[x, kabuk(e.tip, [5.8, 5.5, 5.9, 5.6, 5.7][i % 5])[1] / 2 + 0.01, -3]} userData={{denetim: {disi: true}}}>
 								<boxGeometry args={kabuk(e.tip, [5.8, 5.5, 5.9, 5.6, 5.7][i % 5])} />
@@ -645,6 +683,10 @@ export type SokakP = {
 	duvar?: boolean;
 	/** İki evin en dış noktaları (saçak, dış ünite dahil) arası boşluk, m. Varsayılan 2,6; en az 1,2 (değmez). */
 	aralik?: number;
+	/** evler[i] için pencere düzeni (kirma / besik). */
+	evPencereleri?: (EvPencereleri | null)[];
+	/** Yolun karşı yanındaki sıra (kirma / besik / kutu …), ön cepheleri yola bakar; kamera yolun ucundan bakar. */
+	karsi?: {tip: EvTip; pencereler?: EvPencereleri}[];
 };
 
 /** Evin saçak + yan çıkıntılar (dış ünite, çatı plakası) dahil yatay genişliği (m). */
@@ -678,12 +720,25 @@ export const Sokak: SahneBilesen<SokakP> = ({sn, p, kamera}) => {
 	return (
 		<Sahne3D
 			sn={sn}
-			kamera={kamera ?? [
+			kamera={kamera ?? (p.karsi?.length ? [
+				{t: 0, p: [30, 10, 5.6], h: [0, 2.6, 5.6], fov: 42},
+				{t: 14, p: [26, 9.5, 5.6], h: [-2, 2.6, 5.6], fov: 42},
+			] : [
 				{t: 0, p: [14, 11, 24], h: [0, 2.5, -4]},
 				{t: 14, p: [8, 10, 22], h: [-2, 2.5, -4]},
-			]}
+			])}
 			golgeAlan={45}
 		>
+			{/* karşı sıra: yolun öbür yanında, yola bakar (y ekseninde 180° döner) */}
+			{(p.karsi ?? []).map((e, i) => {
+				const n = p.karsi!.length;
+				const pay = 6.6 + ARALIK + 1.2;
+				const x = (i - (n - 1) / 2) * pay;
+				return <group key={'k' + i} position={[x, 0, 15.8]} rotation={[0, Math.PI, 0]}>
+					<Ev tip={e.tip} k={[0, 0, 0]} h={[5.7, 5.9, 5.6][i % 3]} pencereler={e.pencereler} />
+				</group>;
+			})}
+			{p.karsi?.length ? <Serit x0={-120} x1={120} z0={9} z1={9.6} y={0.16} renk="#e3e0da" /> : null}
 			<Serit x0={-120} x1={120} z0={2.2} z1={9} y={0.04} renk={P.yol} />
 			<Serit x0={-120} x1={120} z0={1.6} z1={2.2} y={0.16} renk="#e3e0da" />
 			{p.evler.map((tip, i) => {
@@ -692,7 +747,7 @@ export const Sokak: SahneBilesen<SokakP> = ({sn, p, kamera}) => {
 				const eski = tip === 'kirma' || tip === 'besik';
 				return (
 					<group key={i}>
-						<Ev tip={tip} k={[x, 0, -4.4]} h={[5.9, 5.6, 5.8, 5.5, 5.7][i % 5]} />
+						<Ev tip={tip} k={[x, 0, -4.4]} h={[5.9, 5.6, 5.8, 5.5, 5.7][i % 5]} pencereler={p.evPencereleri?.[i] ?? undefined} />
 						{eski && p.duvar === false ? null : eski ? (
 							<>
 								<BlokDuvar a={[x - yarim + 0.15, 0.9]} b={[x - 1.0, 0.9]} />

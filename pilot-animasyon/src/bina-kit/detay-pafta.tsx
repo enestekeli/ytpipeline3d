@@ -12,7 +12,7 @@
 import React from 'react';
 import {AbsoluteFill} from 'remotion';
 import {etiketDenetimi} from './denetim';
-import {
+import {okParcalari, 
 	AKIS_R,
 	BIRIM,
 	DIS_BOY,
@@ -39,6 +39,13 @@ import {
 	yolNoktasi,
 	yolUzunluk,
 } from './detay/geometri.mjs';
+
+/** kutu / tarama: boyut olayında anlık g × h (boyut.sure sn, varsayılan 1,6, içinde doğrusal). */
+const boyutAl = (o: DetayOge, sn: number): [number, number] => {
+	if (!o.boyut) return [o.g!, o.h!];
+	const u = yumusat(ara(sn, [o.boyut.t, o.boyut.t + (o.boyut.sure ?? 1.6)], [0, 1]));
+	return [o.g! + (o.boyut.g - o.g!) * u, o.h! + (o.boyut.h - o.h!) * u];
+};
 import {Delta} from './pafta';
 import type {SahneBilesen} from './sahneler-a';
 import {type DisEtiketGirdi, KenarEtiketleri} from './sahneler-d';
@@ -102,8 +109,9 @@ export const DetayPafta: SahneBilesen<DetayPaftaP> = ({sn, sure, p}) => {
 			case 'tarama': {
 				const aralik = (o.aralik ?? 22 / B) * B;
 				const parcalar: [number, number][] = [];
+				const [tg, th] = boyutAl(o, sn);
 				const x0 = o.x!;
-				const x1 = o.x! + o.g!;
+				const x1 = o.x! + tg;
 				let x = x0;
 				for (const [a, b] of [...(o.delikler ?? [])].map(([a, b]) => [Math.min(a, b), Math.max(a, b)]).sort((p, q) => p[0] - q[0])) {
 					if (a > x) parcalar.push([x, Math.min(a, x1)]);
@@ -120,8 +128,8 @@ export const DetayPafta: SahneBilesen<DetayPaftaP> = ({sn, sure, p}) => {
 						</defs>
 						{parcalar.map(([a, b], k) => (
 							<React.Fragment key={k}>
-								{o.dolgu && o.dolgu !== 'yok' ? <rect x={a * B} y={o.y! * B} width={(b - a) * B} height={o.h! * B} fill={dolgu(o)} /> : null}
-								<rect x={a * B} y={o.y! * B} width={(b - a) * B} height={o.h! * B} fill={`url(#${pid})`} stroke={vr ? hataRenk : PAFTA.grafit} strokeWidth={KALINLIK.tarama} />
+								{o.dolgu && o.dolgu !== 'yok' ? <rect x={a * B} y={o.y! * B} width={(b - a) * B} height={th * B} fill={dolgu(o)} /> : null}
+								<rect x={a * B} y={o.y! * B} width={(b - a) * B} height={th * B} fill={`url(#${pid})`} stroke={vr ? hataRenk : PAFTA.grafit} strokeWidth={KALINLIK.tarama} />
 							</React.Fragment>
 						))}
 					</g>
@@ -129,9 +137,11 @@ export const DetayPafta: SahneBilesen<DetayPaftaP> = ({sn, sure, p}) => {
 			}
 			case 'kutu': {
 				const k = o.kalinlik ?? KALINLIK.kutu;
+				const [bg, bh] = boyutAl(o, sn);
 				return (
 					<g key={i} opacity={g} transform={tasi}>
-						<rect x={o.x! * B} y={o.y! * B} width={o.g! * B} height={o.h! * B} rx={(o.kose ?? 0) * B} fill={dolgu(o)} stroke={vr ? hataRenk : renk(o.renk, 'grafit')} strokeWidth={vr ? k * 1.3 : k} strokeDasharray={o.kesikli ? KESIK : undefined} />
+						{o.boyut?.enAz ? <rect x={o.x! * B} y={o.y! * B} width={o.boyut.g * B} height={o.boyut.h * B} fill="none" stroke={hataRenk} strokeWidth={2.4} strokeDasharray="10 7" /> : null}
+						<rect x={o.x! * B} y={o.y! * B} width={bg * B} height={bh * B} rx={(o.kose ?? 0) * B} fill={dolgu(o)} stroke={vr ? hataRenk : renk(o.renk, 'grafit')} strokeWidth={vr ? k * 1.3 : k} strokeDasharray={o.kesikli ? KESIK : undefined} />
 					</g>
 				);
 			}
@@ -238,6 +248,28 @@ export const DetayPafta: SahneBilesen<DetayPaftaP> = ({sn, sure, p}) => {
 							const s = (((sn * hiz + (k * L) / adet) % L) + L) % L;
 							const [x, y] = yolNoktasi(yol, s);
 							return <circle key={k} cx={x * B} cy={y * B} r={AKIS_R * B} fill={r} />;
+						})}
+					</g>
+				);
+			}
+			case 'ok': {
+				const k = o.kalinlik ?? 4;
+				const cizgi = vr ? hataRenk : renk(o.renk, 'hata');
+				const u = yumusat(ara(sn, [o.t ?? 0, (o.t ?? 0) + 0.7], [0, 1]));
+				return (
+					<g key={i} opacity={g} transform={tasi}>
+						{okParcalari(o).map(([a, b], j) => {
+							const bx = a[0] + (b[0] - a[0]) * u;
+							const by = a[1] + (b[1] - a[1]) * u;
+							const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+							const ex = (b[0] - a[0]) / L;
+							const ey = (b[1] - a[1]) / L;
+							const X = bx * B;
+							const Y = by * B;
+							return <g key={j}>
+								<line x1={a[0] * B} y1={a[1] * B} x2={X - ex * 14} y2={Y - ey * 14} stroke={cizgi} strokeWidth={k} strokeLinecap="round" />
+								<path d={`M ${X} ${Y} L ${X - ex * 22 - ey * 9} ${Y - ey * 22 + ex * 9} L ${X - ex * 22 + ey * 9} ${Y - ey * 22 - ex * 9} Z`} fill={cizgi} />
+							</g>;
 						})}
 					</g>
 				);

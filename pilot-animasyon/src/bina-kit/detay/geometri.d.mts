@@ -3,7 +3,7 @@ export type Kutu = {x0: number; y0: number; x1: number; y1: number};
 export type StilAdi = 'baslik' | 'mono' | 'kalin' | 'vurgu' | 'not';
 export type RenkAdi = 'faz' | 'notr' | 'toprak' | 'hata' | 'su' | 'grafit' | 'grafitAcik' | 'pirinc' | 'ip' | 'kagit';
 export type DolguAdi = 'yok' | 'kagit' | 'kagitKoyu' | 'beyaz' | 'pirinc' | 'ip' | 'acik' | 'su';
-export type TurAdi = 'tarama' | 'kutu' | 'halka' | 'vida' | 'toprak' | 'kablo' | 'kontak' | 'akis' | 'olcu' | 'yazi' | 'alev' | 'termometre' | 'damla';
+export type TurAdi = 'tarama' | 'kutu' | 'halka' | 'vida' | 'toprak' | 'kablo' | 'kontak' | 'akis' | 'olcu' | 'yazi' | 'alev' | 'termometre' | 'damla' | 'ok';
 export type DetayOge = {
 	tur: TurAdi;
 	id?: string;
@@ -11,6 +11,8 @@ export type DetayOge = {
 	bitis?: number;
 	vurgu?: {t: number; bitis?: number};
 	kaydir?: {t: number; dx?: number; dy?: number; bitis?: number};
+	/** kutu / tarama: t'de (sure sn içinde) g × h boyuna küçülür ya da büyür; enAz true ise son boy kesikli çerçeveyle önceden gösterilir. */
+	boyut?: {t: number; g: number; h: number; sure?: number; enAz?: boolean};
 	x?: number;
 	y?: number;
 	g?: number;
@@ -88,3 +90,5 @@ export function yazilar(ogeler: DetayOge[]): {i: number; kutu: Kutu; metin: stri
 export function kutuYazisi(o: DetayOge): {boy: number; stil: StilAdi; kutu: Kutu};
 export function icerikKutusu(ogeler: DetayOge[]): Kutu;
 export function detayDenetle(p: {baslik?: string; ogeler?: DetayOge[]; etiketler?: unknown[]}): {hatalar: string[]; uyarilar: string[]};
+
+export function okParcalari(o: DetayOge): [N2, N2][];
