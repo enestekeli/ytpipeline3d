@@ -35,6 +35,8 @@ export function blenderPlanDogrula(s,{yol,birim,iddia,fps,sure,hatalar,kitIhtiya
     const f=Math.round(k.t*fps),a='kamera['+i+']';
     if(!Number.isFinite(k.t)||f<=once||(i===0&&k.t!==0)||f>=Math.round(sure*fps))hata(a+'.t','camera keys must start at 0 and occupy distinct source frames inside scene');
     once=f;
+    // Ortak kare ızgarası: Python/JS yarım kare yuvarlaması farklı olmasın.
+    if(Number.isFinite(k.t)) k.t=f/fps;
     if(k.p&&k.h&&k.p.every((v,j)=>v===k.h[j]))hata(a,'camera position equals target');
     for(const v of [...(k.p||[]),...(k.h||[])])if(Math.abs(v)>10000)hata(a,'camera outside supported range');
     k.lens=k.lens??30;

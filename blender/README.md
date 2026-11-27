@@ -161,3 +161,9 @@ yapmaz. `plan-preflight.mjs` karma plan için hem --blender-manifestler hem
 alınır. Geometri/kamera içi denetimi Blender tarafında henüz yok, rapor uyarır.
 Prova üretimi insan/ajan görsel onayının yerine geçmez. Final CLI için bu
 kapı henüz otomatik zorunlu değildir; Faz 8 iş akışında bağlanacak.
+
+Kit turunda üç Blender plan örneği vardır (tur-heater, tur-wall, tur-floor).
+Varsayılan kit turu yerel medya yoksa eski sahneleri çizer ve Blender görsel
+doğrulamasının beklediğini açıkça raporlar. Blender'a özel turda iki harita
+zorunludur: `node pilot-animasyon/araclar/kit-tur.mjs --tip blender --blender-manifestler <map> --blender-onizlemeler <map> --blender <exe>`.
+Kilit sürelerini aynı komutun derlediği sahne sürelerine göre hazırla.

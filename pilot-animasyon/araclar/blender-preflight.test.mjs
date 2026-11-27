@@ -27,7 +27,7 @@ test('metadata yolu render çağırmaz; prova ayrı ve hatada engelli',async t=>
   const opts={haritaYolu,kimlik:{surum:'5.2.3',build:'abc'},run:async a=>{calls.push(a.profil);await fs.writeFile(capalar,JSON.stringify(v));return {capalar,dizin:root,anahtar:'x'};}};
   const plan={fps:30,sahneler:[s()]};
   assert.equal((await blenderPreflight(plan,opts)).ok,true);assert.deepEqual(calls,['metadata']);
-  calls=[];assert.equal((await blenderPreflight(plan,{...opts,prova:true})).provalar,undefined);assert.deepEqual(calls,['metadata','kare','kare','kare']);
+  calls=[];const prova=await blenderPreflight(plan,{...opts,prova:true});assert.equal(prova.sahneler[0].provalar.length,3);assert.equal(prova.provaUretildi,true);assert.equal(prova.gorselOnay,false);assert.deepEqual(calls,['metadata','kare','kare','kare']);
   calls=[];v.kareler[10].capalar['a.b'].gorunur=false;const r=await blenderPreflight(plan,{...opts,prova:true});
   assert.equal(r.ok,false);assert.deepEqual(calls,['metadata']);assert.equal(r.provaUretildi,false);
 });

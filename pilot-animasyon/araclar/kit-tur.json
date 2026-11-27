@@ -4898,6 +4898,168 @@
      }
     }
    }
+  },
+  {
+   "ad": "blender-heater",
+   "tip": "blender",
+   "id": "tur-heater",
+   "p": {
+    "sahne": {
+     "ortam": "studyo",
+     "parcalar": [
+      {
+       "id": "parca",
+       "parca": "water_heater"
+      }
+     ]
+    },
+    "kamera": [
+     {
+      "t": 0,
+      "p": [
+       2.05,
+       2.95,
+       1.55
+      ],
+      "h": [
+       0,
+       0,
+       1
+      ],
+      "lens": 30
+     },
+     {
+      "t": 5,
+      "p": [
+       1.845,
+       2.6550000000000002,
+       1.55
+      ],
+      "h": [
+       0,
+       0,
+       1
+      ],
+      "lens": 30
+     }
+    ],
+    "etiketler": [
+     {
+      "t": 1,
+      "n": "parca.valf",
+      "metin": "Gas valve",
+      "bitis": 4
+     }
+    ]
+   }
+  },
+  {
+   "ad": "blender-wall",
+   "tip": "blender",
+   "id": "tur-wall",
+   "p": {
+    "sahne": {
+     "ortam": "studyo",
+     "parcalar": [
+      {
+       "id": "parca",
+       "parca": "blok_duvar"
+      }
+     ]
+    },
+    "kamera": [
+     {
+      "t": 0,
+      "p": [
+       3,
+       4,
+       2
+      ],
+      "h": [
+       0,
+       0,
+       1.3
+      ],
+      "lens": 30
+     },
+     {
+      "t": 5,
+      "p": [
+       2.7,
+       3.6,
+       2
+      ],
+      "h": [
+       0,
+       0,
+       1.3
+      ],
+      "lens": 30
+     }
+    ],
+    "etiketler": [
+     {
+      "t": 1,
+      "n": "parca.yuz",
+      "metin": "Block wall",
+      "bitis": 4
+     }
+    ]
+   }
+  },
+  {
+   "ad": "blender-floor",
+   "tip": "blender",
+   "id": "tur-floor",
+   "p": {
+    "sahne": {
+     "ortam": "studyo",
+     "parcalar": [
+      {
+       "id": "parca",
+       "parca": "beton_zemin"
+      }
+     ]
+    },
+    "kamera": [
+     {
+      "t": 0,
+      "p": [
+       3,
+       4,
+       4
+      ],
+      "h": [
+       0,
+       0,
+       0
+      ],
+      "lens": 30
+     },
+     {
+      "t": 5,
+      "p": [
+       2.7,
+       3.6,
+       4
+      ],
+      "h": [
+       0,
+       0,
+       0
+      ],
+      "lens": 30
+     }
+    ],
+    "etiketler": [
+     {
+      "t": 1,
+      "n": "parca.yuz",
+      "metin": "Concrete slab",
+      "bitis": 4
+     }
+    ]
+   }
   }
  ]
 }
