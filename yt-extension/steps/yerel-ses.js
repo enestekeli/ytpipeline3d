@@ -11,8 +11,10 @@ import * as artifact from "../lib/artifact.js";
 import * as telaffuz from "../lib/telaffuz.js";
 import * as yerelTts from "../adapters/yerel-tts.js";
 
-const YOKLAMA_MS = 15000;
-const MESGUL_BEKLEME_MS = 30000;
+// Yalnız 127.0.0.1'deki yardımcı sorgulanır; dış sağlayıcı kotası yoktur.
+// 15/30 sn aralık, biten üretimin sıradaki aşamaya geçişini gereksiz geciktiriyordu.
+const YOKLAMA_MS = 2000;
+const MESGUL_BEKLEME_MS = 2000;
 const AZAMI_YENIDEN_BASLATMA = 2;
 const CALISAN = ["uretim", "donusum", "hizalama"];
 const ASAMA_METNI = { uretim: "ses üretiliyor", donusum: "mp3'e çevriliyor", hizalama: "altyazı zamanları hizalanıyor (Whisper)" };

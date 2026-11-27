@@ -81,7 +81,8 @@ def onbellekli_uret(a, metin, t0):
     sr = 24000
     if eksik:
         print("ILERLEME yukleniyor", flush=True)
-        eng = te.Engine(warmup=True, languages=(dil,))
+        from local_service import get_engine
+        eng = get_engine(warmup=True, languages=(dil,))
         print("CIHAZ " + eng.device_name, flush=True)
         eng.slot(dil).set_voice(ses_yolu)
         sr = eng.sr
@@ -176,6 +177,9 @@ def main():
     if not os.path.isfile(os.path.join(klasor, "tts_engine.py")):
         return bitir({"ok": False, "hata": "tts_engine.py bulunamadı: " + klasor}, 2)
     sys.path.insert(0, klasor)
+    if os.environ.get("YTP_SERVICE_WORKER") != "tts":
+        from local_service import dispatch_script
+        return dispatch_script("tts", __file__, sys.argv[1:])
     with open(a.metin, encoding="utf-8") as f:
         metin = f.read().strip()
     if not metin:
@@ -184,7 +188,8 @@ def main():
     t0 = time.time()
     try:
         import soundfile as sf
-        from tts_engine import SRT_MAX_CHARS, Engine, resolve_voice
+        from tts_engine import SRT_MAX_CHARS, resolve_voice
+        from local_service import get_engine as Engine
 
         if a.ses:
             resolve_voice(a.ses)  # ses yoksa model yüklenmeden (dakikalar) önce söyle
