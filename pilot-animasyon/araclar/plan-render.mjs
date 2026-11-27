@@ -10,6 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {tipSurumleri} from './kaynak-surum.mjs';
+import {globalGorselGirdi} from './render-cache-girdi.mjs';
 
 const KOK = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CLI = path.join(KOK, 'node_modules', '@remotion', 'cli', 'remotion-cli.js');
@@ -148,7 +149,7 @@ const motorKapat = async () => {
 async function videoRender() {
 	const araliklar = sahneAraliklari();
 	if (!araliklar.length) return {kod: -1, stderr: 'planda render edilecek sahne yok'};
-	const paftalar = plan.sahneler.filter((s) => s.tip === 'pafta').map((s) => s.p);
+	const global = globalGorselGirdi(plan);
 	const cacheDizin = path.join(KOK, '.render-cache', 'sahneler');
 	fs.mkdirSync(cacheDizin, {recursive: true});
 	const cacheDosyalari = fs.readdirSync(cacheDizin).map((ad) => {
@@ -165,7 +166,7 @@ async function videoRender() {
 		const a = araliklar[n];
 		const surum = {onceki: tipSurumu(plan.sahneler[a.i - 1]?.tip), bu: tipSurumu(plan.sahneler[a.i].tip), motor: 'api1'};
 		const anahtar = hash({surum, profil, fps, genislik, yukseklik, ao, crf,
-			global: {kimlik: plan.kimlik, baslik: plan.baslik, kalip: plan.kalip, altyazi: plan.altyazi, paftalar},
+			global,
 			sahneler: [plan.sahneler[a.i - 1] || null, plan.sahneler[a.i], {sonrakiGecis: plan.sahneler[a.i + 1]?.gecis}],
 			bolum: bolumBaglami(a.i), aralik: {uzunluk: a.bit - a.bas + 1},
 		});

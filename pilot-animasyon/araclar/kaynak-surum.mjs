@@ -17,7 +17,7 @@ export function tipSurumleri(KOK, ekDosyalar = []) {
 	const SRC = path.join(KOK, 'src');
 	const coz = (taban, hedef) => {
 		const y = path.resolve(path.dirname(taban), hedef);
-		for (const u of ['', '.tsx', '.ts', '/index.tsx', '/index.ts']) if (fs.existsSync(y + u) && fs.statSync(y + u).isFile()) return y + u;
+		for (const u of ['', '.tsx', '.ts', '.mjs', '.js', '.json', '/index.tsx', '/index.ts', '/index.mjs', '/index.js']) if (fs.existsSync(y + u) && fs.statSync(y + u).isFile()) return y + u;
 		return null;
 	};
 	// "public/modeller/x.glb" ya da "modeller/x.glb" biçimli dize: public/ altındaki varlık
@@ -40,7 +40,7 @@ export function tipSurumleri(KOK, ekDosyalar = []) {
 			set.add(f);
 			const metin = fs.readFileSync(f, 'utf8');
 			for (const v of varliklar(metin)) set.add(v);
-			for (const m of metin.matchAll(/from\s+['"](\.[^'"]+)['"]/g)) {
+			for (const m of metin.matchAll(/(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s*)['"](\.[^'"]+)['"]/g)) {
 				const h = coz(f, m[1]);
 				if (h && h.startsWith(SRC)) gez(h);
 			}
@@ -59,7 +59,23 @@ export function tipSurumleri(KOK, ekDosyalar = []) {
 	}
 	const ortak = createHash('sha256');
 	ortak.update(bv);
-	for (const ad of ['package-lock.json', 'remotion.config.ts', 'src/index.tsx', ...ekDosyalar]) {
+	const sahneDosyalari = new Set(bilesenDosya.values());
+	// BinaVideo'nun ortak importları (renk/marka/altyazı vb.) sahne bağımlılığından
+	// bağımsız da değişebilir. Giriş dosyasının kendi içeriği yukarıdaki listeye girer.
+	for (const m of bv.matchAll(/from\s+['"](\.[^'"]+)['"]/g)) {
+		const f = coz(binaVideo, m[1]);
+		if (!f || sahneDosyalari.has(f)) continue;
+		for (const d of [...kapanis(f)].sort()) { ortak.update(path.relative(KOK, d)); ortak.update(fs.readFileSync(d)); }
+	}
+	// Model yolu dinamik oluşturulsa da yanlış cache kullanılmasın.
+	const modelKok = path.join(PUBLIC, 'modeller');
+	const modelGez = d => { for (const ad of fs.readdirSync(d).sort()) {
+		const f = path.join(d, ad);
+		if (fs.statSync(f).isDirectory()) modelGez(f);
+		else { ortak.update(path.relative(KOK, f)); ortak.update(fs.readFileSync(f)); }
+	} };
+	if (fs.existsSync(modelKok)) modelGez(modelKok);
+	for (const ad of ['package-lock.json', 'remotion.config.ts', 'src/index.tsx', 'araclar/kaynak-surum.mjs', 'araclar/render-cache-girdi.mjs', ...ekDosyalar]) {
 		const y = path.join(KOK, ad);
 		if (fs.existsSync(y)) ortak.update(fs.readFileSync(y));
 	}

@@ -3,7 +3,7 @@
   "ad": "bina-kit",
   "motor": "remotion",
   "surum": 2,
-  "cacheDosyalari": ["src/bina-kit", "src/noki", "src/index.tsx", "package-lock.json", "remotion.config.ts", "araclar/plan-render.mjs"],
+  "cacheDosyalari": ["src/bina-kit", "src/noki", "public/modeller", "src/index.tsx", "package-lock.json", "remotion.config.ts", "araclar/plan-render.mjs", "araclar/kaynak-surum.mjs", "araclar/render-cache-girdi.mjs"],
   "katalog": "src/bina-kit/KATALOG.md",
   "gorselSozluk": "araclar/gorsel-sozluk.json",
   "sesEfektleri": { "kalem": "public/sfx/kalem.wav", "tik": "public/sfx/tik.wav" },

@@ -1,14 +1,19 @@
 #!/usr/bin/env node
 /** Sahne cache seçiciliği: tek sahne değişince komşu geçiş parçaları dışında cache korunmalı. */
-import {spawn} from 'node:child_process';
+import {spawn, spawnSync} from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const KOK = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const kaynak = path.resolve(process.argv[2] || path.join(KOK, 'deneme-pafta', 'plan.json'));
-const plan = JSON.parse(fs.readFileSync(kaynak, 'utf8').replace(/^\uFEFF/, ''));
+const ci = process.argv.includes('--ci');
+const kaynak = path.resolve(ci ? path.join(KOK, 'deneme-pafta', 'plan.json') : process.argv[2] || path.join(KOK, 'deneme-pafta', 'plan.json'));
+const plan = ci ? {fps: 30, sahneler: [
+  {tip:'baslikKarti', sure:2, gecis:'kesme',p:{ust:'SMOKE',baslik:'Opening',alt:'CI',numara:'01'}},
+  {tip:'veriIzgara', sure:2, gecis:'kesme',p:{adimlar:[{t:0.2,oran:0.2,yil:'2000',etiket:'20%'}]}},
+  {tip:'baslikKarti', sure:2, gecis:'kesme',p:{ust:'SMOKE',baslik:'Closing',alt:'CI',numara:'02'}}
+]} : JSON.parse(fs.readFileSync(kaynak, 'utf8').replace(/^\uFEFF/, ''));
 plan.sahneler = plan.sahneler.slice(0, 3);
 const d = fs.mkdtempSync(path.join(os.tmpdir(), 'yt-cache-smoke-'));
 
@@ -26,13 +31,22 @@ function kos(planYol, cikti) {
 try {
 	const a = path.join(d, 'a.json'), b = path.join(d, 'b.json');
 	fs.writeFileSync(a, JSON.stringify(plan));
+	if (ci) {
+		const pf = spawnSync(process.execPath, ['araclar/plan-preflight.mjs','--plan',a,'--cikti',path.join(d,'preflight')], {cwd:KOK,encoding:'utf8',timeout:300000});
+		const rapor = JSON.parse(fs.readFileSync(path.join(d,'preflight','manifest.json'),'utf8'));
+		if (pf.status !== 0 || rapor.hatalar.length || rapor.kareler.length < 9) throw new Error('preflight smoke: '+JSON.stringify(rapor.hatalar)+' '+pf.stderr);
+	}
 	const ilk = await kos(a, path.join(d, 'a.mp4'));
 	if (ilk.kod !== 0) throw new Error(ilk.err || ilk.out);
 	const degisen = structuredClone(plan);
-	degisen.sahneler[1] = {...degisen.sahneler[1], p: {...(degisen.sahneler[1].p || {}), _cacheSmoke: 1}};
+	degisen.sahneler[2] = {...degisen.sahneler[2], p: {...(degisen.sahneler[2].p || {}), _cacheSmoke: 1}};
 	fs.writeFileSync(b, JSON.stringify(degisen));
 	const ikinci = await kos(b, path.join(d, 'b.mp4'));
 	if (ikinci.kod !== 0) throw new Error(ikinci.err || ikinci.out);
+	if (ci) {
+		const probe = spawnSync('ffprobe',['-v','error','-select_streams','v:0','-show_entries','stream=width,height','-of','csv=p=0',path.join(d,'b.mp4')],{encoding:'utf8'});
+		if (probe.status!==0 || probe.stdout.trim()!=='960,540') throw new Error('smoke MP4 çözünürlüğü: '+probe.stdout+' '+probe.stderr);
+	}
 	const ozet = ikinci.out.match(/CACHE_SAHNE hit=(\d+) miss=(\d+) toplam=(\d+)/);
 	if (!ozet || Number(ozet[1]) < 1 || Number(ozet[2]) < 1) throw new Error('seçici cache kanıtlanamadı: ' + ikinci.out);
 	console.log('SONUC ' + JSON.stringify({ok: true, ikinciTur: {hit: Number(ozet[1]), miss: Number(ozet[2]), toplam: Number(ozet[3])}}));
