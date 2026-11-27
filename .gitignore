@@ -72,3 +72,9 @@ ffmpeg-helper/native-host/com.ytpipeline.helper.json
 /pilot-animasyon/deneme-*/ses/
 /pilot-animasyon/deneme-*/qc-*/
 /pilot-animasyon/public/buzdagi/
+
+# Blender: kilitli sahneler ve yerel prova çıktıları
+/blender/local/
+/blender/**/*.blend
+/blender/**/*.blend[0-9]*
+__pycache__/

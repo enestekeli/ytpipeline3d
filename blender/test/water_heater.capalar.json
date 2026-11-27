@@ -1,0 +1,34 @@
+{
+  "isitici.valf": {
+    "nesne": "gazValf",
+    "yerel": [
+      0,
+      0,
+      0
+    ]
+  },
+  "isitici.tp": {
+    "nesne": "tpVana",
+    "yerel": [
+      0,
+      0,
+      0
+    ]
+  },
+  "isitici.tahliye": {
+    "nesne": "tahliye",
+    "yerel": [
+      0,
+      0,
+      0
+    ]
+  },
+  "isitici.kapak": {
+    "nesne": "brulorKapak",
+    "yerel": [
+      0,
+      0,
+      0
+    ]
+  }
+}

@@ -27,6 +27,11 @@ jobs:
       - name: birim testleri
         run: node test/calistir.js
 
+      - name: Blender manifest sözleşmesi (bpy olmadan)
+        run: |
+          python3 -m unittest discover -s blender/test -p 'test_*.py'
+          python3 -m py_compile blender/kos.py blender/sozlesme.py
+
       - name: Remotion bağımlılıkları
         run: npm ci --prefix pilot-animasyon
 
