@@ -79,3 +79,7 @@ export async function iptal(job) {
 export async function blenderDurum(job,kanal){
   return (await api(await cfg(),isYolu(job,"blenderdurum"),json({kanal}),60000,ETIKET)).blender;
 }
+
+export async function blenderTaslakOnayla(job,kanal,girdiImzasi,revizyon){
+  return api(await cfg(),isYolu(job,"blendertaslakonay"),json({kanal,imza:job.blender_kilit?.imza,girdiImzasi,revizyon}),120000,ETIKET);
+}

@@ -209,3 +209,9 @@ Blender exe: kanal üretici secenekler.blender.yol veya YT_BLENDER_EXE;
 MCP portu secenekler.blender.mcpPort (varsayılan 9876, yalnız loopback TCP
 erişim testi; gerçek MCP yanıtı değildir). Geometri/kamera-içi denetimi,
 otomatik viewport manifest üretimi ve snapshot disk kotası henüz yok.
+
+Faz 8 regresyon: prova JPEG içerikleri onay öncesi tekrar hash'lenir.
+Helper ayrıca güncel, temiz taslak video QC'sinden ayrı final onay kaydı
+ister; prova onayı tek başına full render izni değildir. Yeni prova veya
+yeni taslak başlatımı önceki final kaydını iptal eder. Yerel doğrudan
+CLI araçları geliştirici/test içindir, workflow onay kapısından geçmez.

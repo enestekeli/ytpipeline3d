@@ -298,6 +298,7 @@ function olustur({ repoKok, yuklemeDir, ciktiDir, ffmpeg = "ffmpeg", ffprobe = "
   const aktif = new Map(); // isId → { surec, iptal }
   const surecBaglami = new AsyncLocalStorage();
   const yaziliyor = new Set();
+  const blenderKuruluyor = new Set();
   const kokDizin = path.join(yuklemeDir, "uretici");
   const dizin = (isId) => path.join(kokDizin, isId);
   const durumYolu = (isId) => path.join(dizin(isId), "durum.json");
@@ -629,7 +630,7 @@ function olustur({ repoKok, yuklemeDir, ciktiDir, ffmpeg = "ffmpeg", ffprobe = "
     return durdu;
   }
   async function onIsit(isId, paket, profilAdi) {
-    if (onIsitma.size || aktif.size) return { basladi: false, sebep: "meşgul" };
+    if (onIsitma.size || aktif.size || blenderKuruluyor.size) return { basladi: false, sebep: "meşgul" };
     if ((paket.secenekler || {}).onIsitma === false) return { basladi: false, sebep: "kanalda kapalı" };
     let profil;
     try { profil = renderProfili(paket, profilAdi); } catch (e) { return { basladi: false, sebep: e.message }; }
@@ -777,6 +778,7 @@ function olustur({ repoKok, yuklemeDir, ciktiDir, ffmpeg = "ffmpeg", ffprobe = "
       try { fs.rmSync(ham, { force: true }); } catch (e) {}
       const sinirMs = Math.max(30, Number(tanim.sinirDk) || Math.ceil(((ozet.sure || 600) / 60) * 12) + 20) * 60 * 1000;
       const bKilit=await blenderKilit(isId,paket,blenderImza);
+      if(bKilit&&profil.ad==="final")blenderIs.finalDogrula(d,{imza:blenderImza,girdiImzasi:kayit.girdiImzasi});
       // Blender own media/segment caches are authoritative; never reuse whole helper MP4.
       const cacheAnahtari = bKilit ? null : sessizRenderCacheAnahtari(yol("plan.json"), paket, profil);
       const cacheVideo = path.join(renderCacheDizini, cacheAnahtari + ".mp4");
@@ -853,7 +855,7 @@ function olustur({ repoKok, yuklemeDir, ciktiDir, ffmpeg = "ffmpeg", ffprobe = "
       durumYaz(isId, { asama: "bitti", profil: profil.ad, video: cikti, rapor: raporOzeti(rapor), cacheKullanildi, bitis: Date.now() });
       gunluk(`[uretici] ${isId}: ${profil.ad} bitti → ${cikti} (${cacheKullanildi ? "tam cache · " : ""}${rapor.ok ? "tarama temiz" : rapor.kritik.length + " kritik"})`);
       // Taslak temizse final arkada başlar (iş kaydı kapandıktan sonra: aktif boşalmış olmalı).
-      if (profil.sonraOnIsit && rapor.ok && !kayit.iptal) setTimeout(() => { onIsit(isId, paket, profil.sonraOnIsit).then((r) => { if (r && !r.basladi && r.sebep !== "hazır") gunluk(`[uretici] ${isId}: ön ısıtma başlamadı (${r.sebep})`); }).catch((e) => gunluk(`[uretici] ${isId}: ön ısıtma başlatılamadı — ${e.message}`)); }, 250);
+      if (!bKilit && profil.sonraOnIsit && rapor.ok && !kayit.iptal) setTimeout(() => { onIsit(isId, paket, profil.sonraOnIsit).then((r) => { if (r && !r.basladi && r.sebep !== "hazır") gunluk(`[uretici] ${isId}: ön ısıtma başlamadı (${r.sebep})`); }).catch((e) => gunluk(`[uretici] ${isId}: ön ısıtma başlatılamadı — ${e.message}`)); }, 250);
     } catch (e) {
       durumYaz(isId, { asama: kayit.iptal ? "iptal" : "hata", hata: String((e && e.message) || e), bitis: Date.now() });
       gunluk(`[uretici] ${isId}: ${kayit.iptal ? "iptal" : "HATA"} — ${e.message}`);
@@ -1014,14 +1016,23 @@ function olustur({ repoKok, yuklemeDir, ciktiDir, ffmpeg = "ffmpeg", ffprobe = "
       if(!paket||paket.kanal!==veri.kanal){cevap(res,409,{ok:false,hata:"plan başka kanala ait"});return true;}
       if(islem==="blenderkilitle") {
         if(!mcpMi(req)){cevap(res,403,{ok:false,hata:"Blender prova/kilit yalnız MCP"});return true;}
-        if(aktif.size||yaziliyor.has(isId)){cevap(res,409,{ok:false,hata:"iş meşgul"});return true;}
-        yaziliyor.add(isId);
+        if(aktif.size||blenderKuruluyor.size||yaziliyor.has(isId)){cevap(res,409,{ok:false,hata:"iş meşgul"});return true;}
+        yaziliyor.add(isId);blenderKuruluyor.add(isId);
         try{onIsitmaDurdur();cevap(res,200,{ok:true,blender:await blenderIs.kilitle(dizin(isId),blenderKok(isId,paket),paket,{onayImzasi:veri.onayImzasi})});}
-        finally{yaziliyor.delete(isId);}
+        finally{yaziliyor.delete(isId);blenderKuruluyor.delete(isId);}
       }else{
         const r=await blenderIs.durum(dizin(isId),blenderKok(isId,paket),paket);
         cevap(res,200,{ok:true,blender:r});
       }
+      return true;
+    }
+    if (islem === "blendertaslakonay") {
+      if(aktif.has(isId)||yaziliyor.has(isId)){cevap(res,409,{ok:false,hata:"iş meşgul"});return true;}
+      const paket=jsonOkuDosya(path.join(dizin(isId),"paket.json"));
+      if(!paket||paket.kanal!==veri.kanal||!blenderPlanVar(isId)){cevap(res,409,{ok:false,hata:"güncel Blender planı yok"});return true;}
+      yaziliyor.add(isId);
+      try{await blenderIs.taslakOnayla(dizin(isId),blenderKok(isId,paket),paket,veri,durumOku(isId));cevap(res,200,{ok:true});}
+      finally{yaziliyor.delete(isId);}
       return true;
     }
     if (islem === "preflight") {
@@ -1048,7 +1059,14 @@ function olustur({ repoKok, yuklemeDir, ciktiDir, ffmpeg = "ffmpeg", ffprobe = "
         cevap(res, 200, { ok: true, zatenCalisiyor: true, revizyon, profil, girdiImzasi: a.girdiImzasi }); return true;
       }
       // Validate before completed-render shortcut as well.
-      if(blenderPlanVar(isId))await blenderKilit(isId,paket,veri.blenderImza);
+      const bVar=blenderPlanVar(isId);
+      if(bVar){
+        if(!revizyon||!veri.girdiImzasi||!veri.derlemeId){cevap(res,409,{ok:false,hata:"Blender render revizyon/girdi/derleme kimliği gerekli"});return true;}
+        await blenderKilit(isId,paket,veri.blenderImza);
+        if(profil==="final")blenderIs.finalDogrula(dizin(isId),{imza:veri.blenderImza,girdiImzasi:veri.girdiImzasi});
+        // Async hashing can overlap a new request; recheck ownership before starting.
+        if(yaziliyor.has(isId)||aktif.has(isId)||blenderKuruluyor.size){cevap(res,409,{ok:false,hata:"iş meşgul"});return true;}
+      }
       const onceki = durumOku(isId);
       if (revizyon && onceki?.asama === "bitti" && onceki.revizyon === revizyon && onceki.girdiImzasi === veri.girdiImzasi && onceki.profil === profil && fs.existsSync(onceki.video || "")) {
         cevap(res, 200, { ok: true, zatenCalisiyor: true, tamamlandi: true, revizyon, profil, girdiImzasi: veri.girdiImzasi }); return true;
@@ -1060,10 +1078,12 @@ function olustur({ repoKok, yuklemeDir, ciktiDir, ffmpeg = "ffmpeg", ffprobe = "
         cevap(res, 409, { ok: false, hata: "derlenmiş plan güncel taslakla uyuşmuyor" }); return true;
       }
       const mesgul = mesgulIs();
+      if(blenderKuruluyor.size){cevap(res,200,{ok:true,basladi:false,mesgul:true});return true;}
       if (mesgul) { cevap(res, 200, { ok: true, basladi: false, mesgul: true, mesgulIs: mesgul }); return true; }
       const a = { calisiyor: true, iptal: false, surec: null, revizyon, profil, girdiImzasi: veri.girdiImzasi };
       aktif.set(isId, a);
-      durumYaz(isId, { asama: "render", revizyon: revizyon || null, profil, girdiImzasi: veri.girdiImzasi || null, ilerleme: 0, hata: null, video: null, rapor: null, baslangic: Date.now(), kanal: paket.kanal });
+      if(bVar&&profil==="taslak") {try{await blenderIs.finalOnaySil(dizin(isId));}catch(e){aktif.delete(isId);throw e;}}
+      durumYaz(isId, { blenderImza:bVar?veri.blenderImza:null, asama: "render", revizyon: revizyon || null, profil, girdiImzasi: veri.girdiImzasi || null, ilerleme: 0, hata: null, video: null, rapor: null, baslangic: Date.now(), kanal: paket.kanal });
       a.bitti = uret(isId, paket, { dosyaAdi: veri.dosyaAdi, isKlasor: veri.isKlasor, profil, blenderImza:veri.blenderImza });
       cevap(res, 200, { ok: true, basladi: true, revizyon, profil, girdiImzasi: veri.girdiImzasi });
       return true;

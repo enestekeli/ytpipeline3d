@@ -57,6 +57,8 @@ function ayar(paket){
 }
 const planOku=d=>oku(path.join(d,"plan.json"));
 const onayYol=d=>path.join(d,"blender-onay.json");
+const finalOnayYol=d=>path.join(d,"blender-final-onay.json");
+const finalOnaySil=d=>fsp.rm(finalOnayYol(d),{force:true});
 const snapshotYol=(d,imza)=>path.join(d,"blender-kilit",imza);
 const mapYol=(d,imza,t)=>path.join(snapshotYol(d,imza),t+".json");
 async function durum(d,kok,paket,{port=mcpPortAcik}={}){
@@ -88,6 +90,16 @@ async function snapshot(d,kok,plan,g){
   await yaz(mapYol(d,g.imza,"onizlemeler"),Object.fromEntries(ss.map(s=>[s.id,s.preview])));
   return hedef;
 }
+async function provaHashleri(plan,rapor){
+  const out=[];
+  for(const s of sahneler(plan)){
+    const r=rapor.sahneler?.find(x=>x.id===s.id),p=r?.provalar;
+    const beklenen=[...new Set([.15,.5,.85].map(x=>1+Math.round((Math.round(s.sure*plan.fps)-1)*x)))];
+    if(!Array.isArray(p)||p.length!==beklenen.length||p.some((x,i)=>x.k!==beklenen[i]||typeof x.dosya!=="string"))throw Error("Blender prova kareleri eksik: "+s.id);
+    for(const x of p){const b=await fsp.readFile(x.dosya);if(b.length<4||b[0]!==255||b[1]!==216||b.at(-2)!==255||b.at(-1)!==217)throw Error("Blender prova JPEG geçersiz");out.push({id:s.id,k:x.k,sha:createHash("sha256").update(b).digest("hex")});}
+  }
+  return out;
+}
 async function kilitle(d,kok,paket,{onayImzasi,preflight,medya,port=mcpPortAcik}={}){
   const plan=planOku(d);
   if(!sahneler(plan).length)throw Error("Blender sahnesi yok");
@@ -98,9 +110,12 @@ async function kilitle(d,kok,paket,{onayImzasi,preflight,medya,port=mcpPortAcik}
     const r=oku(onayYol(d));
     if(onayImzasi!==g.imza||r.imza!==g.imza||!r.rapor?.ok||!r.rapor.provaUretildi)throw Error("Blender prova onayı eski/eksik");
     await kilitDogrula(d,kok,paket,g.imza,{onayGerekli:false});
+    if(hash(await provaHashleri(plan,r.rapor))!==hash(r.provaHashleri))throw Error("Blender prova dosyaları değişmiş");
     await yaz(onayYol(d),{...r,onayli:true});
     return {hazir:true,imza:g.imza,rapor:r.rapor};
   }
+  await fsp.rm(onayYol(d),{force:true});
+  await finalOnaySil(d);
   await snapshot(d,kok,plan,g);
   const base=p=>pathToFileURL(path.join(paket.proje,"araclar",p)).href;
   preflight=preflight||(await import(base("blender-preflight.mjs"))).blenderPreflight;
@@ -112,7 +127,8 @@ async function kilitle(d,kok,paket,{onayImzasi,preflight,medya,port=mcpPortAcik}
   const rapor=await preflight(plan,{haritaYolu:mapYol(d,g.imza,"manifestler"),blender:a.exe,guvenliAlanlar,prova:true});
   if(!rapor.ok||!rapor.provaUretildi)return {hazir:false,rapor};
   if((await girdiler(planOku(d),kok)).imza!==g.imza)throw Error("Blender kaynakları prova sırasında değişti");
-  await yaz(onayYol(d),{imza:g.imza,onayli:false,rapor});
+  const provalar=await provaHashleri(plan,rapor);
+  await yaz(onayYol(d),{imza:g.imza,onayli:false,rapor,provaHashleri:provalar});
   return {hazir:false,provaHazir:true,imza:g.imza,rapor,not:"Prova JPEG dosyalarını görsel olarak incele; temizse onay_imzasi ile tekrar çağır."};
 }
 async function kilitDogrula(d,kok,paket,imza,{onayGerekli=true}={}){
@@ -126,10 +142,24 @@ async function kilitDogrula(d,kok,paket,imza,{onayGerekli=true}={}){
   await snapshot(d,kok,plan,g);
   return {imza,manifestler:mapYol(d,imza,"manifestler"),onizlemeler:mapYol(d,imza,"onizlemeler"),exe:ayar(paket).exe};
 }
+// Helper-side receipt: a proof approval alone never permits a full Eevee final.
+async function taslakOnayla(d,kok,paket,{imza,girdiImzasi,revizyon},sonuc){
+  await kilitDogrula(d,kok,paket,imza);
+  if(!revizyon||!girdiImzasi||sonuc?.asama!=="bitti"||sonuc.profil!=="taslak"||
+    sonuc.blenderImza!==imza||sonuc.girdiImzasi!==girdiImzasi||sonuc.revizyon!==revizyon||
+    sonuc.rapor?.ok!==true||sonuc.rapor?.tamamlandi!==true||!sonuc.video||!fs.existsSync(sonuc.video))
+    throw Error("Blender taslak video onayı için güncel ve temiz taslak gerekli");
+  await yaz(finalOnayYol(d),{imza,girdiImzasi,revizyon});
+}
+function finalDogrula(d,{imza,girdiImzasi}){
+  let r;try{r=oku(finalOnayYol(d));}catch{throw Error("Blender final için taslak video onayı gerekli");}
+  if(!imza||!girdiImzasi||r.imza!==imza||r.girdiImzasi!==girdiImzasi||!r.revizyon)throw Error("Blender taslak video onayı eski");
+  return r;
+}
 function cli(k,profil){
   if(!k)return [];
   if(profil==="preflight")return ["--blender-manifestler",k.manifestler,"--blender-onizlemeler",k.onizlemeler,"--blender",k.exe];
   if(profil==="kare")return ["--profil","taslak","--blender-onizlemeler",k.onizlemeler,"--blender",k.exe];
   return [profil==="final"?"--blender-manifestler":"--blender-onizlemeler",profil==="final"?k.manifestler:k.onizlemeler,"--blender",k.exe];
 }
-module.exports={sahneler,niyetler,girdiler,durum,kilitle,kilitDogrula,cli,mcpPortAcik};
+module.exports={sahneler,niyetler,girdiler,durum,kilitle,kilitDogrula,cli,mcpPortAcik,taslakOnayla,finalDogrula,finalOnaySil};
