@@ -7,7 +7,8 @@
  * Evlerin pencere düzeni duvar duvar verilir (EskiEv `pencereler`) ve t'de değişebilir.
  */
 import React from 'react';
-import {EskiEv, type EvPencereleri, Kutu, P} from '../noki/parcalar';
+import {ESKI_EV_H, EskiEv, type EvPencereleri, Kutu, P, yuzPencereleri} from '../noki/parcalar';
+import {Delta, RevizyonBulutu} from './pafta';
 import type {SahneBilesen} from './sahneler-a';
 import {Etiket, MONO, PAFTA, RENK, Sahne3D, type V3, ara, useYazi, yumusat} from './temel';
 
@@ -26,12 +27,19 @@ export type YanBahceP = {
 	olcu?: {bosT?: number; t: number; metin: string};
 	/** A'nın yan duvarında panel ızgarası; `acik` panel (varsayılan 1) açıklığa izin verilen pay olarak boyanır. */
 	paneller?: {t: number; adet?: number; acik?: number};
-	/** Açıklık oranı sayacı: dolum `deger`e (0–1) çıkar, `sinir` çizgisinde durur. */
-	oran?: {t: number; deger: number; sinir?: number; etiket?: string};
+	/** Açıklık oranı sayacı: dolum `deger`e (0–1) çıkar, `sinir` çizgisinde durur. deger verilmezse ve camlar varsa A'nın yan pencerelerinin gerçek payı. */
+	oran?: {t: number; deger?: number; sinir?: number; etiket?: string};
+	/** A'nın sağ yan duvarındaki gerçek pencereler sırayla boyanır (camların toplam alanı = sayacın dolduğu pay). */
+	camlar?: {t: number; bitis?: number};
+	/** Bantların üstünde numaralı revizyon bulutları: bant = bantlar dizisindeki sıra (0'dan). */
+	bulutlar?: {t: number; bant: number; no?: number; r?: number}[];
 	/** A'nın yan penceresinden B'nin karşı penceresine kesikli bakış çizgisi. */
 	bakis?: {t: number; bitis?: number};
-	etiketler?: {t: number; n: 'a-yan' | 'b-yan' | 'sinir' | 'bahce' | 'a-on' | 'b-on'; metin: string; bitis?: number}[];
+	etiketler?: {t: number; n: 'a-yan' | 'b-yan' | 'sinir' | 'bahce' | 'a-on' | 'b-on' | 'a-cam'; metin: string; bitis?: number}[];
 };
+
+/** EskiEv'in sag yüzü pencereleri (pencereler.sag yoksa varsayılan iki küçük pencere). */
+const sagCamlar = (pen: EvPencereleri | undefined, d: number) => (pen?.sag ? yuzPencereleri(pen.sag, d, false) : [{u: 1.4, y: 3.8, w: 0.8, h: 1.0}, {u: -1.2, y: 1.4, w: 0.8, h: 1.0}]);
 
 const BANT_RENK = {kirmizi: '#d99a92', sari: '#e7cd8e', yesil: '#b5cf9f'};
 const bantRengi = (r: string | undefined, i: number) => (r === 'kirmizi' || r === 'sari' || r === 'yesil' ? BANT_RENK[r] : [BANT_RENK.kirmizi, BANT_RENK.sari, BANT_RENK.yesil][i % 3]);
@@ -51,9 +59,15 @@ export const YanBahce: SahneBilesen<YanBahceP> = ({sn, sure, p, kamera}) => {
 		if (n === 'sinir') return [0, 0.1, EV_D / 2 + 1.2];
 		if (n === 'bahce') return [-uzA / 2, 0.1, EV_D / 2 - 0.6];
 		if (n === 'b-on') return [bx, 4.2, EV_D / 2 + 0.05];
+		if (n === 'a-cam') {
+			const c = yanCam[0] ?? {u: 0, y: 3, w: 1, h: 1};
+			return [-uzA + 0.1, c.y + c.h / 2, -c.u];
+		}
 		return [ax, 4.2, EV_D / 2 + 0.05];
 	};
 	const panelAdet = Math.max(2, Math.min(6, p.paneller?.adet ?? 4));
+	const yanCam = sagCamlar(aPencere, EV_D);
+	const camPay = yanCam.reduce((a, c) => a + c.w * c.h, 0) / (EV_D * ESKI_EV_H);
 	const evEtiketi = (metin: string | undefined, x: number) => {
 		if (!metin) return null;
 		return (n: {x: number; y: number}) => <div key={metin} style={{position: 'absolute', left: n.x - 220, width: 440, top: n.y, textAlign: 'center', fontFamily: yazi, fontSize: 30, fontWeight: 800, color: PAFTA.grafit, letterSpacing: 1, opacity: ara(sn, [0.3, 0.8], [0, 1])}}>{metin}</div>;
@@ -86,7 +100,7 @@ export const YanBahce: SahneBilesen<YanBahceP> = ({sn, sure, p, kamera}) => {
 					{p.oran ? (() => {
 						const u = yumusat(ara(sn, [p.oran.t + 0.4, p.oran.t + 2.4], [0, 1]));
 						const sinir = p.oran.sinir ?? 0.25;
-						const v = Math.min(p.oran.deger, sinir) * u;
+						const v = Math.min(p.oran.deger ?? (p.camlar ? camPay : 0), sinir) * u;
 						const W = 420;
 						return <div style={{position: 'absolute', left: 1360, top: 190, width: W + 40, padding: 20, background: 'rgba(250,249,246,.94)', border: `2px solid ${PAFTA.grafit}`, fontFamily: yazi, opacity: op(p.oran.t)}}>
 							<div style={{fontSize: 28, fontWeight: 800, color: PAFTA.grafit, marginBottom: 12}}>{p.oran.etiket ?? 'Side wall openings'}</div>
@@ -97,6 +111,18 @@ export const YanBahce: SahneBilesen<YanBahceP> = ({sn, sure, p, kamera}) => {
 							<div style={{fontFamily: MONO, fontSize: 26, color: PAFTA.grafit, marginTop: 10}}>{Math.round(v * 100)}% <span style={{color: RENK.kirmizi}}>· limit {Math.round(sinir * 100)}%</span></div>
 						</div>;
 					})() : null}
+					{(p.bulutlar ?? []).map((b, i) => {
+						const bt = p.bantlar?.[b.bant];
+						if (!bt) return null;
+						// bulutlar bant etiketlerinin (ön) gerisinde, yard boyunca kademeli: dar bantlarda üst üste binmez
+						const q = izd([-((bt.bas + bt.son) / 2) * FT, 0.05, EV_D / 2 - 1.2 - i * 2.6]);
+						const u = yumusat(ara(sn, [b.t, b.t + 0.6], [0, 1]));
+						const r = b.r ?? 34;
+						return <React.Fragment key={'bl' + i}>
+							<RevizyonBulutu x={q.x} y={q.y} r={r} u={u} />
+							<Delta x={q.x - r * 1.12} y={q.y - r * 1.12} n={b.no ?? i + 1} op={ara(u, [0.6, 1], [0, 1])} />
+						</React.Fragment>;
+					})}
 					{(p.etiketler ?? []).map((e, i) => {
 						const n = izd(capa(e.n));
 						return <Etiket key={'e' + i} x={n.x} y={n.y} metin={e.metin} op={op(e.t, e.bitis)} yon={e.n === 'b-yan' || e.n === 'b-on' ? 'sag' : 'sol'} uzak={110} boy={30} kutu />;
@@ -132,6 +158,11 @@ export const YanBahce: SahneBilesen<YanBahceP> = ({sn, sure, p, kamera}) => {
 				const acik = i < (p.paneller!.acik ?? 1);
 				const u = yumusat(ara(sn, [p.paneller!.t + i * 0.15, p.paneller!.t + i * 0.15 + 0.4], [0, 1]));
 				return <Kutu key={'pn' + i} b={[0.02, Math.max(0.02, 4.8 * u), pw - 0.08]} k={[-uzA + 0.03, 0.4, z]} renk={acik && sn >= p.paneller!.t + 0.9 ? '#9fc3d3' : '#efe9dc'} cizgi={0.6} golgeAt={false} opak={0.75} denetim={{disi: true}} />;
+			}) : null}
+			{/* A'nın yan pencereleri boyanır: camların kendisi (panel değil) */}
+			{p.camlar && sn >= p.camlar.t && (p.camlar.bitis === undefined || sn < p.camlar.bitis + 0.4) ? yanCam.map((c, i) => {
+				const u = yumusat(ara(sn, [p.camlar!.t + i * 0.3, p.camlar!.t + i * 0.3 + 0.4], [0, 1])) * (p.camlar!.bitis === undefined ? 1 : ara(sn, [p.camlar!.bitis, p.camlar!.bitis + 0.4], [1, 0]));
+				return <Kutu key={'cm' + i} b={[0.02, c.h + 0.06, c.w + 0.06]} k={[-uzA + 0.11, c.y - 0.03, -c.u]} renk="#5f8fa6" cizgi={0} golgeAt={false} opak={0.8 * u} denetim={{disi: true}} />;
 			}) : null}
 			{/* bakış çizgisi */}
 			{p.bakis && sn >= p.bakis.t && (p.bakis.bitis === undefined || sn < p.bakis.bitis + 0.4) ? (() => {

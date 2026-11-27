@@ -37,6 +37,8 @@ export type IsaretliEvP = {
 	pencereDegisim?: {t: number; pencereler: EvPencereleri};
 	/** Sağ köşede küçük plan: evin her yüzündeki pencere sayısı sırayla yazılır, en azı vurgulanır; çevre = her yüzün baktığı şey. */
 	sayim?: {t: number; on: number; sag: number; sol: number; arka: number; adim?: number; vurgu?: 'on' | 'sag' | 'sol' | 'arka'; cevre?: {on?: string; sag?: string; sol?: string; arka?: string}};
+	/** Evin çevresinde N / E / S / W harfleri; kuzey = hangi yüz kuzeye bakar (varsayılan arka). ruzgar: hâkim rüzgârın geldiği yön (ok o yönden eve), soguk: soğuk taraf (harf mavi, altında etiket). */
+	pusula?: {t: number; kuzey?: 'on' | 'arka' | 'sag' | 'sol'; ruzgar?: 'N' | 'E' | 'S' | 'W'; ruzgarEtiket?: string; soguk?: 'N' | 'E' | 'S' | 'W'; sogukEtiket?: string};
 	/** Sağ yanda yakın komşu ev: duvarlar arası aralik (ft); t'de belirir. */
 	komsu?: {t?: number; aralik: number};
 	/** Beşik çatıda kar örtüsü / saçakta buz sırtı + sarkıtlar. */
@@ -165,6 +167,93 @@ const SayimPlani: React.FC<{sn: number; s: NonNullable<IsaretliEvP['sayim']>}> =
 	);
 };
 
+/** Ev çevresinde pusula. Sol üstte pusula gülü (yönler kameraya göre izdüşümden: harfler zemindeki gerçek yönü gösterir),
+ *  kameranın gördüğü yüzlerin önünde zeminde harf; rüzgâr gülde ve (o yüz görünüyorsa) evin önünde üç mavi ok; soğuk taraf mavi. Ev 8,4 × 8 m. */
+const EvPusulasi: React.FC<{sn: number; s: NonNullable<IsaretliEvP['pusula']>; izd: (v: V3) => {x: number; y: number}; kam: V3}> = ({sn, s, izd, kam}) => {
+	const yazi = useYazi();
+	const op = ara(sn, [s.t, s.t + 0.5], [0, 1]);
+	const yuz = {on: [0, 1], arka: [0, -1], sag: [1, 0], sol: [-1, 0]} as const;
+	const kz = yuz[s.kuzey ?? 'arka'];
+	// yukarıdan (x sağ, z aşağı) saat yönü 90°: (x, z) → (-z, x)
+	const yon = {N: [kz[0], kz[1]], E: [-kz[1], kz[0]], S: [-kz[0], -kz[1]], W: [kz[1], -kz[0]]} as Record<'N' | 'E' | 'S' | 'W', number[]>;
+	const H = ['N', 'E', 'S', 'W'] as const;
+	const nokta = (h: (typeof H)[number], m: number): V3 => [yon[h][0] * m, 0.1, yon[h][1] * m];
+	// yüz görünür mü: dışa normal kameraya dönük
+	const gorunur = (h: (typeof H)[number]) => {
+		const f = nokta(h, 4.2);
+		return yon[h][0] * (kam[0] - f[0]) + yon[h][1] * (kam[2] - f[2]) > 0.5;
+	};
+	const MAVI = '#4f7f96';
+	const KOYU = '#2f5f76';
+	const harf = (h: string, x: number, y: number, r: number, sog: boolean, o: number) => (
+		<div key={h + x} style={{position: 'absolute', left: x - r, top: y - r, width: 2 * r, height: 2 * r, lineHeight: `${2 * r}px`, textAlign: 'center', borderRadius: r, background: sog ? '#cfe1ea' : 'rgba(250,249,246,.94)', border: `3px solid ${sog ? MAVI : PAFTA.grafit}`, fontFamily: MONO, fontSize: r * 1.05, fontWeight: 700, color: sog ? KOYU : PAFTA.grafit, opacity: o}}>{h}</div>
+	);
+	// pusula gülü: ekranda zemin yönlerinin izdüşümü
+	const G = {x: 190, y: 250};
+	const R = 84;
+	const m0 = izd([0, 0, 0]);
+	const ekranYon = (h: (typeof H)[number]) => {
+		const q = izd(nokta(h, 3));
+		const L = Math.hypot(q.x - m0.x, q.y - m0.y) || 1;
+		return [(q.x - m0.x) / L, (q.y - m0.y) / L];
+	};
+	const ru = s.ruzgar ? yumusat(ara(sn, [s.t + 0.8, s.t + 1.8], [0, 1])) : 0;
+	const okCiz = (a: {x: number; y: number}, b: {x: number; y: number}, ara_: number, kal: number, key: string) => {
+		const L = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+		const ex = (b.x - a.x) / L;
+		const ey = (b.y - a.y) / L;
+		return [-ara_, 0, ara_].map((k, i) => (
+			<g key={key + i} stroke={MAVI} fill={MAVI} strokeWidth={kal} strokeLinecap="round">
+				<line x1={a.x - ey * k} y1={a.y + ex * k} x2={b.x - ey * k - ex * 14} y2={b.y + ex * k - ey * 14} />
+				<path d={`M ${b.x - ey * k} ${b.y + ex * k} L ${b.x - ey * k - ex * 22 - ey * 9} ${b.y + ex * k - ey * 22 + ex * 9} L ${b.x - ey * k - ex * 22 + ey * 9} ${b.y + ex * k - ey * 22 - ex * 9} Z`} stroke="none" />
+			</g>
+		));
+	};
+	const gulOk = s.ruzgar && ru > 0.02 ? (() => {
+		const [dx, dy] = ekranYon(s.ruzgar);
+		const a = {x: G.x + dx * (R + 70), y: G.y + dy * (R + 70)};
+		const b0 = {x: G.x + dx * (R + 26), y: G.y + dy * (R + 26)};
+		return okCiz(a, {x: a.x + (b0.x - a.x) * ru, y: a.y + (b0.y - a.y) * ru}, 12, 4, 'g');
+	})() : null;
+	// sahnedeki rüzgâr oku: o yüz görünüyorsa, başlangıcı kadraj güvenli alanında kalacak kadar kısa
+	const sahneOk = s.ruzgar && ru > 0.02 && gorunur(s.ruzgar) ? (() => {
+		const ic = (q: {x: number; y: number}) => q.x > 60 && q.x < 1860 && q.y > 140 && q.y < 820;
+		let m = 9.5;
+		while (m > 6.6 && !ic(izd(nokta(s.ruzgar!, m)))) m -= 0.2;
+		if (m <= 6.6) return null;
+		const a = izd(nokta(s.ruzgar!, m));
+		const b0 = izd(nokta(s.ruzgar!, 5.0));
+		return okCiz(a, {x: a.x + (b0.x - a.x) * ru, y: a.y + (b0.y - a.y) * ru}, 20, 5, 's');
+	})() : null;
+	return (
+		<>
+			{/* gül */}
+			<div style={{position: 'absolute', left: G.x - R - 70, top: G.y - R - 60, width: 2 * R + 140, height: 2 * R + 182, background: 'rgba(250,249,246,.9)', border: `2px solid ${PAFTA.grafit}`, opacity: op}} />
+			<svg width={1920} height={1080} style={{position: 'absolute', inset: 0, opacity: op}}>
+				<circle cx={G.x} cy={G.y} r={R - 26} fill="none" stroke={PAFTA.grafitAcik} strokeWidth={2} />
+				{H.map((h) => {
+					const [dx, dy] = ekranYon(h);
+					return <line key={h} x1={G.x} y1={G.y} x2={G.x + dx * (R - 30)} y2={G.y + dy * (R - 30)} stroke={h === 'N' ? RENK.kirmizi : PAFTA.grafitAcik} strokeWidth={h === 'N' ? 5 : 2} />;
+				})}
+				{gulOk}
+				{sahneOk}
+			</svg>
+			{H.map((h) => {
+				const [dx, dy] = ekranYon(h);
+				return harf(h, G.x + dx * R, G.y + dy * R, 20, s.soguk === h, op);
+			})}
+			{s.soguk ? <div style={{position: 'absolute', left: G.x - 120, width: 240, top: G.y + R + 34, textAlign: 'center', fontFamily: yazi, fontSize: 22, fontWeight: 800, color: KOYU, opacity: ara(sn, [s.t + 0.6, s.t + 1.1], [0, 1])}}>{s.soguk} · {s.sogukEtiket ?? 'Cold side'}</div> : null}
+			{s.ruzgar ? <div style={{position: 'absolute', left: G.x - 120, width: 240, top: G.y + R + (s.soguk ? 62 : 34), textAlign: 'center', fontFamily: yazi, fontSize: 22, fontWeight: 800, color: KOYU, opacity: ara(sn, [s.t + 1.4, s.t + 1.9], [0, 1])}}>{s.ruzgar} · {s.ruzgarEtiket ?? 'Prevailing wind'}</div> : null}
+			{/* zeminde, görünen yüzlerin önünde */}
+			{H.filter(gorunur).map((h) => {
+				const q = izd(nokta(h, 5.6));
+				if (q.x < 60 || q.x > 1860 || q.y < 140 || q.y > 820) return null;
+				return harf(h, q.x, q.y, 26, s.soguk === h, op);
+			})}
+		</>
+	);
+};
+
 export const IsaretliEv: SahneBilesen<IsaretliEvP> = ({sn, sure, p, kamera}) => {
 	const tip = p.ev ?? 'kutu';
 	const pafta = React.useContext(Kimlik) === 'pafta';
@@ -228,7 +317,7 @@ export const IsaretliEv: SahneBilesen<IsaretliEvP> = ({sn, sure, p, kamera}) => 
 							{m.etiket && e ? <DisEtiket ax={s.x} ay={s.y} r={r} {...e} metin={m.etiket} op={u} /> : null}
 						</React.Fragment>
 					);
-				}).concat(p.sayim ? [<SayimPlani key="sayim" sn={sn} s={p.sayim} />] : []);
+				}).concat(p.sayim ? [<SayimPlani key="sayim" sn={sn} s={p.sayim} />] : []).concat(p.pusula ? [<EvPusulasi key="pusula" sn={sn} s={p.pusula} izd={izd} kam={an.p as V3} />] : []);
 			}}
 		>
 			{p.komsu ? <group position={[8.4 + p.komsu.aralik * 0.3048, 0, 0]} scale={yumusat(ara(sn, [p.komsu.t ?? 0, (p.komsu.t ?? 0) + 0.6], [0.001, 1]))} userData={{denetim: {montaj: true, sinif: 'komsu'}}}><Ev tip="kirma" k={[0, 0, 0]} pencereler={{sol: 'normal'}} /></group> : null}

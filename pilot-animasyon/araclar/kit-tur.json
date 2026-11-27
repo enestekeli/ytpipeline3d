@@ -4608,6 +4608,91 @@
    }
   },
   {
+   "ad": "isaretliEv-pusula",
+   "tip": "isaretliEv",
+   "p": {
+    "ev": "kirma",
+    "pencereler": {
+     "on": "normal",
+     "sag": "yok",
+     "sol": "normal",
+     "arka": "cok"
+    },
+    "pusula": {
+     "t": 0.8,
+     "kuzey": "sol",
+     "ruzgar": "W",
+     "soguk": "N"
+    },
+    "isaretler": [
+     {
+      "t": 2.4,
+      "n": "yan-duvar",
+      "r": 40,
+      "etiket": "Blank wall"
+     }
+    ]
+   }
+  },
+  {
+   "ad": "yanBahce-cam",
+   "tip": "yanBahce",
+   "p": {
+    "a": {
+     "uzaklik": 5,
+     "ev": "kirma",
+     "pencereler": {
+      "on": "normal",
+      "sag": "ceyrek"
+     },
+     "etiket": "NEW HOUSE"
+    },
+    "b": {
+     "uzaklik": 4,
+     "ev": "kirma"
+    },
+    "bantlar": [
+     {
+      "bas": 0,
+      "son": 3,
+      "t": 0.5,
+      "etiket": "No openings",
+      "renk": "kirmizi"
+     },
+     {
+      "bas": 3,
+      "son": 5,
+      "t": 1,
+      "etiket": "25 % max",
+      "renk": "sari"
+     }
+    ],
+    "bulutlar": [
+     {
+      "t": 1.6,
+      "bant": 0
+     },
+     {
+      "t": 2.2,
+      "bant": 1
+     }
+    ],
+    "camlar": {
+     "t": 3
+    },
+    "oran": {
+     "t": 3.2
+    },
+    "etiketler": [
+     {
+      "t": 4.5,
+      "n": "a-cam",
+      "metin": "Side windows"
+     }
+    ]
+   }
+  },
+  {
    "ad": "detayPafta-ok",
    "tip": "detayPafta",
    "p": {

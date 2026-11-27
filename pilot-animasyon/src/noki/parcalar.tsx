@@ -430,12 +430,20 @@ const kirmaCatiGeo = (W: number, D: number, o: number, egim: number) => {
 /** kar: çatıda kar örtüsü; buz: saçak kenarında buz sırtı + sarkıtlar (yalnız beşik çatı; kırma çatıda yok sayılır). */
 /** Bir duvarın pencere düzeni: normal (evin olağan pencereleri), az (iki dar uzun pencere), yok (çıplak duvar),
  *  camDuvar (zemin katta duvar boyu cam, üstte iki geniş pencere), cok (her katta iki-dört pencere). */
-export type PencereDuzeni = 'normal' | 'az' | 'yok' | 'camDuvar' | 'cok';
+export type PencereDuzeni = 'normal' | 'az' | 'yok' | 'camDuvar' | 'cok' | 'ceyrek';
 export type EvPencereleri = {on?: PencereDuzeni; sag?: PencereDuzeni; sol?: PencereDuzeni; arka?: PencereDuzeni};
 
 /** Bir yüzün pencereleri, yüzün kendi ekseninde: u = yüz boyunca (m, merkez 0), uzunluk L; y yukarı. */
-const yuzPencereleri = (duzen: PencereDuzeni, L: number, onYuz: boolean): {u: number; y: number; w: number; h: number}[] => {
+/** Duvar yüksekliği (EskiEv H): pencere payı hesabı için. */
+export const ESKI_EV_H = 5.7;
+/** ceyrek: dört pencere, toplam alanı duvarın (L × 5,7) tam dörtte biri. */
+export const yuzPencereleri = (duzen: PencereDuzeni, L: number, onYuz: boolean): {u: number; y: number; w: number; h: number}[] => {
 	if (duzen === 'yok') return [];
+	if (duzen === 'ceyrek') {
+		const w = Math.min(L * 0.3, 1.9);
+		const h = (L * ESKI_EV_H * 0.25) / 4 / w;
+		return [[-0.22, 0.7], [0.22, 0.7], [-0.22, 3.35], [0.22, 3.35]].map(([f, y]) => ({u: f * L, y, w, h}));
+	}
 	if (duzen === 'az') return [{u: -L * 0.16, y: 3.25, w: 0.42, h: 1.55}, {u: L * 0.16, y: 3.25, w: 0.42, h: 1.55}];
 	if (duzen === 'camDuvar') return [{u: onYuz ? 0.55 : 0, y: 0.55, w: onYuz ? L - 2.6 : L - 1.0, h: 2.35}, {u: -L * 0.24, y: 3.6, w: L * 0.3, h: 1.25}, {u: L * 0.24, y: 3.6, w: L * 0.3, h: 1.25}];
 	if (duzen === 'cok') return [-0.33, -0.11, 0.11, 0.33].map((f) => ({u: f * L, y: 3.7, w: Math.min(1.2, L * 0.16), h: 1.0})).concat([{u: (onYuz ? 0.05 : -0.22) * L, y: 0.85, w: L * 0.2, h: 1.3}, {u: 0.3 * L, y: 0.85, w: L * 0.18, h: 1.3}]);
