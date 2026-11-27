@@ -4472,7 +4472,10 @@
      {
       "on": "az"
      },
-     {},
+     {
+      "on": "az",
+      "sag": "ikiDar"
+     },
      {
       "on": "az"
      }
@@ -4489,7 +4492,32 @@
      }
     ],
     "direk": false,
-    "araba": false
+    "araba": false,
+    "etiketler": [
+     {
+      "t": 0.8,
+      "n": "ev2-yan",
+      "metin": "Side wall",
+      "bitis": 2
+     },
+     {
+      "t": 4,
+      "n": "karsi1-on",
+      "metin": "Wall of glass"
+     }
+    ],
+    "yanBant": {
+     "t": 0.5,
+     "ev": 2,
+     "genislik": 5,
+     "etiket": "5 ft to the line",
+     "bitis": 2
+    },
+    "donus": {
+     "t": 2,
+     "ev": 2,
+     "karsi": 1
+    }
    }
   },
   {

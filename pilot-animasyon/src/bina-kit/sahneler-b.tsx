@@ -320,7 +320,7 @@ export const IsaretliEv: SahneBilesen<IsaretliEvP> = ({sn, sure, p, kamera}) => 
 				}).concat(p.sayim ? [<SayimPlani key="sayim" sn={sn} s={p.sayim} />] : []).concat(p.pusula ? [<EvPusulasi key="pusula" sn={sn} s={p.pusula} izd={izd} kam={an.p as V3} />] : []);
 			}}
 		>
-			{p.komsu ? <group position={[8.4 + p.komsu.aralik * 0.3048, 0, 0]} scale={yumusat(ara(sn, [p.komsu.t ?? 0, (p.komsu.t ?? 0) + 0.6], [0.001, 1]))} userData={{denetim: {montaj: true, sinif: 'komsu'}}}><Ev tip="kirma" k={[0, 0, 0]} pencereler={{sol: 'normal'}} /></group> : null}
+			{p.komsu ? <group position={[6.6 + Math.max(p.komsu.aralik * 0.3048, 1.9), 0, 0]} scale={yumusat(ara(sn, [p.komsu.t ?? 0, (p.komsu.t ?? 0) + 0.6], [0.001, 1]))} userData={{denetim: {montaj: true, sinif: 'komsu'}}}><Ev tip="kirma" k={[0, 0, 0]} pencereler={{sol: 'normal'}} /></group> : null}
 			<Ev tip={tip} k={[0, 0, 0]} kar={p.kar} buz={p.buz} kisa={p.kisaSacak} baca={p.baca} pvc={p.pvc} metalBoru={p.metalBoru} kutuBaca={p.kutuBaca} tuglaOn={p.tuglaOn} tuglaTum={p.tuglaTum} pencereler={p.pencereDegisim && sn >= p.pencereDegisim.t ? p.pencereDegisim.pencereler : p.pencereler} leke={p.leke ? yumusat(ara(sn, [p.leke.t, p.leke.t + 1.6], [0, 1])) : 0} />
 		</Sahne3D>
 	);
@@ -776,12 +776,19 @@ export type SokakP = {
 	evPencereleri?: (EvPencereleri | null)[];
 	/** Yolun karşı yanındaki sıra (kirma / besik / kutu …), ön cepheleri yola bakar; kamera yolun ucundan bakar. */
 	karsi?: {tip: EvTip; pencereler?: EvPencereleri}[];
+	/** Zamanlı etiketler: n = ev1-on, ev1-yan (sağ yan duvar), karsi1-on … (1'den sayılır). */
+	etiketler?: {t: number; n: string; metin: string; bitis?: number}[];
+	/** evler[ev-1]'in sağ yan duvarı boyunca zeminde şerit: duvardan genislik ft dışarı (parsel sınırına kadar olan yan bahçe). */
+	yanBant?: {t: number; ev: number; genislik?: number; etiket?: string; renk?: 'kirmizi' | 'sari' | 'yesil'; bitis?: number};
+	/** karsi ile: kamera yolun ortasından önce evler[ev-1]'e (sağdan, yan duvarı da görünür) bakar, t'de karşıdaki karsi[karsi-1]'e döner. */
+	donus?: {t: number; ev?: number; karsi?: number};
 };
 
 /** Evin saçak + yan çıkıntılar (dış ünite, çatı plakası) dahil yatay genişliği (m). */
 const genislik = (tip: EvTip) => (tip === 'ranch' ? 10.3 : tip === 'kirma' || tip === 'besik' ? 6.6 + 1.8 : tip === 'kutu' ? 5.4 + 2 * 0.55 : 5.4 + 0.4);
 
-export const Sokak: SahneBilesen<SokakP> = ({sn, p, kamera}) => {
+export const Sokak: SahneBilesen<SokakP> = ({sn, sure, p, kamera}) => {
+	const yazi = useYazi();
 	// parsel sınırları: her ev kendi genişliği + aralık kadar yer kaplar
 	const ARALIK = Math.max(1.2, p.aralik ?? 2.6);
 	const paylar = p.evler.map((t) => genislik(t) + ARALIK);
@@ -809,7 +816,21 @@ export const Sokak: SahneBilesen<SokakP> = ({sn, p, kamera}) => {
 	return (
 		<Sahne3D
 			sn={sn}
-			kamera={kamera ?? (p.karsi?.length ? [
+			kamera={kamera ?? (p.karsi?.length && p.donus ? (() => {
+				const ie = Math.max(0, Math.min(xs.length - 1, (p.donus.ev ?? Math.ceil(xs.length / 2)) - 1));
+				const nk = p.karsi.length;
+				const ik = Math.max(0, Math.min(nk - 1, (p.donus.karsi ?? Math.ceil(nk / 2)) - 1));
+				const xe = xs[ie];
+				const xk = (ik - (nk - 1) / 2) * (6.6 + ARALIK + 1.2);
+				const t = p.donus.t;
+				const son = Math.max(t + 4, sure ?? 0, 14);
+				return [
+					{t: 0, p: [xe + 5.2, 4.6, 7.4], h: [xe + 0.6, 2.9, -4.4], fov: 46},
+					{t, p: [xe + 4.6, 4.6, 7.2], h: [xe + 0.6, 2.9, -4.4], fov: 46},
+					{t: t + 1.8, p: [xk + 1.2, 4.6, 4.0], h: [xk, 2.9, 15.8], fov: 46},
+					{t: son, p: [xk + 0.8, 4.6, 4.3], h: [xk, 2.9, 15.8], fov: 46},
+				] as Anahtar[];
+			})() : p.karsi?.length ? [
 				{t: 0, p: [30, 10, 5.6], h: [0, 2.6, 5.6], fov: 42},
 				{t: 14, p: [26, 9.5, 5.6], h: [-2, 2.6, 5.6], fov: 42},
 			] : [
@@ -817,7 +838,47 @@ export const Sokak: SahneBilesen<SokakP> = ({sn, p, kamera}) => {
 				{t: 14, p: [8, 10, 22], h: [-2, 2.5, -4]},
 			])}
 			golgeAlan={45}
+			ust={(_an, izd) => {
+				const op = (t: number, bitis?: number) => yumusat(ara(sn, [t, t + 0.5], [0, 1])) * (bitis === undefined ? 1 : ara(sn, [bitis, bitis + 0.4], [1, 0]));
+				const capa = (n: string): V3 | null => {
+					const m = n.match(/^(ev|karsi)(\d)-(on|yan)$/);
+					if (!m) return null;
+					const i = Number(m[2]) - 1;
+					if (m[1] === 'ev') {
+						if (i < 0 || i >= xs.length) return null;
+						return m[3] === 'yan' ? [xs[i] + 3.35, 3.0, -4.4] : [xs[i], 3.8, -4.4 + 3.15];
+					}
+					const nk = p.karsi?.length ?? 0;
+					if (i < 0 || i >= nk) return null;
+					const x = (i - (nk - 1) / 2) * (6.6 + ARALIK + 1.2);
+					return m[3] === 'yan' ? [x - 3.35, 3.0, 15.8] : [x, 1.9, 15.8 - 3.15];
+				};
+				const yb = p.yanBant;
+				const ybEt = yb?.etiket && xs[yb.ev - 1] !== undefined ? (() => {
+					const q = izd([xs[yb.ev - 1] + 3.3 + ((yb.genislik ?? 5) * 0.3048) / 2, 0.05, -4.4]);
+					return <div key="yb" style={{position: 'absolute', left: q.x - 140, width: 280, top: Math.min(q.y - 18, 780), textAlign: 'center', fontFamily: yazi, fontSize: 26, fontWeight: 800, color: PAFTA.grafit, opacity: op(yb.t + 0.4, yb.bitis)}}><span style={{padding: '2px 10px', background: 'rgba(250,249,246,.92)'}}>{yb.etiket}</span></div>;
+				})() : null;
+				return <>
+					{ybEt}
+					{(p.etiketler ?? []).map((e, i) => {
+						const c = capa(e.n);
+						if (!c) return null;
+						const q = izd(c);
+						return <Etiket key={'se' + i} x={q.x} y={q.y} metin={e.metin} op={op(e.t, e.bitis)} yon={q.x > 960 ? 'sag' : 'sol'} uzak={110} boy={30} kutu />;
+					})}
+				</>;
+			}}
 		>
+			{/* yan bahçe şeridi: evin sağ yan duvarından dışarı, evin derinliği boyunca */}
+			{p.yanBant && xs[p.yanBant.ev - 1] !== undefined ? (() => {
+				const yb = p.yanBant;
+				const u = yumusat(ara(sn, [yb.t, yb.t + 0.6], [0, 1])) * (yb.bitis === undefined ? 1 : ara(sn, [yb.bitis, yb.bitis + 0.4], [1, 0]));
+				if (u <= 0.01) return null;
+				const x0 = xs[yb.ev - 1] + 3.3;
+				const g = (yb.genislik ?? 5) * 0.3048;
+				const renk = {kirmizi: '#d99a92', sari: '#e7cd8e', yesil: '#b5cf9f'}[yb.renk ?? 'kirmizi'];
+				return <Kutu b={[g, 0.014, 6.2 * u]} k={[x0 + g / 2, 0.05, -4.4]} renk={renk} cizgi={0} golgeAt={false} denetim={{disi: true}} />;
+			})() : null}
 			{/* karşı sıra: yolun öbür yanında, yola bakar (y ekseninde 180° döner) */}
 			{(p.karsi ?? []).map((e, i) => {
 				const n = p.karsi!.length;

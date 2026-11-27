@@ -269,12 +269,14 @@ export const Serit: React.FC<{x0: number; x1: number; z0: number; z1: number; y?
 
 // ---------------------------------------------------------------- pencere/kapı
 /** Ön yüze (+z) yapışık pencere. Diğer yüzler için grubu döndür. */
-export const Pencere: React.FC<{w: number; h: number; k: V3; eski?: boolean; don?: V3}> = ({w, h, k, eski, don}) => {
+/** camDuvar: geniş cam yüzey; mavimsi cam ve dikey kayıtlar (eski pencerelerin bej camından ayrılır). */
+export const Pencere: React.FC<{w: number; h: number; k: V3; eski?: boolean; don?: V3; camDuvar?: boolean}> = ({w, h, k, eski, don, camDuvar}) => {
 	const c = 0.08;
 	const cerceve = eski ? P.turuncu : '#e2e1dd';
 	const cizgiRenk = eski ? '#7a4a1c' : P.cizgi;
 	const ortam = useContext(OrtamCtx);
-	const cam = ortam === 'gece' ? '#f3c26c' : ortam === 'aksam' ? '#f0d3a2' : eski ? '#e9dcbd' : '#e4e3df';
+	const cam = ortam === 'gece' ? '#f3c26c' : ortam === 'aksam' ? '#f0d3a2' : camDuvar ? '#a8c3cf' : eski ? '#e9dcbd' : '#e4e3df';
+	const kayit = camDuvar ? Math.max(1, Math.round(w / 1.1)) : 0;
 	const parla = ortam === 'gece' ? '#c98a2e' : ortam === 'aksam' ? '#5a3c18' : undefined;
 	return (
 		<group position={k} rotation={don}>
@@ -283,6 +285,7 @@ export const Pencere: React.FC<{w: number; h: number; k: V3; eski?: boolean; don
 			<Kutu b={[w, c, 0.07]} k={[0, 0, 0.035]} renk={cerceve} cizgi={0.4} cizgiRenk={cizgiRenk} golgeAt={false} />
 			<Kutu b={[c, h - 2 * c, 0.07]} k={[-w / 2 + c / 2, c, 0.035]} renk={cerceve} cizgi={0.4} cizgiRenk={cizgiRenk} golgeAt={false} />
 			<Kutu b={[c, h - 2 * c, 0.07]} k={[w / 2 - c / 2, c, 0.035]} renk={cerceve} cizgi={0.4} cizgiRenk={cizgiRenk} golgeAt={false} />
+			{Array.from({length: kayit - 1}, (_, i) => <Kutu key={i} b={[c * 0.7, h - 2 * c, 0.06]} k={[-w / 2 + (w * (i + 1)) / kayit, c, 0.03]} renk={cerceve} cizgi={0.4} cizgiRenk={cizgiRenk} golgeAt={false} />)}
 		</group>
 	);
 };
@@ -580,14 +583,14 @@ export const EskiEv: React.FC<{k: V3; w?: number; d?: number; tip?: 'kirma' | 'b
 				</group>
 			) : null}
 			{/* pencereler (turuncu çerçeve); tuğla cephede tuğlanın önüne çıkar; pencereler verilmişse o yüz düzene göre */}
-			{pencereler?.on ? yuzPencereleri(pencereler.on, w, true).map((p, i) => <Pencere key={'on' + i} eski w={p.w} h={p.h} k={[p.u, p.y, on + tk]} />) : <>
+			{pencereler?.on ? yuzPencereleri(pencereler.on, w, true).map((p, i) => <Pencere key={'on' + i} eski camDuvar={pencereler.on === 'camDuvar' && i === 0} w={p.w} h={p.h} k={[p.u, p.y, on + tk]} />) : <>
 				<Pencere eski w={1.7} h={1.0} k={[-1.6, 3.7, on + tk]} />
 				<Pencere eski w={1.7} h={1.0} k={[1.6, 3.7, on + tk]} />
 				<Pencere eski w={2.4} h={1.8} k={[1.0, 0.75, on + tk]} />
 			</>}
-			{pencereler?.sag ? yuzPencereleri(pencereler.sag, d, false).map((p, i) => <Pencere key={'sg' + i} eski w={p.w} h={p.h} k={[w / 2 + (tuglaTum ? 0.1 : 0), p.y, -p.u]} don={[0, Math.PI / 2, 0]} />) : <Pencere eski w={0.8} h={1.0} k={[w / 2 + (tuglaTum ? 0.1 : 0), 3.8, -1.4]} don={[0, Math.PI / 2, 0]} />}
-			{pencereler?.sol ? yuzPencereleri(pencereler.sol, d, false).map((p, i) => <Pencere key={'sl' + i} eski w={p.w} h={p.h} k={[-w / 2 - (tuglaTum ? 0.1 : 0), p.y, p.u]} don={[0, -Math.PI / 2, 0]} />) : null}
-			{pencereler?.arka ? yuzPencereleri(pencereler.arka, w, false).map((p, i) => <Pencere key={'ar' + i} eski w={p.w} h={p.h} k={[-p.u, p.y, -on - tk]} don={[0, Math.PI, 0]} />) : null}
+			{pencereler?.sag ? yuzPencereleri(pencereler.sag, d, false).map((p, i) => <Pencere key={'sg' + i} eski camDuvar={pencereler.sag === 'camDuvar' && i === 0} w={p.w} h={p.h} k={[w / 2 + (tuglaTum ? 0.1 : 0), p.y, -p.u]} don={[0, Math.PI / 2, 0]} />) : <Pencere eski w={0.8} h={1.0} k={[w / 2 + (tuglaTum ? 0.1 : 0), 3.8, -1.4]} don={[0, Math.PI / 2, 0]} />}
+			{pencereler?.sol ? yuzPencereleri(pencereler.sol, d, false).map((p, i) => <Pencere key={'sl' + i} eski camDuvar={pencereler.sol === 'camDuvar' && i === 0} w={p.w} h={p.h} k={[-w / 2 - (tuglaTum ? 0.1 : 0), p.y, p.u]} don={[0, -Math.PI / 2, 0]} />) : null}
+			{pencereler?.arka ? yuzPencereleri(pencereler.arka, w, false).map((p, i) => <Pencere key={'ar' + i} eski camDuvar={pencereler.arka === 'camDuvar' && i === 0} w={p.w} h={p.h} k={[-p.u, p.y, -on - tk]} don={[0, Math.PI, 0]} />) : null}
 			{/* üst yan pencerenin arka üst köşesinden aşağı inen koyu yağmur izi (kalkan duvarında) */}
 			{leke > 0 ? <Kutu b={[0.024, 2.0 * leke, 0.13]} k={[w / 2 + 0.012, 4.32 - 2.0 * leke, -1.9]} renk="#6b5d4c" cizgi={0} golgeAt={false} denetim={{disi: true}} /> : null}
 			{pencereler?.sag ? null : <Pencere eski w={0.8} h={1.0} k={[w / 2 + (tuglaTum ? 0.1 : 0), 1.4, 1.2]} don={[0, Math.PI / 2, 0]} />}
