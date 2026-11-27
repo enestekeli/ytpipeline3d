@@ -132,3 +132,40 @@ test('manifest çapa değişikliği yeni anahtar üretir',async t=>{
   await yaz(f.manifest,{...f.m,capalar:{'isitici.valf':{nesne:'valf',yerel:[1,0,0]}}});
   assert.notEqual((await cacheGirdisi(f.opts)).anahtar,a.anahtar);
 });
+
+
+test('HDRI asset cache invalidation', async t => {
+  const f = await fixture(t);
+  const sahne = path.join(f.root, 'hdri-test.json');
+
+  await yaz(sahne, {
+    fps: 30,
+    kareSayisi: 3,
+    parcalar: [{parca: 'ev_kirma'}]
+  });
+
+  const opts = {...f.opts, manifest: undefined, sahne};
+  const fallback = await cacheGirdisi(opts);
+  const locked = await cacheGirdisi(f.opts);
+
+  const dir = path.join(f.kaynakKok, 'local', 'hdri');
+  await fs.mkdir(dir, {recursive: true});
+
+  await assert.rejects(cacheGirdisi(opts), /ENOENT/);
+
+  for (const name of ['courtyard.exr', 'interior.exr', 'studio.exr']) {
+    await fs.writeFile(path.join(dir, name), name);
+  }
+
+  const a = await cacheGirdisi(opts);
+
+  assert.notEqual(a.anahtar, fallback.anahtar);
+  assert.equal((await cacheGirdisi(opts)).anahtar, a.anahtar);
+
+  await fs.appendFile(path.join(dir, 'courtyard.exr'), 'changed');
+
+  const b = await cacheGirdisi(opts);
+  assert.notEqual(a.anahtar, b.anahtar);
+
+  assert.equal((await cacheGirdisi(f.opts)).anahtar, locked.anahtar);
+});

@@ -73,6 +73,26 @@ async function kaynaklar(kok,mod) {
   out['node-runner']=await sha(fileURLToPath(import.meta.url));
   return out;
 }
+
+async function hdriKaynaklari(kok) {
+  const dir = path.join(kok, 'local', 'hdri');
+
+  try {
+    const info = await fs.stat(dir);
+    if (!info.isDirectory()) throw new Error('Invalid HDRI directory');
+  } catch (e) {
+    if (e.code === 'ENOENT') return null;
+    throw e;
+  }
+
+  const out = {};
+  for (const name of ['courtyard.exr', 'interior.exr', 'studio.exr']) {
+    out[name] = await sha(path.join(dir, name));
+  }
+
+  return out;
+}
+
 function capalarDogrula(c) {
   if(!c||typeof c!=='object'||Array.isArray(c)||!Object.keys(c).length) throw new Error('manifest çapa eksik');
   for(const [ad,v] of Object.entries(c)) {
@@ -113,7 +133,7 @@ export async function cacheGirdisi({manifest,sahne,profil='final',bas,son,genisl
     alt=1;ust=tamsayi(veri.kareSayisi??30,1,999999,'kareSayisi');
     fps=tamsayi(veri.fps??30,1,120,'fps');
     // Python doğrulayıcı tam şemayı denetler. Parametrik cache yalnız başarılı koşudan yayımlanır.
-    icerik={sahne:veri};
+    icerik={sahne:veri,hdri:await hdriKaynaklari(kaynakKok)};
   }
   const b=tamsayi(bas??alt,alt,ust,'bas');
   const s=tamsayi(son??(profil==='kare'?b:ust),b,ust,'son');

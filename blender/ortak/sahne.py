@@ -25,7 +25,7 @@ def kur(ham):
             raise ValueError("parça çapa sözleşmesi tutarsız: "+x["id"])
         for ad,c in r["capalar"].items():
             capalar[x["id"]+"."+ad]=c
-    isik.kur(p["ortam"])
+    isik.kur(p["ortam"], p["parcalar"])
     kamera.kur(sc,p["kamera"])
     bpy.context.view_layer.update()
     return sc,capalar

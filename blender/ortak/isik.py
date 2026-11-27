@@ -1,20 +1,120 @@
-"""Ortak ışık düzenleri."""
+"""Shared lighting profiles and packed HDRI assets."""
 import math
-def kur(ortam):
+from pathlib import Path
+
+HDRI_ROOT = Path(__file__).resolve().parents[1] / "local" / "hdri"
+HDRI_FILES = ("courtyard.exr", "studio.exr", "interior.exr")
+
+OUTDOOR = {"ev_kirma", "ev_besik", "sokak"}
+DIAGRAM = {"parsel", "yan_bahce_bantlari"}
+
+
+def kur(ortam, parcalar=()):
     import bpy
     from mathutils import Vector
-    sc=bpy.context.scene
-    def alan(ad,k,hedef,guc,boyut,renk):
-        bpy.ops.object.light_add(type="AREA",location=k)
-        o=bpy.context.object
-        o.name=ad
-        o.data.energy,o.data.size,o.data.color=guc,boyut,renk
-        o.rotation_euler=(Vector(hedef)-o.location).to_track_quat("-Z","Y").to_euler()
-    alan("anaIsik",(1.6,1.8,2.3),(0,0,1),260 if ortam=="bodrum" else 400,1.6,(1,.92,.82))
-    alan("dolgu",(-.3,2.5,1.2),(0,0,1),45 if ortam=="bodrum" else 90,2.5,(1,1,1))
-    w=bpy.data.worlds.new("YT.dunya")
-    w.use_nodes=True
-    bg=w.node_tree.nodes["Background"]
-    bg.inputs["Color"].default_value=(.85,.84,.82,1)
-    bg.inputs["Strength"].default_value=.18 if ortam=="bodrum" else .4
-    sc.world=w
+
+    sc = bpy.context.scene
+    adlar = {p["parca"] for p in parcalar}
+
+    def alan(ad, k, hedef, guc, boyut, renk):
+        bpy.ops.object.light_add(type="AREA", location=k)
+        o = bpy.context.object
+        o.name = ad
+        o.data.energy = guc
+        o.data.size = boyut
+        o.data.color = renk
+        o.rotation_euler = (
+            Vector(hedef) - o.location
+        ).to_track_quat("-Z", "Y").to_euler()
+
+    def gunes(guc):
+        bpy.ops.object.light_add(type="SUN")
+        o = bpy.context.object
+        o.name = "studyoGunes"
+        o.data.energy = guc
+        o.rotation_euler = tuple(
+            math.radians(x) for x in (35, -25, 35)
+        )
+
+    def bodrum_isik():
+        alan("anaIsik", (1.6, 1.8, 2.3),
+             (0, 0, 1), 260, 1.6, (1, .92, .82))
+        alan("dolgu", (-.3, 2.5, 1.2),
+             (0, 0, 1), 45, 2.5, (1, 1, 1))
+
+    w = bpy.data.worlds.new("YT.dunya")
+    w.use_nodes = True
+    sc.world = w
+
+    bg = w.node_tree.nodes["Background"]
+    bg.inputs["Color"].default_value = (.85, .84, .82, 1)
+    bg.inputs["Strength"].default_value = (
+        .18 if ortam == "bodrum" else .4
+    )
+
+    # Backward-compatible lighting without local assets.
+    if not HDRI_ROOT.exists():
+        if ortam == "bodrum":
+            bodrum_isik()
+        else:
+            alan("anaIsik", (1.6, 1.8, 2.3),
+                 (0, 0, 1), 400, 1.6, (1, .92, .82))
+            alan("dolgu", (-.3, 2.5, 1.2),
+                 (0, 0, 1), 90, 2.5, (1, 1, 1))
+        print("LIGHTING: fallback", flush=True)
+        return
+
+    for f in HDRI_FILES:
+        if not (HDRI_ROOT / f).is_file():
+            raise FileNotFoundError("Missing HDRI: " + f)
+
+    if ortam == "bodrum":
+        dosya, guc = "interior.exr", .4
+        bodrum_isik()
+
+    elif adlar & OUTDOOR:
+        dosya, guc = "courtyard.exr", .7
+        gunes(2.5)
+
+    else:
+        dosya, guc = "studio.exr", 1.5
+
+        if not adlar & DIAGRAM:
+            alan("studyoDolgu", (1.6, 1.8, 2.3),
+                 (0, 0, .7), 90, 2.5, (1, 1, 1))
+
+    env = w.node_tree.nodes.new("ShaderNodeTexEnvironment")
+    env.image = bpy.data.images.load(str(HDRI_ROOT / dosya))
+    env.image.pack()
+
+    if not env.image.packed_file:
+        raise RuntimeError("HDRI pack failed: " + dosya)
+
+    w.node_tree.links.new(
+        env.outputs["Color"], bg.inputs["Color"]
+    )
+
+    bg.inputs["Strength"].default_value = guc
+    w.sun_threshold = 0.0
+
+    # Separate camera background from HDRI lighting.
+    nodes = w.node_tree.nodes
+    links = w.node_tree.links
+
+    camera_bg = nodes.new("ShaderNodeBackground")
+    camera_bg.inputs["Color"].default_value = (.35, .35, .35, 1)
+    camera_bg.inputs["Strength"].default_value = 1.0
+
+    light_path = nodes.new("ShaderNodeLightPath")
+    mix = nodes.new("ShaderNodeMixShader")
+
+    links.new(light_path.outputs["Is Camera Ray"], mix.inputs[0])
+    links.new(bg.outputs[0], mix.inputs[1])
+    links.new(camera_bg.outputs[0], mix.inputs[2])
+
+    output = nodes.get("World Output")
+    links.new(mix.outputs[0], output.inputs["Surface"])
+
+    sc.view_settings.view_transform = "AgX"
+
+    print("LIGHTING:", dosya, "PACKED: True", flush=True)
