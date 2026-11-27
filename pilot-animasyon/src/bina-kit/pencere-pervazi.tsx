@@ -70,7 +70,7 @@ export const PencerePervazi: SahneBilesen<PencerePervaziP> = ({sn, sure, p, kame
 			golgeAlan={4}
 			ust={(_an, izd) => <>{(p.etiketler ?? []).map((e, i) => {
 				const n = izd(capa(e.n));
-				return <Etiket key={i} x={n.x} y={n.y} metin={e.metin} op={op(e.t, e.bitis)} yon={e.n === 'el' ? 'sag' : 'sol'} uzak={110} boy={30} kutu />;
+				return <Etiket key={i} x={n.x} y={n.y} metin={e.metin} op={op(e.t, e.bitis)} yon={e.n === 'el' ? 'sag' : e.n === 'pervaz' ? 'ust' : 'sol'} uzak={110} boy={30} kutu />;
 			})}</>}
 		>
 			{/* duvar: pencere boşluğunun iki yanı, altı ve üstü (kesit, içeriden görülür); duvar, pencere ve gömülü pervaz tek montaj */}

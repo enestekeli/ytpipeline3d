@@ -4636,6 +4636,39 @@
    }
   },
   {
+   "ad": "pencerePervazi-etiket",
+   "tip": "pencerePervazi",
+   "p": {
+    "pervaz": 5,
+    "genislik": 20,
+    "gunes": {
+     "t": 0.6,
+     "aci": 18
+    },
+    "el": {
+     "t": 1.6
+    },
+    "etiketler": [
+     {
+      "t": 0.3,
+      "n": "pencere",
+      "metin": "New house, side wall",
+      "bitis": 1
+     },
+     {
+      "t": 1,
+      "n": "isik",
+      "metin": "Low sun"
+     },
+     {
+      "t": 1.8,
+      "n": "pervaz",
+      "metin": "Ends at the sill"
+     }
+    ]
+   }
+  },
+  {
    "ad": "isaretliEv-pusula",
    "tip": "isaretliEv",
    "p": {
