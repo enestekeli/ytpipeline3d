@@ -4693,6 +4693,47 @@
    }
   },
   {
+   "ad": "yanBahce-ikiDar",
+   "tip": "yanBahce",
+   "p": {
+    "a": {
+     "uzaklik": 4,
+     "ev": "kirma",
+     "pencereler": {
+      "on": "az",
+      "sag": "ikiDar"
+     },
+     "etiket": "NEW HOUSE"
+    },
+    "b": {
+     "uzaklik": 4,
+     "ev": "kirma"
+    },
+    "bantlar": [
+     {
+      "bas": 0,
+      "son": 3,
+      "t": 0.5,
+      "etiket": "No openings",
+      "renk": "kirmizi"
+     },
+     {
+      "bas": 3,
+      "son": 5,
+      "t": 1,
+      "etiket": "25 % max",
+      "renk": "sari"
+     }
+    ],
+    "camlar": {
+     "t": 1.6
+    },
+    "oran": {
+     "t": 1.8
+    }
+   }
+  },
+  {
    "ad": "detayPafta-ok",
    "tip": "detayPafta",
    "p": {

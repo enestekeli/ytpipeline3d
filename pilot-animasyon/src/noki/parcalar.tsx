@@ -430,7 +430,7 @@ const kirmaCatiGeo = (W: number, D: number, o: number, egim: number) => {
 /** kar: çatıda kar örtüsü; buz: saçak kenarında buz sırtı + sarkıtlar (yalnız beşik çatı; kırma çatıda yok sayılır). */
 /** Bir duvarın pencere düzeni: normal (evin olağan pencereleri), az (iki dar uzun pencere), yok (çıplak duvar),
  *  camDuvar (zemin katta duvar boyu cam, üstte iki geniş pencere), cok (her katta iki-dört pencere). */
-export type PencereDuzeni = 'normal' | 'az' | 'yok' | 'camDuvar' | 'cok' | 'ceyrek';
+export type PencereDuzeni = 'normal' | 'az' | 'yok' | 'camDuvar' | 'cok' | 'ceyrek' | 'ikiDar';
 export type EvPencereleri = {on?: PencereDuzeni; sag?: PencereDuzeni; sol?: PencereDuzeni; arka?: PencereDuzeni};
 
 /** Bir yüzün pencereleri, yüzün kendi ekseninde: u = yüz boyunca (m, merkez 0), uzunluk L; y yukarı. */
@@ -439,6 +439,12 @@ export const ESKI_EV_H = 5.7;
 /** ceyrek: dört pencere, toplam alanı duvarın (L × 5,7) tam dörtte biri. */
 export const yuzPencereleri = (duzen: PencereDuzeni, L: number, onYuz: boolean): {u: number; y: number; w: number; h: number}[] => {
 	if (duzen === 'yok') return [];
+	if (duzen === 'ikiDar') {
+		// iki dar, iki kat boyu yarık pencere: toplam cam = duvarın tam dörtte biri (h = 0,25·H/0,3 ≈ 4,75 m)
+		const w = L * 0.15;
+		const h = (L * ESKI_EV_H * 0.25) / 2 / w;
+		return [{u: -L * 0.2, y: 0.48, w, h}, {u: L * 0.2, y: 0.48, w, h}];
+	}
 	if (duzen === 'ceyrek') {
 		const w = Math.min(L * 0.3, 1.9);
 		const h = (L * ESKI_EV_H * 0.25) / 4 / w;
