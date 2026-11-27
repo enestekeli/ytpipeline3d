@@ -1,7 +1,7 @@
 // LegacyStateAdapter: eski runtime durum makinesi → generic adım kimliği.
 //
 // Migration borcunun TEK yaşadığı yer burası. StepRegistry generic kalsın diye durum
-// adları (KONU_BULMA, FFMPEG_MONTAJ, GEMINI_KONTROL...) yalnızca bu tabloda geçer.
+// adları (KONU_BULMA, KOD_RENDER, GEMINI_KONTROL...) yalnızca bu tabloda geçer.
 // Durum makinesi bir gün emekliye ayrıldığında silinecek dosya da bu.
 //
 //     Legacy State → LegacyStateAdapter → StepRegistry → StepRuntime → Step

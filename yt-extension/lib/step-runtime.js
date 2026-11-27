@@ -9,7 +9,7 @@
 //   · sağlayıcı AYNI mantıksal işlem içinde İKİ KEZ çözülüyordu (bkz. saglayiciCalistir).
 //
 // Nesne bir kez kurulur ve DEĞİŞMEZ: adımlar aynı referansı paylaşır, alt yordamlar
-// (ör. render'ın CapCut döngüsü) ayrı bir torba kurmak yerine bunu geçirir.
+// (ör. ses üretiminin alt işlemleri) ayrı bir torba kurmak yerine bunu geçirir.
 import * as promptlar from "./promptlar.js";
 import * as saglayici from "./saglayici.js";
 import * as telemetri from "./telemetri.js";
@@ -24,7 +24,6 @@ export const ZAMANLAMA = Object.freeze({
   sesAzamiBeklemeMs: 90 * 60 * 1000,        // ses üretimi; uzun metin + yoğun kuyrukta 30 dk yetmedi
   altyaziAzamiBeklemeMs: 12 * 60 * 1000,    // SESLENDIRME'de altyazı (eskiden 12 tik × ~60 sn)
   altyaziTekrarAralikMs: 4 * 60 * 1000,     // altyazı export'u periyodik yeniden POST edilir
-  altyaziKurtarmaSuresiMs: 6 * 60 * 1000,   // FFMPEG_MONTAJ yedek penceresi (eskiden 6 tik)
   aciklamaAraMs: 15000,                     // açıklama denemeleri arası (Claude sekmesi yüklenmedi)
 });
 

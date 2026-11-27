@@ -13,7 +13,6 @@ import guvenlikTestleri from "./guvenlik.test.js";
 import orkestraTestleri from "./orkestra.test.js";
 import artifactTestleri from "./artifact.test.js";
 import rewindTestleri from "./rewind.test.js";
-import timingTestleri from "./timing.test.js";
 import saglayiciTestleri from "./saglayici.test.js";
 import kanalTestleri from "./kanal.test.js";
 import workflowTestleri from "./workflow.test.js";
@@ -49,7 +48,7 @@ import renderStabilityTestleri from "./render-stability.test.js";
 import yasamTestleri from "./yasam.test.js";
 import { regresyonlar, gozlemciTestleri } from "./state.test.js";
 
-const hepsi = [sozlesmeTestleri, orkestraTestleri, artifactTestleri, rewindTestleri, stateTestleri, regresyonlar, gozlemciTestleri, ayarlarTestleri, sesTestleri, claudeTestleri, sunucuTestleri, guvenlikTestleri, ayristiriciTestleri, timingTestleri, saglayiciTestleri, kanalTestleri, workflowTestleri, contentIntelligenceTestleri, evidenceAcquisitionTestleri, youtubeOauthToolTestleri, youtubeAnalyticsTestleri, growthAnalyticsTestleri, growthRecordTestleri, baslikKontrolTestleri, kapakTestleri, nativeHostTestleri, kayitListesiTestleri, sayfaIstekTestleri, diskDuzenlemeTestleri, mcpKopruTestleri, essesliTestleri, telaffuzTestleri, gecmisTestleri, ifadeTaramaTestleri, gorselDenetimTestleri, nesneTestleri, detayPaftaTestleri, aciklikSistemiTestleri, anahtarTestleri, analizTestleri, ureticiTestleri, yerelTtsTestleri, yasamTestleri];
+const hepsi = [sozlesmeTestleri, orkestraTestleri, artifactTestleri, rewindTestleri, stateTestleri, regresyonlar, gozlemciTestleri, ayarlarTestleri, sesTestleri, claudeTestleri, sunucuTestleri, guvenlikTestleri, ayristiriciTestleri, saglayiciTestleri, kanalTestleri, workflowTestleri, contentIntelligenceTestleri, evidenceAcquisitionTestleri, youtubeOauthToolTestleri, youtubeAnalyticsTestleri, growthAnalyticsTestleri, growthRecordTestleri, baslikKontrolTestleri, kapakTestleri, nativeHostTestleri, kayitListesiTestleri, sayfaIstekTestleri, diskDuzenlemeTestleri, mcpKopruTestleri, essesliTestleri, telaffuzTestleri, gecmisTestleri, ifadeTaramaTestleri, gorselDenetimTestleri, nesneTestleri, detayPaftaTestleri, aciklikSistemiTestleri, anahtarTestleri, analizTestleri, ureticiTestleri, yerelTtsTestleri, yasamTestleri];
 
 hepsi.splice(hepsi.indexOf(claudeTestleri) + 1, 0);
 hepsi.splice(hepsi.indexOf(yasamTestleri), 0, yayinTestleri, renderStabilityTestleri);

@@ -59,7 +59,7 @@ function render() {
   $("state").textContent=j.durum || ""; $("title").textContent=jobTitle(j);
   $("error").hidden=!j.hata; $("error").textContent=j.hata || "";
   $("script").textContent=j.senaryo || ""; $("description").textContent=j.aciklama || "";
-  $("scenePlan").textContent=JSON.stringify(j.sahne_plani || j.sahnePlani || null,null,2);
+  $("scenePlan").textContent=JSON.stringify(j.kod_plan?.taslak || j.sahne_plani || j.sahnePlani || null,null,2);
   $("scan").textContent=JSON.stringify(j.video_tarama || j.tarama_raporu || null,null,2);
   const facts=[["Kanal",j.channelId],["Oluşturuldu",j.olusturuldu],["Ses",j.ses_url||j.yerel_ses_yolu],["Final video",j.final_video]];
   $("facts").innerHTML=facts.filter(x=>x[1]).map(x=>`<dt>${escapeHtml(x[0])}</dt><dd>${escapeHtml(x[1])}</dd>`).join("");

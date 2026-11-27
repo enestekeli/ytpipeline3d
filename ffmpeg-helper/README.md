@@ -1,61 +1,52 @@
 # YT Pipeline — Yerel Yardımcı
 
-Uzantının tarayıcıda yapamadığı işleri yapan ayrı Node.js süreci. Montaj **CapCut Desktop** ile
-yapılır; FFmpeg render yolu 2026-10-15'te kaldırıldı.
+Chrome uzantısının yerelde çalıştırdığı Node.js HTTP servisi. Görüntü, kanalın
+tanımladığı kod üreticisiyle üretilir (varsayılan bina kiti: Remotion + Three.js).
+FFmpeg/ffprobe ses birleştirme, son MP4 üretimi, ölçüm ve tarama için kullanılır.
 
-Yaptıkları:
+- `uretici.js`: sahne planı, preflight, render, cache, ses birleştirme, video QC.
+- `yerel-tts.js`: yapılandırılmış yerel TTS; `tts_yerel.py`: edge-tts test seslendirmesi.
+- `kanal.js`: kanal profilleri, promptlar, arşiv ve anahtar dosyaları.
+- `evidence.js`: kaynak doğrulama.
+- `mcp-kopru.js` ve `mcp/sunucu.js`: Claude Code köprüsü.
 
-- **CapCut draft'ı** kurar (şablon klonlama), export edilen MP4'ü yakalar ve doğrular, CapCut
-  güncellenince şablonu şema yamasıyla taşır (`capcut/`).
-- **Ses:** parçalı TTS sesini ffmpeg ile birleştirir; bitiş ekranı medyasını üretir; test işleri
-  için yerel seslendirme yapar (`tts_yerel.py`, edge-tts — kredi harcamaz).
-- **Kanal profili** diskte (`kanallar/<kanal>/ayarlar.json`, API anahtarları
-  `secrets/anahtarlar.json`): uzantı açılışta buradan yükler (`kanal.js`).
-- **Kaynak doğrulama** (`evidence.js`) ve **Claude Code köprüsü** (`mcp-kopru.js`, `mcp/sunucu.js`).
+## Kurulum ve başlatma
 
-Mimari ayrıntı: kök dizindeki `MIMARI.md` §9. Kurulum: `KURULUM.md`.
+Node.js (CI: 22), FFmpeg ve ffprobe PATH'te olmalı. Windows'ta `kur.bat`
+ve panelden başlatmak için `native-host/kur-native-host.bat` kullanılabilir.
+Repo kökünde `npm ci --prefix pilot-animasyon` ile üreticiyi kur.
+Kanalın kendi başlatıcısı varsa onu kullan; genel başlatma `node ffmpeg-helper/server.js`
+veya bu klasörde `start.bat`. Kod güncellenince yardımcı yeniden başlatılmalıdır.
 
-## Kurulum
+## Ortam değişkenleri
 
-1. **Node.js** (LTS) ve **FFmpeg** PATH'te olsun (`winget install Gyan.FFmpeg`; doğrula: `ffmpeg -version`).
-2. `kur.bat` gerekli kontrolleri yapar. Paneldeki "Yardımcıyı başlat" düğmesi için bir kez
-   `native-host/kur-native-host.bat` çalıştırılır.
-
-## Çalıştırma
-
-Her kanalın kendi yardımcısı ve portu var; kanal klasöründeki `baslat-helper.bat` ile başlatılır
-(ör. `kanallar/bible-study/baslat-helper.bat` → 8766, `kanallar/bajo-el-versiculo/baslat-helper.bat` → 8768).
-Genel başlatma: `start.bat` ya da bu klasörde `node server.js` (varsayılan port 8765).
-
-`server.js` değişirse yardımcı elle yeniden başlatılmalıdır; uzantıyı yeniden yüklemek onu yeniden başlatmaz.
-
-## Ayarlar (ortam değişkenleri, opsiyonel)
-
-- `PORT` — dinlenen port (varsayılan 8765).
-- `YUKLEME_DIR` — medya yükleme klasörü (varsayılan `C:\ytp`; kanallar ayrı klasör kullanır).
-- `FFMPEG`, `FFPROBE` — ffmpeg/ffprobe yolu elle.
-- `CAPCUT_KOK` — CapCut proje kökü elle.
-- `EXTENSION_ID` — oturum anahtarının verileceği uzantı kimliği. Gerekmez: kimlik
-  `uzanti-kimligi.js` ile hesaplanır (manifest'te `key` yoksa klasör yolundan, varsa sabit anahtardan).
-- `STRICT_ORIGIN=1` — oturum anahtarını yalnız `chrome-extension://` origin'ine verir.
+- `PORT`: varsayılan 8765.
+- `YUKLEME_DIR`: geçici üretim/ses klasörü; Windows varsayılanı `C:/ytp`.
+- `FFMPEG`, `FFPROBE`: isteğe bağlı özel executable yolları.
+- `EXTENSION_ID`: gerekirse uzantının yetkili kimliğini belirtir.
+- `STRICT_ORIGIN=1`: originsiz yerel oturum anahtarı isteklerini engeller.
+- `YT_RENDER_GL`, `YT_RENDER_TIMEOUT_MS`, `YT_PREFLIGHT_CONCURRENCY`: Remotion alt süreci için opsiyonel ayarlar; CI ayrı ayarlarla çalışır.
 
 ## Güvenlik
 
-- Oturum anahtarı yalnız uzantıya verilir; uçlar `Authorization: Bearer ...` olmadan çalışmaz,
-  normal web sayfaları yardımcıyı kullanamaz.
-- API anahtarı ucu yalnız POST + token + uzantı Origin'i kabul eder; anahtar değerleri loglara ve
-  MCP köprüsüne maskelenerek geçer.
-- Claude köprüsü (`/mcp/claude/*`) ayrı anahtarla çalışır (`.mcp/helper-<port>.json`) ve tarayıcıdan
-  gelen (Origin başlıklı) istekleri reddeder.
+Servis localhost içindir. Oturum anahtarı ve yetkili Origin kontrolleri HTTP
+uçlarını korur; varsayılan mod originsiz yerel istekleri de kabul edebildiği için
+güvenilmeyen yerel süreçlerin bulunduğu makinelerde izole çalıştırılmalıdır.
+Kanal sırları diskteki `secrets/` klasöründe kalır. MCP köprüsü ayrı anahtar kullanır;
+anahtar değerleri loglara yazılmamalıdır.
 
-## Uçlar
+## Aktif HTTP uçları
 
 - `GET /health`, `GET /session`
-- `POST /capcut/hazirla`, `POST /capcut/:id/gorsel/:n`, `POST /capcut/:id/ses`, `POST /capcut/:id/olustur`,
-  `GET /capcut/:id/durum`, `GET /capcut/katalog`
-- `POST /ses/parca`, `POST /ses/birlestir`
-- `POST /tts`, `GET /tts/:id.mp3`
+- `POST /ses/parca`, `POST /ses/birlestir`, `POST /tts`, `GET /tts/:id.mp3`
 - `POST /evidence/dogrula`
-- `GET /kanal`, `/kanal/:k`, `/kanal/:k/is`, `/kanal/:k/is-gorsel`, `/kanal/:k/is-tasi`,
-  `/kanal/:k/duzenlemeler`, `/kanal/:k/duzenleme-sonuc`, `/kanal/:k/referans/:dosya`, `POST /kanal/:k/anahtarlar`
-- `/mcp/uzanti/*`, `/mcp/claude/*` (Claude Code köprüsü)
+- `/kanal`, `/kanal/:k`, `/kanal/:k/is`, `/kanal/:k/is-tasi`, `/kanal/:k/gecmis`,
+  `/kanal/:k/is-kelime`, `/kanal/:k/duzenlemeler`, `/kanal/:k/harici-ses`,
+  `/kanal/:k/duzenleme-sonuc`, `/kanal/:k/anahtarlar`, `/kanal/:k/referans/:dosya`
+- `GET /uretici/kanal/:k`, `POST /uretici/kanal/:k/kontrol`
+- `/uretici/is/:id/{derle,ses,preflight,baslat,durum,iptal,tara,kare}`
+- `/uretici/tara` (MCP)
+- Yerel TTS ve MCP uçları için ilgili modüllere bak.
+
+Ayrıntılar: [MIMARI.md](../MIMARI.md), [URETICI.md](../URETICI.md),
+[KURULUM.md](../KURULUM.md).

@@ -11,23 +11,20 @@ Kısaca neyin nerede yaşadığı:
 | API anahtarları | `kanallar/<kanal>/secrets/anahtarlar.json` | **hayır** — yedekle |
 | Açık işler, akış kaydı, kareler/sesler | Chrome uzantı deposu (chrome.storage + IndexedDB) | hayır — formatta kaybolur |
 | Yardımcının medya klasörleri | `C:\ytp-bible`, `C:\ytp-biblia` | hayır |
-| CapCut projeleri ve şablon projeleri | `%LOCALAPPDATA%\CapCut\User Data\Projects\com.lveditor.draft` | hayır |
 | Claude Code hafızası | `%USERPROFILE%\.claude\projects\<klasör-adı>\memory` | hayır |
 
 ---
 
 ## 0. Formattan ÖNCE
 
-- [ ] Açık iş kalmasın: bütün işler TAMAM, export'lar alınmış. Açık iş uzantı deposunda yaşar, formatta kaybolur.
+- [ ] Açık iş kalmasın: bütün işler TAMAM, final videolar alınmış. Açık iş uzantı deposunda yaşar, formatta kaybolur.
 - [ ] Anahtarlar diskte mi: `kanallar\bible-study\secrets\anahtarlar.json` ve `kanallar\bajo-el-versiculo\secrets\anahtarlar.json` var mı bak. Yoksa yardımcıları başlatıp uzantıyı bir kez yeniden yükle; akış kaydında "uzantıdaki anahtarlar diske taşındı" görünür.
-- [ ] "Bağlantılar ve format" diske geçti mi: her Chrome profilinde dashboard → Ayarlar → **Diske kaydet** (bir kez). Claude/Flow proje adresleri, GenAIPro ses kimliği ve modeli, yardımcı portu `kanallar\<kanal>\ayarlar.json`'a yazılır (anahtarlar hariç; onlar `secrets\`'ta).
+- [ ] "Bağlantılar ve format" diske geçti mi: her Chrome profilinde dashboard → Ayarlar → **Diske kaydet** (bir kez). Claude ayarları, GenAIPro ses kimliği ve modeli, yardımcı portu `kanallar\<kanal>\ayarlar.json`'a yazılır (anahtarlar hariç; onlar `secrets\`'ta).
 - [ ] Kodu gönder: `git status` temiz, `git push` yapılmış.
 - [ ] Yedekle (harici disk / bulut):
   - [ ] `kanallar\` klasörünün tamamı (profiller, promptlar, `isler\`, `referans\`, `secrets\`).
   - [ ] `%USERPROFILE%\.claude\projects\C--Users-Windows-Desktop-din\` (Claude Code hafızası).
-  - [ ] CapCut şablon projeleri: `com.lveditor.draft\sablon` ve `com.lveditor.draft\stil_*` (8 klasör: aktif_kelime, box, classic, documentary, impact, minimal, neon, youtube_bold).
-  - [ ] İsteğe bağlı: export bekleyen CapCut projeleri varsa onların klasörleri + `C:\ytp-bible`, `C:\ytp-biblia` (draft'lar medyaya bu yollardan bakar).
-  - [ ] Masaüstündeki export'lar (yüklenmediyse).
+  - [ ] Yayınlanmamış final MP4 dosyaları (yüklenmediyse).
 
 ## 1. Araçlar
 
@@ -36,9 +33,8 @@ Kısaca neyin nerede yaşadığı:
 - [ ] FFmpeg + ffprobe PATH'te (bugün gyan.dev full build 2025-05-19). `ffmpeg -version`, `ffprobe -version`.
 - [ ] Python 3 (bugün 3.14) — yalnız test işlerindeki yerel TTS için: `pip install edge-tts`.
 - [ ] Google Chrome.
-- [ ] CapCut (masaüstü). Bir kez açıp kapat (klasörleri oluşsun).
 - [ ] Claude Code.
-- [ ] `npm install` GEREKMEZ: kök ve `ffmpeg-helper` paketlerinin bağımlılığı yok (yalnız Node stdlib).
+- [ ] Kök ve `ffmpeg-helper` paketleri için npm kurulumu gerekmez. Remotion üreticisi için proje kökünde `npm ci --prefix pilot-animasyon` çalıştır. CI Node.js 22 kullanır.
 
 ## 2. Projeyi getir
 
@@ -56,16 +52,16 @@ Kısaca neyin nerede yaşadığı:
 
 ## 4. Chrome profilleri (EN ve ES)
 
-Her kanal kendi Chrome profilinde çalışır (Flow ve GenAIPro hesapları ayrı).
+Her kanal kendi Chrome profilinde çalışır (kanal oturumları ayrı).
 
 - [ ] İki profil: EN (Bible Study) ve ES (Bajo el Versículo).
 - [ ] Her profilde: `chrome://extensions` → Geliştirici modu → "Paketlenmemiş öğe yükle" → `yt-extension` klasörü.
 - [ ] Kimlik `mfndlhjnaofmgfodfdfleogpjklhhjce` görünmeli (key sabitlendiyse).
 - [ ] Dashboard → Ayarlar:
   - [ ] İlk bağlantı için yardımcı portunu elle gir ve Kaydet: EN **8766**, ES **8768** (yardımcılar açık olmalı, bölüm 5).
-  - [ ] Kanal klasörü: EN `bible-study`, ES `bajo-el-versiculo` → "Yükle". "Bağlantılar ve format" bölümünün tamamı diskten dolar: Claude/Flow adresleri, GenAIPro ses ve model, port, format alanları ve (`secrets\`'tan) API anahtarları.
+  - [ ] Kanal klasörü: EN `bible-study`, ES `bajo-el-versiculo` → "Yükle". "Bağlantılar ve format" bölümünün tamamı diskten dolar: Claude ayarları, GenAIPro ses ve model, port, format alanları ve (`secrets\`'tan) API anahtarları.
   - Bundan sonra Ayarlar'daki "Kaydet" değişikliği aktif kanalın diskine de yazar; disk asıl kaynak.
-- [ ] Oturumlar (her profilde kendi hesabıyla): claude.ai, labs.google (Flow), genaipro.io (sekme açık ve girişli kalmalı: seslendirme isteği bu sekmeden gider), YouTube Studio.
+- [ ] Oturumlar (her profilde kendi hesabıyla): claude.ai, genaipro.io (sekme açık ve girişli kalmalı: seslendirme isteği bu sekmeden gider), YouTube Studio.
 
 ## 5. Yardımcılar
 
@@ -115,12 +111,14 @@ Kanalda hiçbir şeyi değiştirmez: yalnız istatistik okunur (`yt-analytics.re
 - Gösterim ve CTR Reporting API'nin günlük raporundan gelir: rapor işi ilk kullanımda kendiliğinden kurulur (iş Google'da durur; format sonrası yeniden kurulmaz, bulunur), ilk veri ~48 saat sonra, sonra hep 1-2 gün geriden.
 - API'de olmayanlar (Studio'da kalır): A/B testi sonuçları, "normalden %X" karşılaştırmaları, yayının ilk saatlerinin canlı verisi.
 
-## 7. CapCut
+## 7. Kod üreticisi (Remotion)
 
-- [ ] Yedekteki `sablon` ve `stil_*` klasörlerini `%LOCALAPPDATA%\CapCut\User Data\Projects\com.lveditor.draft\` içine kopyala (şablon yeniden çıkarma ve stil önizlemeleri bunları kullanır; üretim repodaki `ffmpeg-helper\capcut\sablon\` ile çalışır).
-- [ ] Sürüm uyumu: `node ffmpeg-helper/capcut/kurulum.js`. "uyumlu" demeli. Demiyorsa: eski şemayla kurulmuş herhangi bir projeyi CapCut'ta açıp kapat; yardımcı bir sonraki hazırlıkta şablonu kendiliğinden yamalar (`sema-yama.js`). Olmazsa raporun önerdiği elle yol.
-- [ ] Masaüstü kısayolu `Apps\CapCut.exe` başlatıcısını göstermeli (sürüm klasörünü değil).
-- [ ] `Cache\effect` klasörüne dokunma (şablonun geçiş efekti oraya bağlı).
+- [ ] Proje kökünde `npm ci --prefix pilot-animasyon`.
+- [ ] Kanalın `ayarlar.json` dosyasındaki `uretici` alanı geçerli paketi göstermeli; `workflow.json` içinde `sceneplan`, `coderender`, `videoqc` adımları olmalı.
+- [ ] `node pilot-animasyon/araclar/uretici-kontrol.mjs` ile katalog ve kurulum denetimini çalıştır.
+- [ ] `node pilot-animasyon/araclar/render-cache-smoke.mjs` ile gerçek render ve seçici cache sınaması yap. GitHub CI için `--ci` seçeneği GPU'suz test ortamına uyarlanır.
+- [ ] MCP `uretici_kontrol(kare: true)` ile aktif kanalın üreticisini sınayabilirsin.
+- [ ] Eski resimli video sistemine ait açık işler şema göçüyle taşınır; eski kanal profilleri otomatik olarak kod üreticisine dönüşmez. Yedekleri koru, profili ve workflow'u kontrol et.
 
 ## 8. MCP (Claude Code)
 
@@ -161,5 +159,5 @@ Klasör adı proje yolundan türer: `:` ve `\` (ve harf/rakam olmayan her karakt
 
 Manifest'e `"key"` yazılınca Chrome uzantıya YENİ kimlik verir ve uzantı deposu (açık işler, akış kaydı, kareler/sesler, uzantıdaki anahtarlar) yeni kimlikte boş başlar. Bu yüzden iki aşama:
 
-1. **Bugün:** key manifest'te değil, `yt-extension\sabit-kimlik.pub`'da bekliyor. Uzantı eski (klasör yolundan) kimliğiyle çalışır; yardımcı ve native host iki kimliği de tanır. Uzantıyı yeniden yükleyince anahtarlar kendiliğinden diske taşınır.
+1. **2026-10-22'de geçiş öncesi:** key manifest'te değil, `yt-extension\sabit-kimlik.pub`'da bekliyor. Uzantı eski (klasör yolundan) kimliğiyle çalışır; yardımcı ve native host iki kimliği de tanır. Uzantıyı yeniden yükleyince anahtarlar kendiliğinden diske taşınır.
 2. **Format sırasında ya da açık iş kalmayınca:** `node ffmpeg-helper/kimlik-sabitle.js`, sonra `kur-native-host.bat`, sonra uzantıyı yeniden yükle. Geri almak: `node ffmpeg-helper/kimlik-sabitle.js geri`.

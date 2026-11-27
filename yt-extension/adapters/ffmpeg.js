@@ -1,6 +1,5 @@
 // Yerel yardımcı (ffmpeg-helper) ile ses işleri: yerel test seslendirmesi, parçalı ses
-// birleştirme. FFmpeg MONTAJ yolu 2026-10-15'te kaldırıldı (tek motor CapCut); ffmpeg/ffprobe
-// yardımcıda ölçüm ve birleştirme için kalıyor. Sağlık kontrolü yardımcı istemcisinden gelir.
+// birleştirme. FFmpeg/ffprobe ölçüm, ses birleştirme ve kod üreticinin video işlemleri için kullanılır. Sağlık kontrolü yardımcı istemcisinden gelir.
 import { cfg, api as istemciApi, blobYukle as istemciBlobYukle, saglik as istemciSaglik } from "./helper-istemci.js";
 
 const api = (c, yol, secenekler, timeoutMs) => istemciApi(c, yol, secenekler, timeoutMs, "ffmpeg");

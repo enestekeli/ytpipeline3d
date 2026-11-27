@@ -42,19 +42,6 @@ let originsizOturum = 0;
 const IZINLI_HOSTLAR = new Set(["127.0.0.1", "localhost", "[::1]", "::1"]);
 const MAKS_DOSYA = 64 * 1024 * 1024;
 const MAKS_JSON = 2 * 1024 * 1024;
-// Timing algoritması sürümü: değişince önbellekteki eski MP4'ler geçersizleşir.
-const TIMING_REV = 4;
-const TIMING_SOURCE = {
-  SEMANTIC_SCENE_PLAN: "semantic_scene_plan",
-  SPEECH_AWARE_FALLBACK: "speech_aware_fallback",
-  EQUAL_DISTRIBUTION: "equal_distribution"
-};
-// Saniye başına sabit zoom artışı: kısa sahnede hızlı, uzun sahnede ağır zoom — tempo tutarlı.
-const ZOOM_HIZI = 0.02;
-const ALTYAZI_PRESETLERI    = new Set(["classic", "youtube_bold", "documentary", "impact", "box", "minimal", "neon"]);
-const ALTYAZI_ANIMASYONLARI = new Set(["none", "fade"]);
-const ALTYAZI_MODLARI       = new Set(["phrase", "active_word"]);
-
 const INDIR = path.join(os.homedir(), "Downloads");
 const CIKTI_DIR = fs.existsSync(INDIR) ? path.join(INDIR, "yt-pipeline") : path.join(__dirname, "cikti");
 const VARSAYILAN_YUKLEME_DIR = process.platform === "win32" ? "C:\\ytp" : path.join(os.tmpdir(), "yt-pipeline");
@@ -66,11 +53,6 @@ const yerelTts = require("./yerel-tts.js").olustur({ repoKok: REPO_KOK, yuklemeD
   sesBaslarken: () => uretici.onIsitmaDurdur() });
 fs.mkdirSync(CIKTI_DIR, { recursive: true });
 fs.mkdirSync(YUKLEME_DIR, { recursive: true });
-
-const aktifRenderlar = new Map();
-const aktifYuklemeler = new Set();
-// İptal desteği: operatör render'ı yarıda kesip altyazı stilini değiştirmek isteyebiliyor.
-// Süreçler isId başına tutulur (iki geçişli render aynı anda birden fazla ffmpeg açar).
 
 function ffmpegSurum() {
   return new Promise((resolve) => {
@@ -142,144 +124,7 @@ function sesSuresiOlc(dosya) {
   });
 }
 
-// ASS stil tablosu — üst seviye sabit; test doğrudan Object.keys() ile kontrol eder.
-// Renkler AABBGGRR (ASS): AA=alpha (00=opak, 80=yarı), BB=mavi, GG=yeşil, RR=kırmızı.
-const ALTYAZI_STILLERI = {
-  classic:      { fontName: "Arial", fontSize: 66, bold: -1, primaryColour: "&H00FFFFFF", outlineColour: "&H00000000", backColour: "&H80000000", borderStyle: 1, outline: 2, shadow: 0, alignment: 2, marginV: 150 },
-  youtube_bold: { fontName: "Arial", fontSize: 56, bold: -1, primaryColour: "&H00FFFFFF", outlineColour: "&H00000000", backColour: "&H80000000", borderStyle: 1, outline: 4, shadow: 0, alignment: 2, marginV: 55 },
-  documentary:  { fontName: "Arial", fontSize: 32, bold:  0, primaryColour: "&H00FFFFFF", outlineColour: "&H00000000", backColour: "&H80000000", borderStyle: 1, outline: 1, shadow: 1, alignment: 2, marginV: 40 },
-  impact:       { fontName: "Arial", fontSize: 68, bold: -1, primaryColour: "&H00FFFFFF", outlineColour: "&H00000000", backColour: "&H80000000", borderStyle: 1, outline: 3, shadow: 0, alignment: 2, marginV: 55 },
-  box:          { fontName: "Arial", fontSize: 44, bold:  0, primaryColour: "&H00FFFFFF", outlineColour: "&H00000000", backColour: "&H80000000", borderStyle: 3, outline: 0, shadow: 0, alignment: 2, marginV: 55 },
-  minimal:      { fontName: "Arial", fontSize: 26, bold:  0, primaryColour: "&H00FFFFFF", outlineColour: "&H00000000", backColour: "&H80000000", borderStyle: 1, outline: 1, shadow: 1, alignment: 2, marginV: 35 },
-  neon:         { fontName: "Arial", fontSize: 50, bold: -1, primaryColour: "&H0000FFFF", outlineColour: "&H00003C3C", backColour: "&H80000000", borderStyle: 1, outline: 3, shadow: 0, alignment: 2, marginV: 55 },
-};
-
-// Preset adından ASS stil parametrelerini döndürür. Bilinmeyen preset → classic.
-function altyaziPresetStili(preset) {
-  return ALTYAZI_STILLERI[preset] || ALTYAZI_STILLERI.classic;
-}
-
-function altyaziStilDegerleri(preset) {
-  const st = altyaziPresetStili(preset);
-  return {
-    fontName: st.fontName,
-    fontSize: st.fontSize,
-    bold: st.bold,
-    primaryColour: st.primaryColour,
-    outlineColour: st.outlineColour,
-    backColour: st.backColour,
-    borderStyle: st.borderStyle,
-    outline: st.outline,
-    shadow: st.shadow,
-    alignment: st.alignment,
-    marginV: st.marginV
-  };
-}
-
 const evidenceDogrulayici = require("./evidence.js");
-const metaYolu = (isId) => path.join(YUKLEME_DIR, isId, "meta.json");
-const isKlasoru = (isId) => path.join(YUKLEME_DIR, isId);
-const dosyaVar = (p) => { try { return fs.statSync(p).size > 0; } catch (e) { return false; } };
-
-function metaOku(isId) {
-  try { return JSON.parse(fs.readFileSync(metaYolu(isId), "utf8")); } catch (e) { return null; }
-}
-
-function metaYaz(isId, meta) {
-  const klasor = isKlasoru(isId);
-  fs.mkdirSync(klasor, { recursive: true });
-  const gecici = path.join(klasor, "meta." + crypto.randomBytes(6).toString("hex") + ".tmp");
-  fs.writeFileSync(gecici, JSON.stringify(meta), "utf8");
-  const hedef = metaYolu(isId);
-  // rename hedefin üzerine yazar (Windows'ta da); önce silmek meta'nın yok olduğu bir pencere
-  // açıyordu ve eşzamanlı /durum "capcut işi bulunamadı" diyebiliyordu.
-  fs.renameSync(gecici, hedef);
-}
-
-// Render ayarları uzaktan geliyor; sınırsız kabul edilirse `genislik: 100000` veya `fps: 10000`
-// gibi bir değer makineyi kilitleyebilir. Aralık dışındaki her alan sessizce güvenli değere çekilir.
-function sayiSinirla(deger, min, max, varsayilan) {
-  const n = Number(deger);
-  if (!Number.isFinite(n)) return varsayilan;
-  return Math.min(max, Math.max(min, Math.round(n)));
-}
-
-// Efekt adı serbest metin: uzunluk sınırlı, kontrol karakteri yok. Katalogda ARANIYOR,
-// doğrudan dosya yoluna girmiyor — yine de sınırsız kabul edilmemeli.
-function animasyonAdi(ham) {
-  const s = String(ham || "").replace(/[\u0000-\u001f]/g, "").trim();
-  return s.length > 0 && s.length <= 64 ? s : "";
-}
-
-function ayarlariSinirla(ham) {
-  const a = Object.assign({}, ham || {});
-  a.genislik = sayiSinirla(a.genislik, 256, 3840, 1920);
-  a.yukseklik = sayiSinirla(a.yukseklik, 144, 2160, 1080);
-  a.fps = sayiSinirla(a.fps, 10, 60, 30);
-  // Shorts: dikey tuval işareti ve kapanış kartı. Metin kısa, kontrol karakteri yok; süre 1-5 sn.
-  a.dikey = a.dikey === true;
-  // Sahne alt süresi: eklenti planlayıcısıyla aynı değer. Aralık dışı → uzun-form varsayılanı.
-  { const mk = Number(a.minKlip); a.minKlip = Number.isFinite(mk) && mk >= 1.5 && mk <= 6 ? mk : 4.5; }
-  if (a.kapanisKarti && typeof a.kapanisKarti === "object") {
-    const km = String(a.kapanisKarti.metin || "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 80);
-    const ks = Number(a.kapanisKarti.sure);
-    a.kapanisKarti = km ? { metin: km, sure: Number.isFinite(ks) ? Math.min(5, Math.max(1, ks)) : 2.5 } : null;
-  } else {
-    a.kapanisKarti = null;
-  }
-  // Çıkış bölümü (bitiş ekranı): süre 5-40 sn, son paragraf başlangıcı (sn) ya da null, kanal adı
-  // (referans/cikis.* ve referans/cikis-muzik.* için). Yoksa çıkış eklenmez.
-  if (a.cikis && typeof a.cikis === "object") {
-    const cs = Number(a.cikis.sure);
-    const spb = Number(a.cikis.sonParagrafBas);
-    const kn = String(a.cikis.kanal || "");
-    a.cikis = {
-      sure: Number.isFinite(cs) ? Math.min(40, Math.max(5, cs)) : 20,
-      sonParagrafBas: Number.isFinite(spb) && spb >= 0 ? Math.round(spb * 1000) / 1000 : null,
-      kanal: /^[a-z0-9][a-z0-9._-]{0,64}$/.test(kn) && !kn.includes("..") ? kn : null,
-    };
-  } else {
-    a.cikis = null;
-  }
-  const p  = String((a.altyaziStili && a.altyaziStili.preset)    || "");
-  const an = String((a.altyaziStili && a.altyaziStili.animation) || "");
-  const mo = String((a.altyaziStili && a.altyaziStili.mode)      || "");
-  const preset = ALTYAZI_PRESETLERI.has(p) ? p : "classic";
-  // fontSize ve primaryColour KORUNUR. Buradan düşürüldüklerinde dashboard'daki boyut ve
-  // renk seçicileri fiilen ölü kalıyordu: kullanıcı seçiyor, motor uygulamıyordu.
-  const hamBoyut = Number(a.altyaziStili && a.altyaziStili.fontSize);
-  const hamRenk  = String((a.altyaziStili && a.altyaziStili.primaryColour) || "");
-  a.altyaziStili = {
-    preset,
-    animation: ALTYAZI_ANIMASYONLARI.has(an) ? an : (preset === "classic" ? "none" : "fade"),
-    mode:      ALTYAZI_MODLARI.has(mo)       ? mo : "phrase",
-    // Altyazıyı görsel olarak düşürür; SRT yine zamanlamayı besler.
-    ...(a.altyaziStili && a.altyaziStili.kapali === true ? { kapali: true } : {}),
-    // Sınırlar dashboard'ınkiyle aynı; geçersiz değer preset varsayılanına bırakılır.
-    ...(Number.isFinite(hamBoyut) && hamBoyut >= 8 && hamBoyut <= 120 ? { fontSize: Math.round(hamBoyut) } : {}),
-    ...(/^&H[0-9A-Fa-f]{8}$/.test(hamRenk) ? { primaryColour: hamRenk } : {}),
-    // Katalogdan seçilen animasyon ADLARI. Kimlik değil ad taşınıyor: kimlikler makineye
-    // ve CapCut sürümüne göre değişebilir, ad operatörün arayüzde gördüğü şey.
-    ...(animasyonAdi(a.altyaziStili && a.altyaziStili.animasyonGiris) ? { animasyonGiris: animasyonAdi(a.altyaziStili.animasyonGiris) } : {}),
-    ...(animasyonAdi(a.altyaziStili && a.altyaziStili.animasyonCikis) ? { animasyonCikis: animasyonAdi(a.altyaziStili.animasyonCikis) } : {}),
-  };
-  a.altyaziStilDegerleri = altyaziStilDegerleri(a.altyaziStili.preset);
-  // kelime_zamanlari zaten ses.js kelimeDogrula'dan geçti; burada sadece tip denetimi.
-  a.kelimeZamanlari = Array.isArray(a.kelimeZamanlari) ? a.kelimeZamanlari : null;
-  // Aktif kelime vurgusunun öne çekilmesi (sn). Üst sınır 0,5: daha fazlası vurguyu sesten
-  // gözle görülür şekilde ÖNE geçirir ki bu da en az gecikme kadar rahatsız eder.
-  const ko = Number(a.kelimeOnceleme);
-  a.kelimeOnceleme = Number.isFinite(ko) ? Math.min(0.5, Math.max(0, ko)) : 0.08;
-  const zh = Number(a.zoomHedef);
-  a.zoomHedef = Number.isFinite(zh) ? Math.min(2, Math.max(1, zh)) : 1.4;
-  const gs = Number(a.gecisSuresi);
-  a.gecisSuresi = Number.isFinite(gs) ? Math.min(2, Math.max(0.1, gs)) : 0.7;
-  // FFmpeg render yoluna özgü alanlar (crf, encoder preset, zoomRenk, sesMastering) 2026-10-15'ten
-  // beri hiçbir yerde okunmuyor; eski bir uzantı gönderirse süzülmeden taşınmasın.
-  delete a.crf; delete a.preset; delete a.zoomRenk; delete a.sesMastering;
-  return a;
-}
-
 function jsonOku(req, limit = MAKS_JSON) {
   return new Promise((resolve, reject) => {
     const parcalar = [];
@@ -340,244 +185,6 @@ function akisiDosyayaYaz(req, hedef, limit = MAKS_DOSYA) {
   });
 }
 
-// --- Akilli sahne zamanlama (V1: SRT-tabanli kesim noktasi tespiti) ---
-// SRT cue zamanlamasindan konusma durakları ve cümle sonlarini bulur; esit-dagilim yerine
-// dogal gecis noktalari secer. SRT yoksa ya da basarisizsa esit dagilima duser.
-
-function srtParse(srt) {
-  const cueler = [];
-  const bloklar = String(srt || "").split(/\n[ \t]*\n/);
-  const zamanRe = /(\d+):(\d+):(\d+)[,.](\d{1,3})\s*-->\s*(\d+):(\d+):(\d+)[,.](\d{1,3})/;
-  for (const blok of bloklar) {
-    const satirlar = blok.trim().split(/\r?\n/);
-    for (let j = 0; j < satirlar.length; j++) {
-      const m = satirlar[j].match(zamanRe);
-      if (!m) continue;
-      const start = +m[1] * 3600 + +m[2] * 60 + +m[3] + +m[4] / 1000;
-      const end   = +m[5] * 3600 + +m[6] * 60 + +m[7] + +m[8] / 1000;
-      const metin = satirlar.slice(j + 1).join("\n").replace(/<[^>]+>/g, "").trim();
-      if (end > start) cueler.push({ start, end, metin });
-      break; // Her blokta bir zaman satiri
-    }
-  }
-  return cueler;
-}
-
-function noktalamaSkoru(metin) {
-  const s = String(metin || "").replace(/<[^>]+>/g, "").trimEnd();
-  if (!s) return 0;
-  const son = s[s.length - 1];
-  if (".?!…".includes(son)) return 40; // . ? ! …
-  if (";:".includes(son)) return 20;
-  if (son === ",") return 5;
-  return 0;
-}
-
-function kandidatKesimler(cueler) {
-  const adaylar = [];
-  for (let i = 0; i < cueler.length; i++) {
-    const c = cueler[i];
-    const gap = i + 1 < cueler.length ? cueler[i + 1].start - c.end : 0;
-    let skor = noktalamaSkoru(c.metin);
-    if (gap >= 1.0) skor += 100;      // Uzun sessizlik
-    else if (gap >= 0.5) skor += 80;  // Belirgin sessizlik
-    else if (gap >= 0.25) skor += 60; // Kisa sessizlik
-    adaylar.push({ zaman: c.end, skor });
-  }
-  return adaylar; // cueler sirali → adaylar da sirali
-}
-
-function kelimeSay(metin) {
-  return String(metin || "").trim().split(/\s+/).filter(Boolean).length;
-}
-
-// Sahne sürelerini boundary modeliyle hesaplar: görsel i, kendine atanmış ilk cue
-// konuşulmaya başladığında ekrana geçer; cue aralarındaki sessizlikler bir önceki
-// görselde kalır. Böylece sum(sureler) === sesSn garantisi sağlanır.
-// v2 (kesin çapa planı) kalem başına startSec taşır: sınır o saniyedir, cue başı değil.
-const KESIN_MIN_KLIP = 1.0;
-const sahneBaslangici = (s, cues) => (typeof s.startSec === "number" ? s.startSec : cues[s.cueStart].start);
-function scenePlanSureleri(plan, cues, sesSn) {
-  return plan.map((s, i) => {
-    const baslangic = i === 0 ? 0 : sahneBaslangici(plan[i], cues);
-    const bitis = i === plan.length - 1 ? sesSn : sahneBaslangici(plan[i + 1], cues);
-    return bitis - baslangic;
-  });
-}
-
-// v2: kareler çapa cümlesinin söylendiği saniyede başlar (lib/parsers.js capaKesinBaslangiclari).
-// Üst sınır YOK: uzun sahne senaryonun kendisi; alt sınır yalnız sınır bütünlüğü (1 sn).
-function kesinPlanRedSebebi(plan, gorselSayisi, sesSn) {
-  if (plan.length !== gorselSayisi) return `plan ${plan.length} sahne ama ${gorselSayisi} görsel var`;
-  for (let i = 0; i < plan.length; i++) {
-    const s = plan[i];
-    if (s.imageIndex !== i) return `sahne ${i}: imageIndex=${s.imageIndex} (beklenen ${i})`;
-    if (typeof s.startSec !== "number" || !Number.isFinite(s.startSec)) return `sahne ${i}: startSec sayı değil`;
-    if (i === 0 && s.startSec !== 0) return `ilk sahne startSec=${s.startSec} (0 olmalı)`;
-  }
-  const sureler = scenePlanSureleri(plan, null, sesSn);
-  for (let i = 0; i < sureler.length; i++) {
-    if (sureler[i] < KESIN_MIN_KLIP - 1e-6) return `sahne ${i}: ${sureler[i].toFixed(2)}s — ${KESIN_MIN_KLIP}s alt sınırın altında (ya da sıra bozuk)`;
-  }
-  return null;
-}
-
-// scenePlan defensive validator — extension doğrulasa bile server kendi kontrol yapar.
-// Hatalıysa exception değil false döner; caller speech_aware_fallback zamanlamaya düşer.
-// RET SEBEBİ DÖNER, null = geçerli.
-// Eskiden düz `false` dönüyordu: on ayrı ret koşulundan hangisine takıldığı hiçbir yere
-// yazılmıyordu ve operatör yalnızca genel fallback satırını görüyordu.
-// Sebep görünmeyince plan önbellekte kalıyor, her render aynı şekilde düşüyor ve neyin
-// düzeltileceği bilinemiyor. Sebep artık log'a taşınıyor.
-function scenePlanRedSebebi(scenePlan, cues, gorselSayisi, sesSn, minKlip = 4.5) {
-  try {
-    if (!scenePlan || !Array.isArray(scenePlan.plan)) return "plan dizisi yok";
-    if (scenePlan.scenePlanVersion === 2) return kesinPlanRedSebebi(scenePlan.plan, gorselSayisi, sesSn);
-    if (scenePlan.scenePlanVersion !== 1) return `scenePlanVersion=${scenePlan.scenePlanVersion} (beklenen 1 ya da 2)`;
-    const plan = scenePlan.plan;
-    if (plan.length !== gorselSayisi) return `plan ${plan.length} sahne ama ${gorselSayisi} görsel var`;
-    const MIN_KLIP = minKlip;
-    const MAX_KLIP = (sesSn / gorselSayisi) * 2.5;
-    for (let i = 0; i < plan.length; i++) {
-      const s = plan[i];
-      if (s.imageIndex !== i) return `sahne ${i}: imageIndex=${s.imageIndex} (beklenen ${i})`;
-      if (typeof s.cueStart !== "number" || typeof s.cueEnd !== "number") return `sahne ${i}: cueStart/cueEnd sayı değil`;
-      if (s.cueStart >= s.cueEnd) return `sahne ${i}: cueStart(${s.cueStart}) >= cueEnd(${s.cueEnd})`;
-      if (s.cueStart < 0 || s.cueEnd > cues.length) return `sahne ${i}: cue aralığı [${s.cueStart},${s.cueEnd}] altyazı sınırı dışında (${cues.length} cue)`;
-      if (i === 0 && s.cueStart !== 0) return `ilk sahne cueStart=${s.cueStart} (0 olmalı)`;
-      if (i === plan.length - 1 && s.cueEnd !== cues.length) return `son sahne cueEnd=${s.cueEnd} (${cues.length} olmalı)`;
-      if (i > 0 && s.cueStart !== plan[i - 1].cueEnd) return `sahne ${i}: cueStart=${s.cueStart}, önceki sahnenin cueEnd'i ${plan[i - 1].cueEnd} — boşluk/çakışma`;
-    }
-    // Gerçek output sürelerini boundary modeliyle hesapla; cue-span değil.
-    const sureler = scenePlanSureleri(plan, cues, sesSn);
-    // Son klip, altyazının bittiği andan SESİN bittiği ana kadar ekranda kalır. Aradaki
-    // sondaki sessizlik planlayıcının hatası değil ve hiçbir plan onu kısaltamaz; bu yüzden
-    // yalnızca son klibin üst sınırına o kadar pay eklenir. Extension bu farkı bilemez
-    // (sesSn'ye erişimi yok), pay olmadan geçerli planlar burada reddediliyordu.
-    const sondakiSessizlik = Math.max(0, sesSn - cues[cues.length - 1].end);
-    for (let i = 0; i < plan.length; i++) {
-      const ustSinir = i === plan.length - 1 ? MAX_KLIP + sondakiSessizlik : MAX_KLIP;
-      if (sureler[i] < MIN_KLIP)
-        return `sahne ${i}: ${sureler[i].toFixed(1)}s — ${MIN_KLIP}s alt sınırın altında (görsel sayısı sese göre fazla)`;
-      if (sureler[i] > ustSinir)
-        return `sahne ${i}: ${sureler[i].toFixed(1)}s — ${ustSinir.toFixed(1)}s üst sınırın üstünde (görsel sayısı sese göre az)`;
-    }
-    return null;
-  } catch (e) { return "beklenmedik hata: " + (e && e.message || String(e)); }
-}
-
-// Geriye dönük ad: dışarıya boolean sözleşmesiyle açılmıştı.
-function scenePlanGecerli(scenePlan, cues, gorselSayisi, sesSn, minKlip = 4.5) {
-  return scenePlanRedSebebi(scenePlan, cues, gorselSayisi, sesSn, minKlip) === null;
-}
-
-// scenePlan geçerliyse SRT cue zamanlarından timing üret.
-// Süreler boundary modeliyle: sum(targetOutputSureler) === sesSn.
-// gecisler: komşu kliplerin min süresinin %12'si (speech_aware_fallback mantığıyla aynı).
-function srtSceneTiming(scenePlan, cues, sesSn, gecisHedefSn) {
-  const plan = scenePlan.plan;
-  const targetOutputSureler = scenePlanSureleri(plan, cues, sesSn);
-  const gecisler = [0];
-  for (let i = 1; i < plan.length; i++) {
-    const g = Math.min(gecisHedefSn, Math.min(targetOutputSureler[i - 1], targetOutputSureler[i]) * 0.12);
-    gecisler.push(Math.max(0.1, g));
-  }
-  return { gecerli: true, kaynak: TIMING_SOURCE.SEMANTIC_SCENE_PLAN, timingRev: TIMING_REV, targetOutputSureler, gecisler };
-}
-
-// `bilgi` verilirse ret sebebi ve kullanılan zamanlama kaynağı oraya yazılır.
-// Sebep eskiden YALNIZCA helper konsoluna düşüyordu; uzantı planın reddedildiğini hiç
-// öğrenmiyor, iş TAMAM görünüyor ve senkronsuz video sessizce yayına hazır sayılıyordu.
-// Sessiz düşüş, bozuk çıktıdan daha pahalı: kimse aramadığı hatayı bulamaz.
-function timingPlani(srt, gorselSayisi, sesSn, gecisHedefSn, scenePlan, bilgi, minKlip = 4.5) {
-  // Basarili: { gecerli: true, targetOutputSureler: number[], gecisler: number[] }
-  // Basarisiz: { gecerli: false }
-  try {
-    if (!srt || !srt.trim()) return { gecerli: false };
-    const cueler = srtParse(srt);
-    // V2.0 Scene Plan: extension'dan gelen cue mapping geçerliyse direkt kullan.
-    if (scenePlan) {
-      const redSebebi = scenePlanRedSebebi(scenePlan, cueler, gorselSayisi, sesSn, minKlip);
-      if (redSebebi === null) {
-        console.log("[timing] scene plan gecerli — SRT cue mapping kullaniliyor (v" + (scenePlan.scenePlanVersion || 1) + ")");
-        if (bilgi) { bilgi.kaynak = TIMING_SOURCE.SEMANTIC_SCENE_PLAN; bilgi.revizyon = TIMING_REV; }
-        return srtSceneTiming(scenePlan, cueler, sesSn, gecisHedefSn);
-      }
-      const girdiOzeti = gorselSayisi + " gorsel · " + cueler.length + " cue · ses " + sesSn.toFixed(1) + "s · ortalama " + (sesSn / gorselSayisi).toFixed(1) + "s/gorsel";
-      console.log("[timing] scene plan REDDEDILDI → speech_aware_fallback deneniyor. Sebep: " + redSebebi);
-      console.log("[timing]   girdi: " + girdiOzeti);
-      if (bilgi) { bilgi.scenePlanRedSebebi = redSebebi; bilgi.girdiOzeti = girdiOzeti; }
-    }
-    const idealSure = sesSn / gorselSayisi;
-    if (idealSure < minKlip || cueler.length < gorselSayisi) return { gecerli: false };
-    // SRT coverage: son cue'nun sesi ne kadar kapsamasi gerekiyor?
-    // Kelime-oranli idealT, SRT'nin otesine cikamaz; gap > %8 veya > 5s ise fallback.
-    const eksikSon = sesSn - cueler[cueler.length - 1].end;
-    if (eksikSon > Math.min(10, sesSn * 0.08)) return { gecerli: false };
-    const MIN_KLIP = minKlip;
-    const MAX_KLIP = idealSure * 1.7; // tek klibin maksimum suresi
-    const PENCERE = idealSure * 0.35;
-    const UZAKLIK = 8; // skor/saniye uzaklik cezasi
-    const adaylar = kandidatKesimler(cueler);
-
-    // Kelime-oranli idealT: k/N kadar kelime konusuldugunda gecis yapilmali.
-    // Ham zaman yerine icerik miktari kullanilir — konusma hizi bolumlere gore degisiyorsa
-    // zamansal esit-dagilim kayar, kelime-oranli hizalama gorsel siralamasiyla uyumlu kalir.
-    const kumKelime = [];
-    let toplamKelime = 0;
-    for (const c of cueler) { toplamKelime += kelimeSay(c.metin); kumKelime.push(toplamKelime); }
-    const kelimeIdealT = (k) => {
-      if (toplamKelime === 0) return k * idealSure; // fallback: zaman-tabanli
-      const hedef = (k / gorselSayisi) * toplamKelime;
-      for (let i = 0; i < cueler.length; i++) { if (kumKelime[i] >= hedef) return cueler[i].end; }
-      return cueler[cueler.length - 1].end;
-    };
-
-    // N-1 kesim noktasi sec — strictly increasing, her klip en az MIN_KLIP.
-    // minT: onceki sinirdan MIN_KLIP sonrasi; maxT: kalan klipler icin yeterli alan.
-    // Ayni aday iki ardisik sinir icin secilmesini ve MIN_KLIP ihlaline engeller.
-    const sinirlar = [0];
-    for (let k = 1; k < gorselSayisi; k++) {
-      const idealT = kelimeIdealT(k);
-      const kalanKlip = gorselSayisi - k;
-      const minT = Math.max(sinirlar[k - 1] + MIN_KLIP, sesSn - kalanKlip * MAX_KLIP);
-      const maxT = Math.min(sinirlar[k - 1] + MAX_KLIP, sesSn - kalanKlip * MIN_KLIP);
-      // idealT, MAX_KLIP kistasi nedeniyle feasible bolgeden cikabilir.
-      // Uzaklik cezasini her zaman gercekten ulasabilecegimiz en iyi noktaya gore hesapla.
-      const merkezT = Math.min(maxT, Math.max(minT, idealT));
-      let enIyi = null;
-      for (const a of adaylar) {
-        if (a.zaman < minT || a.zaman > maxT) continue;
-        const uzak = Math.abs(a.zaman - merkezT);
-        if (uzak > PENCERE) continue;
-        const net = a.skor - uzak * UZAKLIK;
-        if (!enIyi || net > enIyi.net) enIyi = { zaman: a.zaman, net };
-      }
-      sinirlar.push(enIyi ? enIyi.zaman : merkezT);
-    }
-    sinirlar.push(sesSn);
-
-    // Sinirlar 0'dan sesSn'ye kadar → toplam otomatik sesSn, scaling gereksiz.
-    const targetOutputSureler = [];
-    for (let i = 0; i < gorselSayisi; i++) {
-      targetOutputSureler.push(sinirlar[i + 1] - sinirlar[i]);
-    }
-
-    // Per-boundary gecis sureleri: gecisler[0] = 0 (ilk klip oncesi gecis yok)
-    const gecisler = [0];
-    for (let i = 1; i < gorselSayisi; i++) {
-      const g = Math.min(gecisHedefSn, Math.min(targetOutputSureler[i - 1], targetOutputSureler[i]) * 0.12);
-      gecisler.push(Math.max(0.1, g));
-    }
-    return { gecerli: true, kaynak: TIMING_SOURCE.SPEECH_AWARE_FALLBACK, timingRev: TIMING_REV, targetOutputSureler, gecisler };
-  } catch (e) {
-    console.log("[timing] SRT analizi basarisiz → esit dagilima donuluyor:", String(e.message || e));
-    return { gecerli: false };
-  }
-}
-
-// montajYap / renderla (FFmpeg render) 2026-10-15'te kaldırıldı — tek motor CapCut.
-
 function hostGecerli(req) {
   const ham = String(req.headers.host || "");
   if (!ham) return false;
@@ -629,7 +236,6 @@ function eskiYuklemeleriTemizle() {
   const sinir = Date.now() - 48 * 60 * 60 * 1000;
   try {
     for (const ad of fs.readdirSync(YUKLEME_DIR)) {
-      if (aktifRenderlar.has(ad)) continue;
       const p = path.join(YUKLEME_DIR, ad);
       // tts/ ve ses-parca/ kapsayıcı klasörler: her yeni dosyayla mtime'ları tazelendiği için
       // 48 saat sınırına hiç düşmüyor, içleri birikiyordu. İçindekiler tek tek yaşlandırılır.
@@ -1058,8 +664,6 @@ if (require.main === module) {
 }
 
 module.exports = {
-  sayiSinirla, ayarlariSinirla,
-  altyaziStilDegerleri,
   izinliOrigin, tokenGecerli, hostGecerli,
   _test: {
     token: () => TOKEN,
@@ -1067,17 +671,6 @@ module.exports = {
     bagliOriginKur: (v) => { bagliOrigin = v; },
     katiOrigin: () => KATI_ORIGIN,
     yuklemeDir: () => YUKLEME_DIR,
-    eskiYuklemeleriTemizle,
-    srtParse,
-    noktalamaSkoru,
-    kandidatKesimler,
-    kelimeSay,
-    timingPlani,
-    scenePlanSureleri,
-    scenePlanGecerli,
-    scenePlanRedSebebi,
-    TIMING_SOURCE,
-    srtSceneTiming,
-    TIMING_REV
+    eskiYuklemeleriTemizle
   }
 };

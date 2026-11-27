@@ -154,20 +154,6 @@ export const ILERLETEN_MESAJLAR = [
 // montaj_revizyon ve final_video da yok: sistem invariant'ı, UI doğrudan yazamaz.
 export const JOB_PATCH_ALANLARI = ["senaryo", "baslik", "gemini_notu", "baslik_paketleri", "aciklama", "kaynakca", "bolumler", "youtube_video_id", "published_at"];
 
-// Altyazı preset, animasyon ve mod listesi — TEK KAYNAK.
-// background.js (onayVer validasyonu) ve dashboard.js (kart UI) buradan okur.
-// ffmpeg-helper/server.js kendi ALTYAZI_PRESETLERI/ANIMASYONLARI sabitlerini tutar;
-// test/sunucu.test.js her iki listenin aynı olduğunu doğrular.
-export const ALTYAZI_PRESETLERI    = ["classic", "youtube_bold", "documentary", "impact", "box", "minimal", "neon"];
-export const ALTYAZI_ANIMASYONLARI = ["none", "fade"];
-// altyazi_stili.mode — cue render modu:
-//   phrase      → tüm cue tek seferde görünür (mevcut davranış)
-//   active_word → konuşulan kelime vurgulanır (kelime_zamanlari gerektirir)
-export const ALTYAZI_MODLARI = ["phrase", "active_word"];
-// altyazi_stili.kapali — altyazıyı görsel olarak tamamen düşürür (her iki motorda da).
-// Moda değil AYRI bir bayrağa bağlı, çünkü SRT yine ŞART: sahne kesimleri, geçiş noktaları
-// ve süreler SRT cue zamanlarından türüyor. Kapatılan yalnızca ekrandaki metin.
-
 // --- Artifact bağımlılık sistemi — v0.23 -------------------------------------
 
 // Artifact bağımlılık DAG'ı — SADECE doğrudan kenarlar.

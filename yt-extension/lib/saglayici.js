@@ -16,12 +16,10 @@ export const ADIMLAR = {
   // Kalite kontrolü de yalnız Claude: "kapalı" seçeneği 2026-10-14'te kaldırıldı (operatör kararı).
   kalite:    { ad: "Kalite kontrolü",  varsayilan: "claude", saglayicilar: ["claude"] },
   baslik:    { ad: "Başlık üretimi",   varsayilan: "claude", saglayicilar: ["claude"] },
-  scenePlan: { ad: "Sahne planı",      varsayilan: "claude", saglayicilar: ["claude"] },
   // Kod üretici kanalları: anlatımı üreticinin sahne kataloğuna dağıtan taslak (steps/sceneplan-step.js).
   kodPlan:   { ad: "Sahne planı (kod üretici)", varsayilan: "claude", saglayicilar: ["claude"] },
   kitKontrol: { ad: "Erken kit uygunluk kontrolü", varsayilan: "claude", saglayicilar: ["claude"] },
   aciklama:  { ad: "Video açıklaması", varsayilan: "claude", saglayicilar: ["claude"] },
-  shorts:    { ad: "Shorts metinleri", varsayilan: "claude", saglayicilar: ["claude"] },
 };
 
 // Neden kilitli olduğu arayüzde gösterilir — "seçenek yok" demek yetmez, sebebi gerekir. Şu an boş.
@@ -41,8 +39,6 @@ export const PROMPT_ADIM = {
   baslik: "baslik",
   geminiKontrol: "kalite",
   aciklama: "aciklama",
-  shorts: "shorts",
-  shortsDenetim: "shorts",
 };
 
 // Bir prompt şablonunun GERÇEKTE hangi sağlayıcıya gittiği.

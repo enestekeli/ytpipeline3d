@@ -212,7 +212,7 @@ function oku(repoKok, ad) {
     if (ham) ayarlar.workflow = JSON.parse(ham);
   }
 
-  // Sabit kişi kartları (görsel promptlarına eklenen yaş/saç tarifi; bkz. yt-extension/lib/prompt-zenginlestir.js).
+  // Eski kanal profilleri için karakter kartı verisi korunur.
   // Yalnız okunur: İçerik Claude dosyayı elle düzenler, uzantı yazmaz.
   const kYol = path.join(kanalDizin(repoKok, ad), "karakterler.json");
   if (fs.existsSync(kYol)) {
