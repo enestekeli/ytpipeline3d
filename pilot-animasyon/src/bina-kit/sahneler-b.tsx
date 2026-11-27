@@ -1026,7 +1026,10 @@ export const KesitSahne: SahneBilesen<KesitSahneP> = ({sn, p, kamera}) => {
 export type BaslikKartiP = {ust?: string; baslik: string; alt?: string; numara?: string};
 
 export const BaslikKarti: SahneBilesen<BaslikKartiP> = ({sn, sure, p}) => {
-	const op = ara(sn, [0.15, 0.7, sure - 0.5, sure - 0.1], [0, 1, 1, 0]);
+	// Kısa kartlarda giriş/çıkış animasyonlarını birlikte ölçekle;
+	// uzun kartlarda mevcut zamanlama aynen korunur.
+	const fadeOlcek = Math.min(1, sure / 1.3);
+	const op = ara(sn, [0.15 * fadeOlcek, 0.7 * fadeOlcek, sure - 0.5 * fadeOlcek, sure - 0.1 * fadeOlcek], [0, 1, 1, 0]);
 	const kay = ara(sn, [0, sure], [0, -40]);
 	const katlar = ['LAYER 1', 'LAYER 2', 'LAYER 3', 'LAYER 4', 'LAYER 5', 'BEDROCK'];
 	const aktif = p.numara ? Number.parseInt(p.numara, 10) - 1 : -1;
