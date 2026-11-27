@@ -32,6 +32,9 @@ const kurallar = new Set(Array.isArray(ayar.kurallar) && ayar.kurallar.length
 const kuralAcik = (...adlar) => adlar.some((ad) => kurallar.has(ad));
 const scale = Math.max(0.2, Math.min(1, Number(ayar.scale) || 0.5));
 const fps = Number(plan.fps) || 30;
+const gl = process.env.YT_RENDER_GL || 'angle';
+const timeoutInMilliseconds = Math.max(30000, Number(process.env.YT_RENDER_TIMEOUT_MS) || 30000);
+const es = Math.max(1, Math.min(4, Math.floor(Number(process.env.YT_PREFLIGHT_CONCURRENCY) || 4)));
 fs.mkdirSync(cikti, {recursive: true});
 for (const ad of fs.readdirSync(cikti)) if (/^(s\d+-o\d+\.png|manifest\.json)$/.test(ad)) fs.rmSync(path.join(cikti, ad), {force: true});
 
@@ -43,24 +46,23 @@ const bulgular = [];
 const hatalar = [];
 const uyarilar = [...ornekUyarilari];
 
+let tarayici = null;
 try {
 	const serveUrl = await bundle({entryPoint: path.join(KOK, 'src/index.tsx')});
 	const inputProps = {plan: {...plan, _render: {profil: 'taslak', ao: 'medium'}}, denetim: true};
-	const composition = await selectComposition({serveUrl, id: 'KanalVideo', inputProps});
+	tarayici = await openBrowser('chrome', {chromiumOptions: {gl}, logLevel: 'error'});
+	const composition = await selectComposition({serveUrl, id: 'KanalVideo', inputProps, puppeteerInstance: tarayici, chromiumOptions: {gl}, timeoutInMilliseconds});
 	// Kare önbelleği: sahne + komşusu + tip kaynak özeti + mutlak kare + bölüm bağlamı + o andaki
 	// altyazı aynıysa kare ve denetim kayıtları yeniden üretilmez. Kareler 4'erli, tek tarayıcıda alınır.
 	const surum = tipSurumleri(KOK, ['araclar/plan-preflight.mjs', 'araclar/preflight-ornek.mjs']);
 	const onbDizin = path.join(KOK, '.render-cache', 'preflight');
 	fs.mkdirSync(onbDizin, {recursive: true});
 	const bolumBaglami = (i) => plan.sahneler.slice(0, i + 1).map((s, n) => (s.tip === 'pafta' || s.bolum !== undefined ? {n, tip: s.tip, p: s.tip === 'pafta' ? s.p : undefined, bolum: s.bolum} : null)).filter(Boolean);
-	let tarayici = null;
-	let tarayiciSoz;
-	const tarayiciAl = () => (tarayiciSoz ??= openBrowser('chrome', {logLevel: 'error'}).then(b => (tarayici = b)));
 	let isabet = 0;
 	const kareIsle = async (k) => {
 		const dosya = path.join(cikti, `s${String(k.i + 1).padStart(3, '0')}-o${k.ornek + 1}.png`);
 		const frame = Math.max(0, Math.min(composition.durationInFrames - 1, k.frame));
-		const anahtar = createHash('sha256').update(JSON.stringify({v: 2, scale, fps, frame, global: globalGorselGirdi(plan),
+		const anahtar = createHash('sha256').update(JSON.stringify({v: 3, gl, scale, fps, frame, global: globalGorselGirdi(plan),
 			sahne: plan.sahneler[k.i], onceki: plan.sahneler[k.i - 1] || null, sonrakiGecis: plan.sahneler[k.i + 1]?.gecis,
 			tip: [surum.tip(plan.sahneler[k.i - 1]?.tip), surum.tip(plan.sahneler[k.i].tip)], bolum: bolumBaglami(k.i)})).digest('hex');
 		const png = path.join(onbDizin, anahtar + '.png');
@@ -79,7 +81,7 @@ try {
 		const sahneLog = [];
 		let logHatasi = false;
 		await renderStill({
-			composition, serveUrl, inputProps, output: dosya, frame, scale, puppeteerInstance: await tarayiciAl(),
+			composition, serveUrl, inputProps, output: dosya, frame, scale, puppeteerInstance: tarayici, chromiumOptions: {gl}, timeoutInMilliseconds,
 			onBrowserLog: (log) => {
 				const m = String(log.text ?? '').match(/^(DENETIM2D|DENETIM3D|DENETIMCAPA|DENETIMSAHNE)\s+(.+)$/);
 				if (!m) return;
@@ -93,8 +95,9 @@ try {
 	const sonuclar = new Array(kareler.length);
 	let sira = 0;
 	const isci = async () => { while (sira < kareler.length) { const j = sira++; sonuclar[j] = await kareIsle(kareler[j]); } };
-	try { await Promise.all(Array.from({length: Math.min(4, kareler.length)}, isci)); }
-	finally { if (tarayici) await Promise.race([tarayici.close({silent: true}).catch(() => {}), new Promise((r) => setTimeout(r, 5000))]); }
+	const isciSonuclari = await Promise.allSettled(Array.from({length: Math.min(es, kareler.length)}, isci));
+	const red = isciSonuclari.find(r => r.status === 'rejected');
+	if (red) throw red.reason;
 	console.error(`PREFLIGHT_ONBELLEK hit=${isabet} miss=${kareler.length - isabet}`);
 	for (const sonuc of sonuclar) {
 		const {k, dosya, ikiD, ucD, capa3D} = sonuc;
@@ -135,6 +138,8 @@ try {
 	}
 } catch (e) {
 	hatalar.push(`preflight render failed: ${e.message}`);
+} finally {
+	if (tarayici) await Promise.race([tarayici.close({silent: true}).catch(() => {}), new Promise(r => setTimeout(r, 5000))]);
 }
 
 const manifest = {surum: 2, plan: path.resolve(planYol), oranlar, kurallar: [...kurallar], guvenliAlanlar: guvenli, sahneler, kareler: bulgular, hatalar: [...new Set([...hatalar, ...(bulgular.length !== kareler.length || !kareler.length ? ['preflight kare kapsamı eksik'] : [])])], uyarilar: [...new Set(uyarilar)]};

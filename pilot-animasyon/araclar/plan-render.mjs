@@ -53,6 +53,8 @@ const ao = arg('ao') || (profil === 'taslak' ? 'medium' : 'ultra');
 const crf = Math.min(40, Math.max(0, Math.round(sayi('crf', profil === 'taslak' ? 25 : 18))));
 const es = Math.max(0, Math.round(Number(arg('es')) || 0));
 const plan = {...kaynakPlan, fps, _render: {profil, ao}};
+const gl = process.env.YT_RENDER_GL || 'angle';
+const timeoutInMilliseconds = Math.max(30000, Number(process.env.YT_RENDER_TIMEOUT_MS) || 30000);
 
 fs.mkdirSync(path.dirname(path.resolve(cikti)), {recursive: true});
 const propsYol = `${path.resolve(cikti)}.props.json`;
@@ -94,7 +96,7 @@ function calistir(exe, args, ilerleme = null) {
 	});
 }
 
-const ortak = ['src/index.tsx', KOMPOZISYON, '', `--props=${propsYol}`, `--scale=${olcek}`, '--gl=angle', '--overwrite'];
+const ortak = ['src/index.tsx', KOMPOZISYON, '', `--props=${propsYol}`, `--scale=${olcek}`, `--gl=${gl}`, `--timeout=${timeoutInMilliseconds}`, '--overwrite'];
 const remotionArgs = (hedef, ek = []) => {
 	const a = [...ortak];
 	a[2] = hedef;
@@ -134,9 +136,9 @@ const motor = () => {
 	if (!motorSoz) motorSoz = (async () => {
 		const [{bundle}, renderer] = await Promise.all([import('@remotion/bundler'), import('@remotion/renderer')]);
 		const serveUrl = await bundle({entryPoint: path.join(KOK, 'src', 'index.tsx')});
-		const tarayici = await renderer.openBrowser('chrome', {chromiumOptions: {gl: 'angle'}, logLevel: 'error'});
+		const tarayici = await renderer.openBrowser('chrome', {chromiumOptions: {gl}, logLevel: 'error'});
 		const inputProps = {plan};
-		const composition = await renderer.selectComposition({serveUrl, id: KOMPOZISYON, inputProps, puppeteerInstance: tarayici, chromiumOptions: {gl: 'angle'}, logLevel: 'error'});
+		const composition = await renderer.selectComposition({serveUrl, id: KOMPOZISYON, inputProps, puppeteerInstance: tarayici, chromiumOptions: {gl}, timeoutInMilliseconds, logLevel: 'error'});
 		return {serveUrl, composition, inputProps, tarayici, renderMedia: renderer.renderMedia};
 	})();
 	return motorSoz;
@@ -166,7 +168,7 @@ async function videoRender() {
 		const a = araliklar[n];
 		const surum = {onceki: tipSurumu(plan.sahneler[a.i - 1]?.tip), bu: tipSurumu(plan.sahneler[a.i].tip), motor: 'api1'};
 		const anahtar = hash({surum, profil, fps, genislik, yukseklik, ao, crf,
-			global,
+			global, gl,
 			sahneler: [plan.sahneler[a.i - 1] || null, plan.sahneler[a.i], {sonrakiGecis: plan.sahneler[a.i + 1]?.gecis}],
 			bolum: bolumBaglami(a.i), aralik: {uzunluk: a.bit - a.bas + 1},
 		});
@@ -178,8 +180,8 @@ async function videoRender() {
 				const m = await motor();
 				await m.renderMedia({
 					composition: m.composition, serveUrl: m.serveUrl, codec: 'h264', outputLocation: gecici, inputProps: m.inputProps,
-					frameRange: [a.bas, a.bit], scale: olcek, crf, concurrency: es > 0 ? es : null, chromiumOptions: {gl: 'angle'},
-					puppeteerInstance: m.tarayici, logLevel: 'error', overwrite: true,
+					frameRange: [a.bas, a.bit], scale: olcek, crf, concurrency: es > 0 ? es : null, chromiumOptions: {gl},
+					puppeteerInstance: m.tarayici, timeoutInMilliseconds, logLevel: 'error', overwrite: true,
 					onProgress: ({progress}) => {
 						const yuzde = Math.floor(((n + progress) / araliklar.length) * 100);
 						if (yuzde !== son) { son = yuzde; console.log(`ILERLEME ${(yuzde / 100).toFixed(2)}`); }
@@ -198,8 +200,7 @@ async function videoRender() {
 		parcalar.push(cache);
 	}
 	console.log(`CACHE_SAHNE hit=${cacheHit} miss=${araliklar.length - cacheHit} toplam=${araliklar.length}`);
-	await motorKapat();
-	const liste = path.join(os.tmpdir(), `yt-render-concat-${process.pid}-${Date.now()}.txt`);
+ 	const liste = path.join(os.tmpdir(), `yt-render-concat-${process.pid}-${Date.now()}.txt`);
 	const kacir = (y) => y.replace(/'/g, "'\\''");
 	fs.writeFileSync(liste, parcalar.map((y) => `file '${kacir(path.resolve(y).replace(/\\/g, '/'))}'`).join('\n'));
 	try {
@@ -211,6 +212,7 @@ let sonuc;
 try {
 	sonuc = kare !== undefined ? await tekKare() : await videoRender();
 } finally {
+	await motorKapat();
 	fs.rmSync(propsYol, {force: true});
 }
 if (sonuc.kod !== 0) console.error(sonuc.stderr.trim() || `render ${sonuc.kod} koduyla çıktı`);
