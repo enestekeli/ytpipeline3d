@@ -78,3 +78,30 @@ Kamera t değerleri saniye ve ilk anahtar 0; kareler 1 tabanlıdır. don derece.
 Workbench 960×540; test planındaki FPS korunur, 15 fps isteniyorsa test JSON'unda
 fps ve kareSayisi/kamera zamanları birlikte ayarlanmalıdır. Bu yol yalnız test
 ve geliştirme içindir. Kilitli .blend yolu geometriyi yeniden kurmaz.
+
+## 5. Blender sahne önbelleği (deneysel, bağımsız)
+
+```powershell
+node pilot-animasyon/araclar/blender-render.mjs --blender $B --manifest blender/local/s01.json --profil final
+# Aynı komutu ikinci kez çalıştır: BLENDER_CACHE HIT beklenir.
+node --test pilot-animasyon/araclar/blender-render.test.mjs
+```
+
+Kilitli sahne cache anahtarı: blend SHA-256 + manifest + profil/kare aralığı/
+boyut/örnek + Blender sürüm/build hash + çalışan koşucu/çapa kaynak kodu.
+Parça kodları ve Remotion etiketleri dahil edilmez. Parametrik test modunda
+`--sahne blender/test/tur.json` kullanılır; bütün kayıtlı parça/ortak Python
+kaynakları güvenli tarafta kalmak için hash'e girer (daha ince bağımlılık
+ayrımı sonraki optimizasyon). Harici bağımlılıklar v1'de reddedilir.
+Cache: `pilot-animasyon/.render-cache/blender/<anahtar>/`. Her kare JPEG imzası,
+SHA-256 ve çapa JSON profili/kare sırası doğrulanır. Aynı anahtar için kilit,
+geçici klasör ve atomik rename kullanılır. Kesilen süreç kilit bırakırsa
+yalnız başka aktif koşucu olmadığını doğruladıktan sonra .lock klasörünü
+elle kaldır. Otomatik disk kotası/temizlik henüz yok; aktif iş yokken cache
+klasörü elle silinebilir. Başarıya ulaşmayan koşu yayımlanmaz.
+
+`blenderSahneleriniHazirla` plan adaptörü sabit sahne ID -> manifest eşlemesi
+ister; sahneler sıralı çalışır. Aktif plan-render henüz bu modülü çağırmaz:
+Remotion görüntü/çapa entegrasyonu bir sonraki fazdır. Testler sahte koşucu
+ile çalışır; gerçek Blender performansını veya JPEG decode/çözünürlüğünü
+kanıtlamaz. Tam gerçek render testini yerel Blender'da ayrıca yap.
