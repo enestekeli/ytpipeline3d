@@ -112,11 +112,12 @@ try {
 			if (kuralAcik('etiket_cakismasi')) for (let b = a + 1; b < etiketler.length; b++) if (kesisir(e, etiketler[b])) sorun.push({tur: 'etiket_cakismasi', a: e.metin, b: etiketler[b].metin});
 			if (kuralAcik('altyazi_guvenli_alani', 'guvenli_alan')) for (const z of guvenli) if (kesisir(e, pxAlan(z))) sorun.push({tur: 'guvenli_alan', metin: e.metin, alan: z.ad || 'alan'});
 		}
-		const carpismalar = [...new Map(ucD.flatMap((x) => Array.isArray(x?.carpisma) ? x.carpisma : []).map((x) => [JSON.stringify(x), x])).values()];
+		const gecerli3D = ucD.filter(x => x?.frame === k.yerelFrame);
+		const carpismalar = [...new Map(gecerli3D.flatMap((x) => Array.isArray(x?.carpisma) ? x.carpisma : []).map((x) => [JSON.stringify(x), x])).values()];
 		const carpisma3d = carpismalar.length;
 		if (carpisma3d) sorun.push({tur: 'geometri_kesismesi', adet: carpisma3d});
 		const sonCapaDurumu = new Map();
-		for (const x of capa3D.flat()) if (x?.ad) sonCapaDurumu.set(x.ad, x);
+		for (const x of capa3D.flat()) if (x?.ad && x.frame === k.yerelFrame) sonCapaDurumu.set(x.ad, x);
 		if (kuralAcik('capa_gorunurlugu')) for (const x of sonCapaDurumu.values()) if (x && x.gorunur === false) {
 			// Örtülü/kadraj dışı çapa kabul edilmez; fakat etiketi ortak katman gerçekten gizlediyse
 			// ekranda asılı bir kılavuz kalmaz. hamOp görünmek istediğini, op son görünürlüğü taşır.
@@ -127,7 +128,7 @@ try {
 			const guvenleGizli = !!bagli && Number(bagli.op) <= 0.5 && !x.ortulu;
 			if (!guvenleGizli) sorun.push({tur: x.ortulu ? (bagli ? 'etiket_gizlendi_capa_ortulu' : 'capa_ortulu') : 'capa_kadraj_disinda', metin: bagli?.metin ?? x.ad});
 		}
-		const kameraIcinde = ucD.reduce((n, x) => n + (Array.isArray(x?.kameraIcinde) ? x.kameraIcinde.length : 0), 0);
+		const kameraIcinde = gecerli3D.reduce((n, x) => n + (Array.isArray(x?.kameraIcinde) ? x.kameraIcinde.length : 0), 0);
 		if (kuralAcik('kamera_geometrisi') && kameraIcinde) sorun.push({tur: 'kamera_geometri_icinde', adet: kameraIcinde});
 		bulgular.push({sahne: k.i, tip: k.tip, ornek: k.ornek, oran: k.oran, t: +k.t.toFixed(3), dosya, etiket: etiketler.length,
 			geometri: carpismalar.slice(0, 60), sorun});

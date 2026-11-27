@@ -19,8 +19,10 @@ jobs:
         with:
           node-version: "22"
 
-      - name: ffmpeg kur
-        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: FFmpeg ve Linux grafik kütüphaneleri
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg libgl1 libegl1 libgbm1 libvulkan1 mesa-vulkan-drivers
 
       - name: birim testleri
         run: node test/calistir.js
