@@ -4865,6 +4865,39 @@
      }
     ]
    }
+  },
+  {
+   "ad": "abKiyas-ceyrek",
+   "tip": "abKiyas",
+   "p": {
+    "yan": true,
+    "vurgu": "sag",
+    "tDeger": 1.5,
+    "sol": {
+     "baslik": "Energy rule",
+     "deger": "Every wall",
+     "ev": "besik",
+     "t": 0.3,
+     "pencereler": {
+      "on": "ceyrek",
+      "sag": "ceyrek",
+      "sol": "ceyrek",
+      "arka": "ceyrek"
+     }
+    },
+    "sag": {
+     "baslik": "Distance rule",
+     "deger": "One wall",
+     "ev": "besik",
+     "t": 0.6,
+     "pencereler": {
+      "on": "ikiDar",
+      "sag": "ikiDar",
+      "sol": "normal",
+      "arka": "normal"
+     }
+    }
+   }
   }
  ]
 }

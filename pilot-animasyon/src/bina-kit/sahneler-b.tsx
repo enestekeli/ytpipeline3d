@@ -120,10 +120,18 @@ const EV_GENEL: Anahtar[] = [
 	{t: 12, p: [10.5, 7.0, 17.5], h: [0, 3.6, 0]},
 ];
 /** isaretliEv yakın planı: genel bakış yönünden noktaya olcek × genel uzaklıkla; anahtarlar arasında kamera bekler. */
-const evYakinKamera = (yakin: NonNullable<IsaretliEvP['yakin']>, sure: number): Anahtar[] => {
+/** Komşu ev varken genel bakış: iki evin arasındaki boşluğun önünden, evin sağ yan duvarı komşunun arkasında kalmaz. */
+const komsuGenel = (aralik: number): Anahtar[] => {
+	const g = Math.max(aralik * 0.3048, 1.9);
+	return [
+		{t: 0, p: [3.3 + g + 2.4, 5.8, 14.5], h: [2.2, 2.9, -0.6], fov: 46},
+		{t: 12, p: [3.3 + g + 2.0, 5.6, 13.6], h: [2.2, 2.9, -0.6], fov: 46},
+	];
+};
+const evYakinKamera = (yakin: NonNullable<IsaretliEvP['yakin']>, sure: number, temel: Anahtar[] = EV_GENEL): Anahtar[] => {
 	const genel = (t: number): Anahtar => {
 		const u = Math.min(1, t / 12);
-		const [a, b] = EV_GENEL;
+		const [a, b] = temel;
 		return {t, p: [a.p[0] + (b.p[0] - a.p[0]) * u, a.p[1] + (b.p[1] - a.p[1]) * u, a.p[2] + (b.p[2] - a.p[2]) * u], h: a.h};
 	};
 	const anahtar = [...yakin].sort((x, y) => x.t - y.t).map((y): Anahtar => {
@@ -260,7 +268,7 @@ export const IsaretliEv: SahneBilesen<IsaretliEvP> = ({sn, sure, p, kamera}) => 
 	return (
 		<Sahne3D
 			sn={sn}
-			kamera={kamera ?? (p.yakin?.length ? evYakinKamera(p.yakin, sure) : EV_GENEL)}
+			kamera={kamera ?? (p.yakin?.length ? evYakinKamera(p.yakin, sure, p.komsu ? komsuGenel(p.komsu.aralik) : EV_GENEL) : p.komsu ? komsuGenel(p.komsu.aralik) : EV_GENEL)}
 			golgeAlan={14}
 			ust={(an, izd) => {
 				const kutu = ekranKutusu(tip, izd);

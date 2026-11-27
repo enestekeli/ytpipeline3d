@@ -446,11 +446,14 @@ export const yuzPencereleri = (duzen: PencereDuzeni, L: number, onYuz: boolean):
 		// iki dar, iki kat boyu yarık pencere: toplam cam = duvarın tam dörtte biri (h = 0,25·H/0,3 ≈ 4,75 m)
 		const w = L * 0.15;
 		const h = (L * ESKI_EV_H * 0.25) / 2 / w;
-		return [{u: -L * 0.2, y: 0.48, w, h}, {u: L * 0.2, y: 0.48, w, h}];
+		// ön yüzde kapı solda (x ≈ -2,3): yarıklar sağa kayar
+		return onYuz ? [{u: -L * 0.04, y: 0.48, w, h}, {u: L * 0.3, y: 0.48, w, h}] : [{u: -L * 0.2, y: 0.48, w, h}, {u: L * 0.2, y: 0.48, w, h}];
 	}
 	if (duzen === 'ceyrek') {
 		const w = Math.min(L * 0.3, 1.9);
 		const h = (L * ESKI_EV_H * 0.25) / 4 / w;
+		// ön yüzde kapı solda: zemin kattaki iki pencere yerine aynı alanda tek geniş pencere, kapının sağında
+		if (onYuz) return [{u: L * 0.17, y: 0.7, w: 2 * w, h}, {u: -L * 0.22, y: 3.35, w, h}, {u: L * 0.22, y: 3.35, w, h}];
 		return [[-0.22, 0.7], [0.22, 0.7], [-0.22, 3.35], [0.22, 3.35]].map(([f, y]) => ({u: f * L, y, w, h}));
 	}
 	if (duzen === 'az') return [{u: -L * 0.16, y: 3.25, w: 0.42, h: 1.55}, {u: L * 0.16, y: 3.25, w: 0.42, h: 1.55}];

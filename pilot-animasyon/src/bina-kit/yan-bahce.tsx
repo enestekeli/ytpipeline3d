@@ -90,7 +90,7 @@ export const YanBahce: SahneBilesen<YanBahceP> = ({sn, sure, p, kamera}) => {
 					{(p.bantlar ?? []).map((b, i) => {
 						const x = -((b.bas + b.son) / 2) * FT;
 						const n = izd([x, 0.05, EV_D / 2 + 0.9 + (i % 2) * 0.9]);
-						return <div key={'bt' + i} style={{position: 'absolute', left: n.x - 140, width: 280, top: n.y - 16, textAlign: 'center', fontFamily: yazi, fontSize: 26, fontWeight: 800, color: PAFTA.grafit, opacity: op(b.t + 0.3)}}><span style={{padding: '2px 10px', background: 'rgba(250,249,246,.9)'}}>{b.etiket}</span></div>;
+						return <div key={'bt' + i} style={{position: 'absolute', left: n.x - 160, width: 320, top: n.y - 18, textAlign: 'center', fontFamily: yazi, fontSize: 32, fontWeight: 800, color: PAFTA.grafit, opacity: op(b.t + 0.3)}}><span style={{padding: '2px 10px', background: 'rgba(250,249,246,.9)'}}>{b.etiket}</span></div>;
 					})}
 					{p.olcu ? (() => {
 						const n = izd([-uzA / 2, 0.06, EV_D / 2 + 0.3]);
