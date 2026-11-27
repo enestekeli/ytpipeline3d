@@ -145,8 +145,8 @@ gerçek Remotion + sentetik viewport JPEG karma MP4 smoke. Gerçek Blender
 `parca-sozlesmesi.json` Python SEMA/CAPALAR ile CI parity testinde eşleşir;
 Faz 7'de otomatik üretilecek. Desteklenmeyen katman, kesit, olay ve çapa
 kamera alanları reddedilir; eksik parça kitIhtiyaclari döner. Mevcut
-helper sonucu taşır; iş akışındaki otomatik kit bekleme/BLENDER_KURULUM
-entegrasyonu henüz tamamlanmadı.
+helper sonucu taşır ve sceneplan-step kit açığında yeniden yazdırmadan durur;
+BLENDER_KURULUM iş akışı henüz tamamlanmadı.
 
 ```powershell
 node pilot-animasyon/araclar/blender-preflight.mjs --plan blender/local/plan.json --blender-manifestler blender/local/manifestler.json --blender $B --cikti blender/local/metadata-rapor.json
