@@ -104,7 +104,7 @@ export async function blenderMedyaHazirla(plan,{profil='final',haritaYolu,public
         const r=await run({manifest:yol,profil:'final',blender,kimlik,genislik,yukseklik,log});
         if(r.hit)hit++;else miss++;
         const c=await oku(r.capalar);
-        v={...c,bas:r.bas,son:r.son};kok=r.dizin;cacheAnahtari=r.anahtar;
+        v={...c,bas:r.bas,son:r.son};kok=await fs.realpath(r.dizin);cacheAnahtari=r.anahtar;
       }else{
         ({v,kok}=await onizlemeOku(yol));
       }

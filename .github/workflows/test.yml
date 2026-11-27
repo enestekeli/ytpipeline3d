@@ -33,13 +33,16 @@ jobs:
           python3 -m compileall -q blender
 
       - name: Blender cache sözleşmesi (sahte koşucu)
-        run: node --test pilot-animasyon/araclar/blender-render.test.mjs
+        run: node --test pilot-animasyon/araclar/blender-render.test.mjs pilot-animasyon/araclar/blender-medya.test.mjs
 
       - name: Remotion bağımlılıkları
         run: npm ci --prefix pilot-animasyon
 
       - name: Gerçek render, preflight ve sahne cache smoke
         run: node pilot-animasyon/araclar/render-cache-smoke.mjs --ci
+
+      - name: Blender viewport + Remotion karma video smoke
+        run: node pilot-animasyon/araclar/blender-medya-smoke.mjs
 
       # GitHub Actions sonuçları modern "check-runs" API'sinde görünür. Bazı dış review
       # araçları ise hâlâ klasik commit "statuses" endpoint'ine bakıyor ve orada hiçbir

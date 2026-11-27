@@ -105,3 +105,35 @@ ister; sahneler sıralı çalışır. Aktif plan-render henüz bu modülü çağ
 Remotion görüntü/çapa entegrasyonu bir sonraki fazdır. Testler sahte koşucu
 ile çalışır; gerçek Blender performansını veya JPEG decode/çözünürlüğünü
 kanıtlamaz. Tam gerçek render testini yerel Blender'da ayrıca yap.
+
+## 6. Remotion montajı — deneysel CLI
+
+Faz 5: `tip:"blender"` sahnesi için sabit `id`, `sure` (saniye), `p.etiketler`
+gereklidir (etiketler isteğe bağlı). Örnek elle hazırlanmış kesin plan:
+```json
+{"fps":30,"sahneler":[{"id":"s01","tip":"blender","sure":1,"gecis":"kesme","p":{"etiketler":[{"t":0,"n":"isitici.valf","metin":"Gas valve","yon":"sag","boy":34}]}}]}
+```
+Final haritası: `{"s01":"s01.json"}` (kilit manifesti, harita dizinine göre).
+Taslak haritası: `{"s01":"s01-onizleme/preview.json"}`. Preview JSON örneği:
+```json
+{"surum":1,"fps":30,"genislik":640,"yukseklik":360,"bas":1,"son":30,"kareler":[{"k":1,"dosya":"pb_0001.jpg","capalar":{"isitici.valf":{"x":320,"y":180,"derinlik":2,"gorunur":true}}},{"k":11,"dosya":"pb_0011.jpg","capalar":{"isitici.valf":{"x":330,"y":180,"derinlik":2,"gorunur":true}}},{"k":21,"dosya":"pb_0021.jpg","capalar":{"isitici.valf":{"x":340,"y":180,"derinlik":2,"gorunur":true}}}]}
+```
+JPEG ve çapa koordinatı aynı kaynak kareden olmalı. Taslakta saniyede en az iki
+örnek (ilk kare zorunlu); kareler ve çapalar birlikte tutulur. 16:9 zorunlu.
+Finalde kilit FPS'i plan FPS'iyle aynı olmalı, süre kaynak kare sayısıyla eşleşmeli.
+```powershell
+node pilot-animasyon/araclar/plan-render.mjs --plan blender/local/plan.json --cikti blender/local/taslak.mp4 --profil taslak --blender-onizlemeler blender/local/onizlemeler.json --fps 15 --genislik 960 --yukseklik 540
+node pilot-animasyon/araclar/plan-render.mjs --plan blender/local/plan.json --cikti blender/local/final.mp4 --profil final --blender-manifestler blender/local/manifestler.json --blender $B
+```
+Remotion `bundle({publicDir})` ile geçici, işe özel statik medya dizini kullanır;
+repo public klasörü değiştirilmez. Ham medya hash'i Remotion sahne cache'ine
+girer; etiket ve altyazı değişince Blender cache'i korunur. Her iş bitince
+geçici kopyalar temizlenir. Kare dizisi seçildi; ara MP4 ile performans
+karşılaştırması, disk kotası ve büyük işlerde kopyalama optimizasyonu bekliyor.
+Taslakta eksik playblast final Eevee'ye düşmez. Final tek kare CLI şimdilik
+reddedilir (tüm sahnenin final renderını yanlışlıkla başlatmamak için).
+Derleyici, otomatik preview manifest üretimi, helper workflow ve Blender
+preflight henüz bağlanmadı: elle kesin plan ile deneysel kullanım.
+CI: sahte Blender koşuculu cache testleri, medya doğrulama testleri ve
+gerçek Remotion + sentetik viewport JPEG karma MP4 smoke. Gerçek Blender
+çıktıları, çapa konumlarının görsel doğruluğu ve performans yerelde test edilmeli.
