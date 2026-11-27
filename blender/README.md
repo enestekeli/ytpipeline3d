@@ -215,3 +215,16 @@ Helper ayrıca güncel, temiz taslak video QC'sinden ayrı final onay kaydı
 ister; prova onayı tek başına full render izni değildir. Yeni prova veya
 yeni taslak başlatımı önceki final kaydını iptal eder. Yerel doğrudan
 CLI araçları geliştirici/test içindir, workflow onay kapısından geçmez.
+
+## 10. Mimari geçiş (Faz 9)
+11 parça: ev_kirma, ev_besik, sokak, parsel, yan_bahce_bantlari eklendi.
+Ön +Y, yukarı Z. Ev varsayılanı eski EskiEv 6.6 × 6.2 m / 5.7 m duvar;
+kırma eş eğimli, beşik mahya X boyunca. Cepheler statik; cam, kaplama
+ve çatı dokusu prosedürel temsildir. Kar/buz, açılır pencere, saydam kesit,
+baca varyantları ve animasyonlu parsel/yan bahçe grafikleri henüz yok.
+Sokak eski 6.8 m yol ve .6 m kaldırım varsayılanını taşır; 1.2 m
+minimum saçaklar arası açıklık, karşı sıra isteğe bağlıdır.
+Parsel ve yan bahçe eğitim diyagramlarıdır; yasal limit hesaplamaz.
+Beş ayrı test JSON'u ve iki ev karşılaştırması blender/test/ev_kiyas.json.
+Eski Three.js sahnelerinin tamamı korunuyor. Bu kodun geometrisi gerçek
+bpy/Eevee ile doğrulanmadan eşdeğerlik veya üretim kalitesi iddia edilmez.

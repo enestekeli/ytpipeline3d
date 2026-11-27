@@ -42,6 +42,13 @@ class Malzemeler:
         return self._cache[ad]
     def _uret(self, ad):
         duz = {
+            "evTrim": ((.63,.29,.09),0,.6,0),
+            "peyzaj": ((.57,.62,.43),0,.85,0),
+            "asfalt": ((.25,.26,.27),0,.9,0),
+            "parselMavi": ((.18,.42,.68),0,.65,0),
+            "bantKirmizi": ((.73,.37,.31),0,.7,0),
+            "bantSari": ((.81,.65,.28),0,.7,0),
+            "bantYesil": ((.46,.66,.32),0,.7,0),
             "aluminyum": ((.73,.76,.79),.85,.26,0),
             "camTemsil": ((.36,.55,.63),.15,.25,.2),
             "tank": ((.78,.77,.72),0,.35,.3),
@@ -60,6 +67,12 @@ class Malzemeler:
         }
         if ad in duz:
             return _mat(ad, *duz[ad])
+        if ad == "evSiding":
+            return _doku(ad,(.69,.67,.61),(.87,.85,.79),6,.85,.12,ahsap=True)
+        if ad == "evTugla":
+            return _doku(ad,(.37,.12,.07),(.67,.31,.20),15,.9,.3)
+        if ad == "cati":
+            return _doku(ad,(.27,.18,.14),(.49,.34,.24),13,.8,.3)
         if ad == "cakil":
             return _doku(ad,(.23,.22,.20),(.60,.57,.53),42,.92,.8)
         if ad == "beton":

@@ -55,7 +55,7 @@ class PlanTest(unittest.TestCase):
         self.assertEqual(adlar,set(PARCALAR))
 
     def test_new_parts_boundaries(self):
-        for ad in ("window_well","sliding_window_rail","basement_stair"):
+        for ad in ("window_well","sliding_window_rail","basement_stair","ev_kirma","ev_besik","sokak","parsel","yan_bahce_bantlari"):
             for k,s in PARCALAR[ad].SEMA.items():
                 for v in ([s["enAz"],s["enCok"]] if s["tur"]=="sayi" else s["secenek"]):
                     p=json.loads(Path(__file__).with_name(ad+".json").read_text(encoding="utf-8"))

@@ -102,3 +102,19 @@ def grup_bitir(ad, once):
 
 def capa(o, yerel=(0,0,0)):
     return {"nesne":o.name,"yerel":list(yerel)}
+
+def ag(ad, vertices, faces, m, yuzMalzeme=None):
+    """World-origin indexed mesh; coordinates remain local for anchors."""
+    import bpy
+    mesh=bpy.data.meshes.new(ad)
+    mesh.from_pydata(vertices,[],faces)
+    mesh.update()
+    if mesh.validate():
+        raise ValueError("geçersiz ağ: "+ad)
+    ob=bpy.data.objects.new(ad,mesh)
+    bpy.context.scene.collection.objects.link(ob)
+    _bitir(ob,ad,m)
+    for i,mat in (yuzMalzeme or {}).items():
+        if mat.name not in mesh.materials:mesh.materials.append(mat)
+        mesh.polygons[i].material_index=mesh.materials.find(mat.name)
+    return ob

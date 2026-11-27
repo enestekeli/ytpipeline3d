@@ -108,6 +108,250 @@
       "yuz"
     ]
   },
+  "ev_besik": {
+    "ACIKLAMA": "Gable-roof house, default 6.6 x 6.2 m, front +Y, ridge along X; facade window layouts, independent gable overhang and optional chimney. Static exterior.",
+    "SEMA": {
+      "genislik": {
+        "tur": "sayi",
+        "enAz": 4,
+        "enCok": 12,
+        "varsayilan": 6.6
+      },
+      "derinlik": {
+        "tur": "sayi",
+        "enAz": 4,
+        "enCok": 12,
+        "varsayilan": 6.2
+      },
+      "duvarYuksekligi": {
+        "tur": "sayi",
+        "enAz": 3,
+        "enCok": 8,
+        "varsayilan": 5.7
+      },
+      "egim": {
+        "tur": "sayi",
+        "enAz": 15,
+        "enCok": 45,
+        "varsayilan": 24
+      },
+      "sacak": {
+        "tur": "sayi",
+        "enAz": 0,
+        "enCok": 1.2,
+        "varsayilan": 0.9
+      },
+      "kaplama": {
+        "tur": "secenek",
+        "secenek": [
+          "siding",
+          "tugla"
+        ],
+        "varsayilan": "siding"
+      },
+      "on": {
+        "tur": "secenek",
+        "secenek": [
+          "normal",
+          "az",
+          "yok",
+          "cok",
+          "camDuvar"
+        ],
+        "varsayilan": "normal"
+      },
+      "sag": {
+        "tur": "secenek",
+        "secenek": [
+          "normal",
+          "az",
+          "yok",
+          "cok",
+          "camDuvar"
+        ],
+        "varsayilan": "normal"
+      },
+      "sol": {
+        "tur": "secenek",
+        "secenek": [
+          "normal",
+          "az",
+          "yok",
+          "cok",
+          "camDuvar"
+        ],
+        "varsayilan": "az"
+      },
+      "arka": {
+        "tur": "secenek",
+        "secenek": [
+          "normal",
+          "az",
+          "yok",
+          "cok",
+          "camDuvar"
+        ],
+        "varsayilan": "yok"
+      },
+      "baca": {
+        "tur": "secenek",
+        "secenek": [
+          "var",
+          "yok"
+        ],
+        "varsayilan": "yok"
+      },
+      "kalkanSacak": {
+        "tur": "sayi",
+        "enAz": 0,
+        "enCok": 0.9,
+        "varsayilan": 0.4
+      }
+    },
+    "CAPALAR": [
+      "cephe",
+      "sag",
+      "sol",
+      "arka",
+      "sacak",
+      "mahya",
+      "temel"
+    ]
+  },
+  "ev_kirma": {
+    "ACIKLAMA": "Hip-roof house, default 6.6 x 6.2 m, front +Y; facade window layouts, siding or brick and optional chimney. Static exterior; no interior or moving cutaway.",
+    "SEMA": {
+      "genislik": {
+        "tur": "sayi",
+        "enAz": 4,
+        "enCok": 12,
+        "varsayilan": 6.6
+      },
+      "derinlik": {
+        "tur": "sayi",
+        "enAz": 4,
+        "enCok": 12,
+        "varsayilan": 6.2
+      },
+      "duvarYuksekligi": {
+        "tur": "sayi",
+        "enAz": 3,
+        "enCok": 8,
+        "varsayilan": 5.7
+      },
+      "egim": {
+        "tur": "sayi",
+        "enAz": 15,
+        "enCok": 45,
+        "varsayilan": 24
+      },
+      "sacak": {
+        "tur": "sayi",
+        "enAz": 0,
+        "enCok": 1.2,
+        "varsayilan": 0.9
+      },
+      "kaplama": {
+        "tur": "secenek",
+        "secenek": [
+          "siding",
+          "tugla"
+        ],
+        "varsayilan": "siding"
+      },
+      "on": {
+        "tur": "secenek",
+        "secenek": [
+          "normal",
+          "az",
+          "yok",
+          "cok",
+          "camDuvar"
+        ],
+        "varsayilan": "normal"
+      },
+      "sag": {
+        "tur": "secenek",
+        "secenek": [
+          "normal",
+          "az",
+          "yok",
+          "cok",
+          "camDuvar"
+        ],
+        "varsayilan": "normal"
+      },
+      "sol": {
+        "tur": "secenek",
+        "secenek": [
+          "normal",
+          "az",
+          "yok",
+          "cok",
+          "camDuvar"
+        ],
+        "varsayilan": "az"
+      },
+      "arka": {
+        "tur": "secenek",
+        "secenek": [
+          "normal",
+          "az",
+          "yok",
+          "cok",
+          "camDuvar"
+        ],
+        "varsayilan": "yok"
+      },
+      "baca": {
+        "tur": "secenek",
+        "secenek": [
+          "var",
+          "yok"
+        ],
+        "varsayilan": "yok"
+      }
+    },
+    "CAPALAR": [
+      "cephe",
+      "sag",
+      "sol",
+      "arka",
+      "sacak",
+      "mahya",
+      "temel"
+    ]
+  },
+  "parsel": {
+    "ACIKLAMA": "Static parcel diagram: dashed legal boundary, blue building footprint (6.2 x 6.8 m default), frontage road and centreline. Setback/area illustration, not a code-compliance calculation.",
+    "SEMA": {
+      "genislik": {
+        "tur": "sayi",
+        "enAz": 6.6,
+        "enCok": 24,
+        "varsayilan": 10
+      },
+      "derinlik": {
+        "tur": "sayi",
+        "enAz": 7.4,
+        "enCok": 30,
+        "varsayilan": 12
+      },
+      "pay": {
+        "tur": "sayi",
+        "enAz": 0,
+        "enCok": 1.2,
+        "varsayilan": 0
+      }
+    },
+    "CAPALAR": [
+      "sinir",
+      "yapiAlani",
+      "yol",
+      "onMesafe",
+      "yanMesafe"
+    ]
+  },
   "sliding_window_rail": {
     "ACIKLAMA": "Enlarged educational sliding-window sill profile with two aluminum tracks, sample lower sash, exposed guide roller and drainage opening representation; static cutaway sample, not a working window.",
     "SEMA": {
@@ -136,6 +380,57 @@
       "makara",
       "tahliye",
       "kanat"
+    ]
+  },
+  "sokak": {
+    "ACIKLAMA": "Street assembly with modular hip/gable houses, 6.8 m default road, sidewalks and optional opposite row; spacing is between outer roof edges. No traffic or utility animation.",
+    "SEMA": {
+      "adet": {
+        "tur": "secenek",
+        "secenek": [
+          2,
+          3,
+          4,
+          5
+        ],
+        "varsayilan": 3
+      },
+      "ev": {
+        "tur": "secenek",
+        "secenek": [
+          "kirma",
+          "besik",
+          "karisik"
+        ],
+        "varsayilan": "karisik"
+      },
+      "aralik": {
+        "tur": "sayi",
+        "enAz": 1.2,
+        "enCok": 6,
+        "varsayilan": 2.6
+      },
+      "yolGenislik": {
+        "tur": "sayi",
+        "enAz": 4,
+        "enCok": 10,
+        "varsayilan": 6.8
+      },
+      "karsi": {
+        "tur": "secenek",
+        "secenek": [
+          "var",
+          "yok"
+        ],
+        "varsayilan": "yok"
+      }
+    },
+    "CAPALAR": [
+      "yol",
+      "kaldirim",
+      "ev1",
+      "ev2",
+      "aralik"
     ]
   },
   "water_heater": {
@@ -194,6 +489,44 @@
       "oluk",
       "drenaj",
       "taban"
+    ]
+  },
+  "yan_bahce_bantlari": {
+    "ACIKLAMA": "Side-yard setback illustration with red 0-3 ft, amber 3-5 ft and green beyond 5 ft bands measured from boundary X=0 toward negative X. Distances are metres; colors illustrative, not universal legal limits.",
+    "SEMA": {
+      "genislik": {
+        "tur": "sayi",
+        "enAz": 1.6,
+        "enCok": 6,
+        "varsayilan": 2.4
+      },
+      "derinlik": {
+        "tur": "sayi",
+        "enAz": 4,
+        "enCok": 12,
+        "varsayilan": 6.2
+      },
+      "aUzaklik": {
+        "tur": "sayi",
+        "enAz": 0.3,
+        "enCok": 6,
+        "varsayilan": 1.524
+      },
+      "bUzaklik": {
+        "tur": "sayi",
+        "enAz": 0.3,
+        "enCok": 6,
+        "varsayilan": 1.524
+      }
+    },
+    "CAPALAR": [
+      "sinir",
+      "bant03",
+      "bant35",
+      "bant5",
+      "aDuvar",
+      "bDuvar",
+      "olcu"
     ]
   }
 }

@@ -1,9 +1,9 @@
 """Parametrik test planı. bpy gerekmez; yalnız açık kayıtlı parçalar."""
 import math
 import re
-from parcalar import water_heater, blok_duvar, beton_zemin, window_well, sliding_window_rail, basement_stair
+from parcalar import water_heater, blok_duvar, beton_zemin, window_well, sliding_window_rail, basement_stair, ev_kirma, ev_besik, sokak, parsel, yan_bahce_bantlari
 
-PARCALAR = {"water_heater":water_heater,"blok_duvar":blok_duvar,"beton_zemin":beton_zemin,"window_well":window_well,"sliding_window_rail":sliding_window_rail,"basement_stair":basement_stair}
+PARCALAR = {"water_heater":water_heater,"blok_duvar":blok_duvar,"beton_zemin":beton_zemin,"window_well":window_well,"sliding_window_rail":sliding_window_rail,"basement_stair":basement_stair,"ev_kirma":ev_kirma,"ev_besik":ev_besik,"sokak":sokak,"parsel":parsel,"yan_bahce_bantlari":yan_bahce_bantlari}
 
 def sayi(v, ad, alt=-10000, ust=10000):
     if type(v) not in (int,float) or not math.isfinite(v) or not alt <= v <= ust:

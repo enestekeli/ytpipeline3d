@@ -54,3 +54,13 @@ test('Blender-first is opt-in, old 3D scene rejected in strict mode',()=>{
   const r=derle(t,zaman,{kimlik:'referans',kitTur:true,basBosluk:0,blender3D:true});
   assert.equal(r.ok,false);assert.ok(r.hatalar.some(x=>x.includes('Blender-first')));
 });
+
+test('legacy architectural replacement contracts compile',()=>{
+  for(const [part,anchor] of [["ev_kirma","sacak"],["ev_besik","mahya"],["sokak","yol"],["parsel","yanMesafe"],["yan_bahce_bantlari","bant03"]]){
+    const t=taslak(),s=t.sahneler[0];
+    s.p.sahne.parcalar=[{id:'parca',parca:part}];
+    s.p.etiketler=[{n:'parca.'+anchor,t:1,metin:'Test'}];
+    const r=kos(t);assert.equal(r.ok,true,r.hatalar.join('\n'));
+    assert.equal(r.plan.sahneler[0].p.sahne.parcalar[0].parca,part);
+  }
+});

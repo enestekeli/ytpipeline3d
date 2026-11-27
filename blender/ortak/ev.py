@@ -1,0 +1,83 @@
+"""Shared house exterior (Z up, front +Y). No internal room geometry."""
+import math
+from ortak import yardim as y
+
+def _pencere(m, ad, u,z,w,h, yuz, W,D):
+    # A layered opaque glass representation on the exterior surface, not a cut opening.
+    def kutu(n, x,z,gen,yuk,of,kal,mat):
+        if yuz=="on": k=(x,D/2+of,z);b=(gen,kal,yuk)
+        elif yuz=="arka": k=(-x,-D/2-of,z);b=(gen,kal,yuk)
+        elif yuz=="sag": k=(W/2+of,-x,z);b=(kal,gen,yuk)
+        else:k=(-W/2-of,x,z);b=(kal,gen,yuk)
+        return y.kutu(ad+n,b,k,m[mat],.008)
+    kutu("Cerceve",u,z,w+.12,h+.12,.035,.07,"evTrim")
+    kutu("Cam",u,z,w,h,.083,.025,"camTemsil")
+    kutu("Kayit",u,z,.045,h,.107,.025,"evTrim")
+    kutu("KayitYatay",u,z,w,.045,.107,.025,"evTrim")
+    kutu("Denizlik",u,z-h/2-.07,w+.20,.085,.09,.16,"beton")
+
+def _duzen(t,L,H,front):
+    # Normal defaults follow the previous 6.6 x 6.2 exterior's proportions.
+    if t=="yok":return []
+    if t=="camDuvar":return [(0,H*.55,L*.66,H*.48)]
+    if t=="az":return [(L*.20,H*.72,min(.8,L*.18),H*.18)]
+    if t=="cok":return [(sx*L*.23,z,L*.27,H*.24) for sx in (-1,1) for z in (H*.29,H*.74)]
+    if front:return [(-L*.24,H*.75,L*.25,H*.18),(L*.24,H*.75,L*.25,H*.18),(L*.18,H*.29,L*.34,H*.29)]
+    return [(L*.22,H*.75,L*.13,H*.18),(-L*.20,H*.30,L*.13,H*.18)]
+
+def ev_kur(ctx,prm,tip):
+    m=ctx["malzeme"]; once=y.grup_baslat()
+    w,d,h=(prm[k] for k in ("genislik","derinlik","duvarYuksekligi"))
+    e=prm["sacak"];pitch=math.tan(math.radians(prm["egim"]))
+    x=w/2+(e if tip=="kirma" else prm.get("kalkanSacak",.4)); yy=d/2+e
+    # A closed, correctly wound roof envelope. Equal-pitch hip ridge follows long axis.
+    if tip=="kirma":
+        rise=min(x,yy)*pitch; z0=h-e*pitch
+        if x>=yy: ridge=[(-x+yy,0,z0+rise),(x-yy,0,z0+rise)]; axis="x"
+        else: ridge=[(0,-yy+x,z0+rise),(0,yy-x,z0+rise)]; axis="y"
+        v=[(-x,-yy,z0),(x,-yy,z0),(x,yy,z0),(-x,yy,z0)]
+        if abs(x-yy)<1e-8:
+            v.append((0,0,z0+rise));faces=[(0,3,2,1),(0,1,4),(1,2,4),(2,3,4),(3,0,4)]
+        else:
+            v+=ridge
+            faces=[(0,3,2,1),(0,1,5,4),(1,2,5),(2,3,4,5),(3,0,4)] if axis=="x" else [(0,3,2,1),(0,1,4),(1,2,5,4),(2,3,5),(3,0,4,5)]
+        ridge_z=z0+rise
+    else:
+        ridge_z=h+d/2*pitch;z0=h-e*pitch
+        v=[(-x,-yy,z0),(x,-yy,z0),(x,yy,z0),(-x,yy,z0),(-x,0,ridge_z),(x,0,ridge_z)]
+        faces=[(0,3,2,1),(0,1,5,4),(2,3,4,5),(3,0,4),(1,2,5)]
+    base=y.kutu("temel",(w+.06,d+.06,.4),(0,0,.2),m["beton"],.008)
+    wallmat=m["evTugla" if prm["kaplama"]=="tugla" else "evSiding"]
+    wall=y.kutu("evGovde",(w,d,h-.4),(0,0,(h+.4)/2),wallmat,.008)
+    if tip=="besik":
+        # Closed roof volume ends at the gable edge; give gable triangles wall material.
+        # Roof planes use roof material, end triangles match facade.
+        roof=y.ag("besikCati",v,faces,m["cati"],{3:wallmat,4:wallmat})
+    else:roof=y.ag("kirmaCati",v,faces,m["cati"])
+    for sx in (-1,1):
+        for sy in (-1,1):
+            y.kutu("koseTrim",(.11,.11,h-.4),(sx*w/2,sy*d/2,(h+.4)/2),m["evTrim"],.004)
+    for sy in (-1,1):
+        y.kutu("katKusagi",(w+.08,.055,.09),(0,sy*(d/2+.025),h*.53),m["evTrim"],.004)
+        y.kutu("alinTahtasi",(2*x,.085,.14),(0,sy*yy,z0-.065),m["evTrim"],.004)
+    for sx in (-1,1):
+        y.kutu("katKusagi",(.055,d+.08,.09),(sx*(w/2+.025),0,h*.53),m["evTrim"],.004)
+        if tip=="kirma":y.kutu("alinTahtasi",(.085,2*yy,.14),(sx*x,0,z0-.065),m["evTrim"],.004)
+    for yuz,L in (("on",w),("arka",w),("sag",d),("sol",d)):
+        for i,(u,z,g,b) in enumerate(_duzen(prm[yuz],L,h,yuz=="on")):
+            _pencere(m,yuz+str(i),u,z,g,b,yuz,w,d)
+    # Front door on the left; no door for an explicitly blank or fully glazed facade.
+    if prm["on"] not in ("yok","camDuvar","cok"):
+        dh=min(2.05,h*.56)
+        y.kutu("kapi",(min(.95,w*.18),.12,dh),(-w*.28,d/2+.075,.4+dh/2),m["ahsap"],.01)
+    if prm["baca"]=="var":
+        z=ridge_z+.65
+        y.kutu("baca",(.7,.62,z-h+.3),(-w*.22,-d*.18,(z+h-.3)/2),m["evTugla"],.008)
+        y.kutu("bacaBaslik",(.82,.74,.12),(-w*.22,-d*.18,z+.06),m["beton"],.006)
+    # Named anchors refer to persistent exterior surfaces, not optional windows.
+    wz=h*.57-(h+.4)/2
+    return {"kok":y.grup_bitir("ev_"+tip,once),"capalar":{
+      "cephe":y.capa(wall,(0,d/2+.015,wz)),"arka":y.capa(wall,(0,-d/2-.015,wz)),
+      "sag":y.capa(wall,(w/2+.015,0,wz)),"sol":y.capa(wall,(-w/2-.015,0,wz)),
+      "sacak":y.capa(roof,(0,yy,z0+.008)),"mahya":y.capa(roof,(0,0,ridge_z+.012)),
+      "temel":y.capa(base,(0,(d+.06)/2+.012,0))},"alt":{}}
