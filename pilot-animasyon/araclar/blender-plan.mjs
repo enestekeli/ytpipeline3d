@@ -51,3 +51,12 @@ export function parametrikPlan(s,fps){
   if(s.tip!=='blender'||!s.p?.sahne||!Array.isArray(s.p.kamera))throw Error('compiled Blender scene required');
   return {...s.p.sahne,kamera:s.p.kamera,fps,kareSayisi:Math.round(s.sure*fps)};
 }
+
+const DOLGU=new Set(['blok_duvar','beton_zemin']);
+// Engine type is not a visual mechanism. Ordered first non-background part.
+export function gorselAile(s){
+  if(s.tip!=='blender')return s.tip;
+  const p=s.p?.sahne?.parcalar||[];
+  return 'blender:'+(p.find(x=>x&&!DOLGU.has(x.parca))?.parca??p[0]?.parca??'unknown');
+}
+export const BLENDER_2D_TIPLER=new Set(['blender','kapak','pafta','asBuilt','detayPafta','revizyonNotu','veriIzgara','noktaHarita','belge','oranCubugu','grafikLevha','zamanRayi','sayac']);

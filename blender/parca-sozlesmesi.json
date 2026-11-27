@@ -1,5 +1,145 @@
 {
+  "basement_stair": {
+    "ACIKLAMA": "Straight educational timber basement stair: evenly spaced treads and risers, two sloping stringers and a continuous handrail; floor openings and building-code compliance are not modeled.",
+    "SEMA": {
+      "yukseklik": {
+        "tur": "sayi",
+        "enAz": 1.8,
+        "enCok": 3.2,
+        "varsayilan": 2.6
+      },
+      "genislik": {
+        "tur": "sayi",
+        "enAz": 0.65,
+        "enCok": 1.3,
+        "varsayilan": 0.9
+      },
+      "basamak": {
+        "tur": "secenek",
+        "secenek": [
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18
+        ],
+        "varsayilan": 14
+      },
+      "gidis": {
+        "tur": "sayi",
+        "enAz": 0.2,
+        "enCok": 0.33,
+        "varsayilan": 0.25
+      },
+      "korkuluk": {
+        "tur": "secenek",
+        "secenek": [
+          "sag",
+          "sol",
+          "iki"
+        ],
+        "varsayilan": "sag"
+      }
+    },
+    "CAPALAR": [
+      "alt",
+      "ust",
+      "basamak",
+      "riht",
+      "tasiyici",
+      "korkuluk"
+    ]
+  },
+  "beton_zemin": {
+    "ACIKLAMA": "Concrete floor slab, upper surface at Z=0.",
+    "SEMA": {
+      "genislik": {
+        "tur": "sayi",
+        "enAz": 0.5,
+        "enCok": 20,
+        "varsayilan": 6
+      },
+      "derinlik": {
+        "tur": "sayi",
+        "enAz": 0.5,
+        "enCok": 20,
+        "varsayilan": 6
+      },
+      "kalinlik": {
+        "tur": "sayi",
+        "enAz": 0.05,
+        "enCok": 1,
+        "varsayilan": 0.1
+      }
+    },
+    "CAPALAR": [
+      "yuz"
+    ]
+  },
+  "blok_duvar": {
+    "ACIKLAMA": "Concrete masonry wall with staggered block joints, front faces +Y.",
+    "SEMA": {
+      "genislik": {
+        "tur": "sayi",
+        "enAz": 0.4,
+        "enCok": 12,
+        "varsayilan": 6
+      },
+      "yukseklik": {
+        "tur": "sayi",
+        "enAz": 0.2,
+        "enCok": 5,
+        "varsayilan": 2.6
+      },
+      "kalinlik": {
+        "tur": "sayi",
+        "enAz": 0.1,
+        "enCok": 0.6,
+        "varsayilan": 0.2
+      }
+    },
+    "CAPALAR": [
+      "ust",
+      "yuz"
+    ]
+  },
+  "sliding_window_rail": {
+    "ACIKLAMA": "Enlarged educational sliding-window sill profile with two aluminum tracks, sample lower sash, exposed guide roller and drainage opening representation; static cutaway sample, not a working window.",
+    "SEMA": {
+      "uzunluk": {
+        "tur": "sayi",
+        "enAz": 0.35,
+        "enCok": 1.8,
+        "varsayilan": 0.85
+      },
+      "genislik": {
+        "tur": "sayi",
+        "enAz": 0.09,
+        "enCok": 0.22,
+        "varsayilan": 0.14
+      },
+      "yukseklik": {
+        "tur": "sayi",
+        "enAz": 0.035,
+        "enCok": 0.09,
+        "varsayilan": 0.055
+      }
+    },
+    "CAPALAR": [
+      "ray",
+      "kanal",
+      "makara",
+      "tahliye",
+      "kanat"
+    ]
+  },
   "water_heater": {
+    "ACIKLAMA": "American gas tank water heater: jacket, drain pan, burner door, gas valve, T&P valve, draft hood and supply stubs. Approximate educational proportions, not installation instructions.",
     "SEMA": {
       "galon": {
         "tur": "sayi",
@@ -27,55 +167,33 @@
       "tahliye"
     ]
   },
-  "blok_duvar": {
+  "window_well": {
+    "ACIKLAMA": "Open rectangular galvanized basement window well with corrugated retaining sides, gravel bed and visible drain grate; no window, soil or drainage simulation included.",
     "SEMA": {
       "genislik": {
         "tur": "sayi",
-        "enAz": 0.4,
-        "enCok": 12,
-        "varsayilan": 6
-      },
-      "yukseklik": {
-        "tur": "sayi",
-        "enAz": 0.2,
-        "enCok": 5,
-        "varsayilan": 2.6
-      },
-      "kalinlik": {
-        "tur": "sayi",
-        "enAz": 0.1,
-        "enCok": 0.6,
-        "varsayilan": 0.2
-      }
-    },
-    "CAPALAR": [
-      "ust",
-      "yuz"
-    ]
-  },
-  "beton_zemin": {
-    "SEMA": {
-      "genislik": {
-        "tur": "sayi",
-        "enAz": 0.5,
-        "enCok": 20,
-        "varsayilan": 6
+        "enAz": 0.6,
+        "enCok": 2.4,
+        "varsayilan": 1.2
       },
       "derinlik": {
         "tur": "sayi",
-        "enAz": 0.5,
-        "enCok": 20,
-        "varsayilan": 6
+        "enAz": 0.35,
+        "enCok": 1.5,
+        "varsayilan": 0.8
       },
-      "kalinlik": {
+      "yukseklik": {
         "tur": "sayi",
-        "enAz": 0.05,
-        "enCok": 1,
-        "varsayilan": 0.1
+        "enAz": 0.45,
+        "enCok": 1.8,
+        "varsayilan": 0.9
       }
     },
     "CAPALAR": [
-      "yuz"
+      "kenar",
+      "oluk",
+      "drenaj",
+      "taban"
     ]
   }
 }

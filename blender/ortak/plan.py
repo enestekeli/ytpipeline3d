@@ -1,9 +1,9 @@
 """Parametrik test planı. bpy gerekmez; yalnız açık kayıtlı parçalar."""
 import math
 import re
-from parcalar import water_heater, blok_duvar, beton_zemin
+from parcalar import water_heater, blok_duvar, beton_zemin, window_well, sliding_window_rail, basement_stair
 
-PARCALAR = {"water_heater":water_heater,"blok_duvar":blok_duvar,"beton_zemin":beton_zemin}
+PARCALAR = {"water_heater":water_heater,"blok_duvar":blok_duvar,"beton_zemin":beton_zemin,"window_well":window_well,"sliding_window_rail":sliding_window_rail,"basement_stair":basement_stair}
 
 def sayi(v, ad, alt=-10000, ust=10000):
     if type(v) not in (int,float) or not math.isfinite(v) or not alt <= v <= ust:
@@ -30,7 +30,7 @@ def parametreler(mod, prm):
         if s["tur"]=="sayi":
             v = sayi(v,ad,s["enAz"],s["enCok"])
         elif s["tur"]=="secenek":
-            if v not in s["secenek"]:
+            if type(v) is bool or v not in s["secenek"]:
                 raise ValueError("geçersiz seçenek: "+ad)
         else:
             raise ValueError("bilinmeyen şema türü")

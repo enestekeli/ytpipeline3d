@@ -11,7 +11,7 @@ class PlanTest(unittest.TestCase):
         self.p=json.loads(Path(__file__).with_name("tur.json").read_text(encoding="utf-8"))
     def test_tur(self):
         p=dogrula(self.p)
-        self.assertEqual({x["parca"] for x in p["parcalar"]},set(PARCALAR))
+        self.assertEqual({x["parca"] for x in p["parcalar"]},{"water_heater","blok_duvar","beton_zemin"})
         self.assertEqual(p["kamera"][-1]["kare"],30)
         self.assertIn("isitici.valf",p["capalar"])
         self.assertEqual(p["parcalar"][1]["prm"]["kalinlik"],.2)
@@ -43,3 +43,21 @@ class PlanTest(unittest.TestCase):
         p=copy.deepcopy(self.p)
         dogrula(self.p)
         self.assertEqual(p,self.p)
+
+    def test_all_parts_in_tour(self):
+        adlar=set()
+        for dosya in [Path(__file__).with_name("tur.json"),*sorted(Path(__file__).parent.glob("*.json"))]:
+            if dosya.name.endswith(".capalar.json"): continue
+            ham=json.loads(dosya.read_text(encoding="utf-8"))
+            if "parcalar" not in ham: continue
+            r=dogrula(ham)
+            adlar.update(x["parca"] for x in r["parcalar"])
+        self.assertEqual(adlar,set(PARCALAR))
+
+    def test_new_parts_boundaries(self):
+        for ad in ("window_well","sliding_window_rail","basement_stair"):
+            for k,s in PARCALAR[ad].SEMA.items():
+                for v in ([s["enAz"],s["enCok"]] if s["tur"]=="sayi" else s["secenek"]):
+                    p=json.loads(Path(__file__).with_name(ad+".json").read_text(encoding="utf-8"))
+                    p["parcalar"][0]["prm"]={k:v}
+                    self.assertEqual(dogrula(p)["parcalar"][0]["prm"][k],v)

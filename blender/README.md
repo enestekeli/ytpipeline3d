@@ -167,3 +167,23 @@ Varsayılan kit turu yerel medya yoksa eski sahneleri çizer ve Blender görsel
 doğrulamasının beklediğini açıkça raporlar. Blender'a özel turda iki harita
 zorunludur: `node pilot-animasyon/araclar/kit-tur.mjs --tip blender --blender-manifestler <map> --blender-onizlemeler <map> --blender <exe>`.
 Kilit sürelerini aynı komutun derlediği sahne sürelerine göre hazırla.
+
+## 8. Otomatik parça kataloğu (Faz 7)
+
+Kayıtlı Python modüllerinin SEMA/ACIKLAMA/CAPALAR değerleri tek kaynak.
+`node pilot-animasyon/araclar/blender-katalog.mjs --yaz` JSON ve KATALOG.md
+tablosunu günceller. `--kontrol` CI'da farkı reddeder. Windows'ta gerekirse
+`--python C:/.../python.exe` kullan. Yeni parçalar registry'ye açıkça
+eklenir; keyfi Python dosyaları otomatik yürütülmez.
+
+Yeni örnekler: `blender/test/window_well.json`, `sliding_window_rail.json`,
+`basement_stair.json`. Mevcut su ısıtıcısı turu korunur; üç yeni sahne
+ayrı kamera ölçeklerine sahip. Her birini mevcut parametrik --sahne / --profil
+taslak ya da kare komutuyla dene. Modeller statik eğitim temsilleri; tam
+pencere/duvar kesiti, drenaj simülasyonu, hareketli kanat ve mevzuat uyumlu
+merdiven hesabı kapsam dışıdır. Gerçek Blender görsel testi bekliyor.
+
+Derleyicide `blender3D: true` (secenekler JSON) eski fiziksel 3D tiplerini
+reddeder; varsayılan geçiş uyumluluğu için kapalıdır. Çeşitlilik ve kahraman
+denetimi ilk dolgu olmayan parça ailesini kullanır, aynı Blender motor adı
+nedeniyle bütün sahneleri tek tip saymaz. Bu, görsel kalite ölçümü değildir.

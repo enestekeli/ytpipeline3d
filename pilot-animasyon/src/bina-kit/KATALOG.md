@@ -272,11 +272,25 @@ A room that comes back in several scenes can be written once under `varliklar` (
 
 ## Deneysel Blender sahnesi — `blender`
 
-Geçiş tamamlanana kadar yalnız elle/deneysel planda kullan; mevcut 3B tipler
-kalır. Kararlı benzersiz `id` zorunlu. `p.sahne.parcalar` yerel metre,
+Blender-first planlarda fiziksel 3B sahneleri `blender` ile kur; 2B kart,
+grafik, belge ve detay paftası Remotion'da kalır. Geçiş boyunca mevcut 3B tipler
+eski planlar için kullanılabilir; `blender3D: true` seçeneği eski 3B tipleri reddeder.
+Çeşitlilik motor adına değil, ilk ana parça türüne göre denetlenir; duvar ve
+zemin yalnız dolguysa sayılmaz. Yeni parça yoksa kitIhtiyaclari bildir, uydurma. Kararlı benzersiz `id` zorunlu. `p.sahne.parcalar` yerel metre,
 `don` derece, `p.kamera` lens mm, `t` ses birimi ifadesi veya saniye.
 `p.etiketler[].n` parçaId.çapa; etiket minimum 28 px. Dosya yolu yazma.
 Örnek: `{"tip":"blender","id":"s01","birim":0,"p":{"sahne":{"parcalar":[{"id":"isitici","parca":"water_heater","prm":{"galon":40}}]},"kamera":[{"t":0,"p":[2,3,1.6],"h":[0,0,1],"lens":30}],"etiketler":[{"t":"b0+0.5","n":"isitici.valf","metin":"Gas valve"}]}}`.
-Şu an gazlı water_heater, blok_duvar, beton_zemin; ortam bodrum/studyo.
+Ortam bodrum/studyo. Parça listesi aşağıdaki otomatik tablodadır.
 Kesit, katmanlar, olaylar ve çapa ile kamera yakınlaşması henüz desteklenmez;
 derleyici bunları reddeder. Eksik parça kitIhtiyaclari olarak döner.
+
+<!-- BLENDER-PARCALAR:BAS -->
+| Part | Description | Parameters (metres unless noted) | Anchors |
+|---|---|---|---|
+| `basement_stair` | Straight educational timber basement stair: evenly spaced treads and risers, two sloping stringers and a continuous handrail; floor openings and building-code compliance are not modeled. | `yukseklik`: 1.8..3.2 (default 2.6); `genislik`: 0.65..1.3 (default 0.9); `basamak`: 9, 10, 11, 12, 13, 14, 15, 16, 17, 18 (default 14); `gidis`: 0.2..0.33 (default 0.25); `korkuluk`: sag, sol, iki (default sag) | `alt`, `ust`, `basamak`, `riht`, `tasiyici`, `korkuluk` |
+| `beton_zemin` | Concrete floor slab, upper surface at Z=0. | `genislik`: 0.5..20 (default 6); `derinlik`: 0.5..20 (default 6); `kalinlik`: 0.05..1 (default 0.1) | `yuz` |
+| `blok_duvar` | Concrete masonry wall with staggered block joints, front faces +Y. | `genislik`: 0.4..12 (default 6); `yukseklik`: 0.2..5 (default 2.6); `kalinlik`: 0.1..0.6 (default 0.2) | `ust`, `yuz` |
+| `sliding_window_rail` | Enlarged educational sliding-window sill profile with two aluminum tracks, sample lower sash, exposed guide roller and drainage opening representation; static cutaway sample, not a working window. | `uzunluk`: 0.35..1.8 (default 0.85); `genislik`: 0.09..0.22 (default 0.14); `yukseklik`: 0.035..0.09 (default 0.055) | `ray`, `kanal`, `makara`, `tahliye`, `kanat` |
+| `water_heater` | American gas tank water heater: jacket, drain pan, burner door, gas valve, T&P valve, draft hood and supply stubs. Approximate educational proportions, not installation instructions. | `galon`: 30..80 (default 40); `yakit`: gaz (default gaz) | `ust`, `valf`, `tp`, `baca`, `soguk`, `sicak`, `dip`, `kapak`, `tahliye` |
+| `window_well` | Open rectangular galvanized basement window well with corrugated retaining sides, gravel bed and visible drain grate; no window, soil or drainage simulation included. | `genislik`: 0.6..2.4 (default 1.2); `derinlik`: 0.35..1.5 (default 0.8); `yukseklik`: 0.45..1.8 (default 0.9) | `kenar`, `oluk`, `drenaj`, `taban` |
+<!-- BLENDER-PARCALAR:SON -->

@@ -42,6 +42,8 @@ class Malzemeler:
         return self._cache[ad]
     def _uret(self, ad):
         duz = {
+            "aluminyum": ((.73,.76,.79),.85,.26,0),
+            "camTemsil": ((.36,.55,.63),.15,.25,.2),
             "tank": ((.78,.77,.72),0,.35,.3),
             "tankKoyu": ((.62,.62,.6),0,.4,0),
             "galvaniz": ((.72,.73,.74),1,.38,0),
@@ -58,6 +60,8 @@ class Malzemeler:
         }
         if ad in duz:
             return _mat(ad, *duz[ad])
+        if ad == "cakil":
+            return _doku(ad,(.23,.22,.20),(.60,.57,.53),42,.92,.8)
         if ad == "beton":
             return _doku(ad,(.33,.32,.30),(.45,.44,.41),5,.85,.2)
         if ad == "blok":
