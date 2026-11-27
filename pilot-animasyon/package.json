@@ -13,8 +13,6 @@
     "@react-three/postprocessing": "3.2.2",
     "@remotion/cli": "4.0.539",
     "@remotion/google-fonts": "4.0.539",
-    "@remotion/media-utils": "4.0.539",
-    "@remotion/paths": "4.0.539",
     "@remotion/three": "4.0.539",
     "postprocessing": "6.39.6",
     "react": "19.2.0",
@@ -25,7 +23,6 @@
   "devDependencies": {
     "@types/react": "19.2.2",
     "@types/three": "0.187.0",
-    "potrace": "^2.1.8",
     "typescript": "5.9.3"
   }
 }
