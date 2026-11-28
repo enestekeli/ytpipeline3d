@@ -50,6 +50,38 @@ def fps_oku(sc):
         raise ValueError("v1 kesirli FPS desteklemez")
     return sc.render.fps
 
+def gorunum(sc):
+    """Eevee görünüm ayarları (render anında; kilitli .blend değişmez): ışın izleme + hızlı GI,
+    kontrastlı AgX ve kanalın çizim diline uyan ince grafit kontur (Freestyle)."""
+    e = sc.eevee
+    for ad, deger in (("use_raytracing", True), ("use_fast_gi", True), ("use_shadows", True)):
+        if hasattr(e, ad):
+            setattr(e, ad, deger)
+    try:
+        sc.view_settings.look = "AgX - Medium High Contrast"
+    except TypeError:
+        pass
+    r = sc.render
+    r.use_freestyle = True
+    r.line_thickness_mode = "ABSOLUTE"
+    r.line_thickness = 1.3 * r.resolution_y / 1080
+    vl = sc.view_layers[0]
+    vl.use_freestyle = True
+    fs = vl.freestyle_settings
+    ls = fs.linesets[0] if len(fs.linesets) else fs.linesets.new("YT.cizgi")
+    if ls.linestyle is None:
+        ls.linestyle = bpy.data.linestyles.new("YT.grafit")
+    # varsayılan çizgi dokusu konturu kumlu/noktalı çizer: kapalı
+    ls.linestyle.use_texture = False
+    ls.select_by_visibility = True
+    ls.select_by_edge_types = True
+    ls.select_silhouette = True
+    ls.select_border = True
+    ls.select_crease = True
+    ls.linestyle.color = (.20, .19, .18)
+    ls.linestyle.alpha = .85
+    ls.linestyle.thickness = 1.0
+
 def kilitle(a, sc, blend):
     if not a.capalar:
         raise ValueError("--capalar gerekli")
@@ -119,6 +151,7 @@ def calistir(a, sc, blend=None, capalar=None):
                 raise RuntimeError("Eevee örnek ayarı bulunamadı; Blender sürümünü kontrol et")
             sc.eevee.taa_render_samples = a.ornek
             sc.view_settings.view_transform = "AgX"
+            gorunum(sc)
         sc.render.image_settings.file_format = "JPEG"
         sc.render.image_settings.color_mode = "RGB"
         sc.render.image_settings.quality = 92

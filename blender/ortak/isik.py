@@ -28,12 +28,15 @@ def kur(ortam, parcalar=()):
         ).to_track_quat("-Z", "Y").to_euler()
 
     def gunes(guc):
+        # Alçak ve yumuşak güneş (3° disk): uzun, kenarı yumuşak gölgeler sahneye derinlik verir.
         bpy.ops.object.light_add(type="SUN")
         o = bpy.context.object
         o.name = "studyoGunes"
         o.data.energy = guc
+        o.data.angle = math.radians(3)
+        o.data.color = (1.0, .95, .88)
         o.rotation_euler = tuple(
-            math.radians(x) for x in (35, -25, 35)
+            math.radians(x) for x in (52, 0, -35)
         )
 
     def bodrum_isik():
@@ -74,7 +77,7 @@ def kur(ortam, parcalar=()):
 
     elif adlar & OUTDOOR:
         dosya, guc = "courtyard.exr", .7
-        gunes(2.5)
+        gunes(3.0)
 
     else:
         dosya, guc = "studio.exr", 1.5
@@ -102,7 +105,8 @@ def kur(ortam, parcalar=()):
     links = w.node_tree.links
 
     camera_bg = nodes.new("ShaderNodeBackground")
-    camera_bg.inputs["Color"].default_value = (.35, .35, .35, 1)
+    # Kamera arka planı kanalın krem paftasına yakın (Remotion sahneleriyle aynı dil); aydınlatma HDRI'dan.
+    camera_bg.inputs["Color"].default_value = (.80, .78, .72, 1)
     camera_bg.inputs["Strength"].default_value = 1.0
 
     light_path = nodes.new("ShaderNodeLightPath")

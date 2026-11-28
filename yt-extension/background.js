@@ -1403,6 +1403,13 @@ async function adimIlerlet(job) {
       break;
     }
 
+    case "BLENDER_KURULUM": {
+      // Canlı Blender kurulumu ve görsel prova onayı dışarıda yapılır (MCP blender_kilitle).
+      // Durum yalnız doğrulanmış "blenderKilitle" mesajıyla KOD_RENDER'a geçer; tik burada bekler.
+      // Bu dal yoktu: iş "tanınmayan durum" sayılıp HATA'ya çekiliyordu.
+      break;
+    }
+
     case "GEMINI_ONAY_BEKLIYOR": {
       if (job.elleOnay) {
         job.elleOnay = false;
