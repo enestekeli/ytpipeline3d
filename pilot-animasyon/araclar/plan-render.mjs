@@ -56,6 +56,8 @@ const es = Math.max(0, Math.round(Number(arg('es')) || 0));
 let plan = {...kaynakPlan, fps, _render: {profil, ao}};
 let blenderMedya = null;
 let blenderBundle = null;
+const blenderPayi = kaynakPlan.sahneler.some(s=>s.tip==='blender') ? (profil==='final'?0.6:0.1) : 0;
+const montajIlerleme = p => blenderPayi+(1-blenderPayi)*p;
 let acikTarayici = null;
 const gl = process.env.YT_RENDER_GL || 'angle';
 const timeoutInMilliseconds = Math.max(30000, Number(process.env.YT_RENDER_TIMEOUT_MS) || 30000);
@@ -194,7 +196,7 @@ async function videoRender() {
 					frameRange: [a.bas, a.bit], scale: olcek, crf, concurrency: es > 0 ? es : null, chromiumOptions: {gl},
 					puppeteerInstance: m.tarayici, timeoutInMilliseconds, logLevel: 'error', overwrite: true,
 					onProgress: ({progress}) => {
-						const yuzde = Math.floor(((n + progress) / araliklar.length) * 100);
+						const yuzde = Math.floor(montajIlerleme((n + progress) / araliklar.length) * 100);
 						if (yuzde !== son) { son = yuzde; console.log(`ILERLEME ${(yuzde / 100).toFixed(2)}`); }
 					},
 				});
@@ -207,7 +209,7 @@ async function videoRender() {
 				if (!fs.existsSync(cache)) throw e;
 				fs.rmSync(gecici, {force: true});
 			}
-		} else { cacheHit++; console.log(`ILERLEME ${((n + 1) / araliklar.length).toFixed(2)}`); }
+		} else { cacheHit++; console.log(`ILERLEME ${montajIlerleme((n + 1) / araliklar.length).toFixed(2)}`); }
 		parcalar.push(cache);
 	}
 	console.log(`CACHE_SAHNE hit=${cacheHit} miss=${araliklar.length - cacheHit} toplam=${araliklar.length}`);
@@ -223,7 +225,7 @@ let sonuc;
 try {
 	if (plan.sahneler.some(s=>s.tip==='blender')) {
 		if(kare!==undefined&&profil!=='taslak') throw new Error('Blender tek kare için taslak/viewport kullan; final tam sahne renderı başlatılmaz');
-		blenderMedya = await blenderMedyaHazirla(plan,{profil,haritaYolu:arg(profil==='taslak'?'blender-onizlemeler':'blender-manifestler'),publicKok:path.join(KOK,'public'),blender:arg('blender'),genislik,yukseklik,log:s=>process.stderr.write(s)});
+		blenderMedya = await blenderMedyaHazirla(plan,{profil,haritaYolu:arg(profil==='taslak'?'blender-onizlemeler':'blender-manifestler'),publicKok:path.join(KOK,'public'),blender:arg('blender'),genislik,yukseklik,log:s=>process.stderr.write(s),onProgress:(p,id)=>{console.log('BLENDER_SAHNE '+id);console.log(`ILERLEME ${(p*blenderPayi).toFixed(2)}`);}});
 		plan = blenderMedya.plan;
 		console.log('BLENDER_CACHE hit='+blenderMedya.hit+' miss='+blenderMedya.miss);
 	}

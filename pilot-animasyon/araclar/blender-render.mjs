@@ -151,7 +151,7 @@ export async function cacheGirdisi({manifest,sahne,profil='final',bas,son,genisl
 }
 const kareAdi=k=>'k_'+String(k).padStart(4,'0')+'.jpg';
 
-async function ciktiDogrula(dizin,girdi) {
+async function ciktiDogrula(dizin,girdi,{cozDogrula=true}={}) {
   const {ayar,capalar}=girdi;
   const c=await oku(path.join(dizin,'capalar.json'));
   if(c.fps!==ayar.fps||c.genislik!==ayar.genislik||c.yukseklik!==ayar.yukseklik
@@ -172,7 +172,8 @@ async function ciktiDogrula(dizin,girdi) {
       // İmza + gerçek piksel boyutu; hash doğrulanan baytlardan.
       const b=await jpegDogrula(yol,ayar.genislik,ayar.yukseklik,ad);
       dosyalar[ad]=createHash('sha256').update(b).digest('hex');
-      coz.push({yol,ad,b});
+      // Keep only paths; long shots need not retain all JPEG buffers in RAM.
+      if(cozDogrula)coz.push({yol,ad});
     }
   }
   // Gerçek çözme: bütün kareler tek FFmpeg sürecinde (yalnız başlığı geçerli kabuklar cache'e giremez).
@@ -182,9 +183,12 @@ async function ciktiDogrula(dizin,girdi) {
 async function gecerli(dizin,girdi){
   try {
     const m=await oku(path.join(dizin,'cache.json'));
-    if(m.anahtar!==girdi.anahtar||m.surum!==SURUM) return false;
-    return hash(m.dosyalar)===hash(await ciktiDogrula(dizin,girdi));
-  } catch {return false;}
+    if(m.anahtar!==girdi.anahtar||m.surum!==SURUM) return null;
+    // A published cache has already passed full decoding. Exact byte hashes
+    // plus dimensions/anchor checks are enough to detect subsequent changes.
+    const dosyalar=await ciktiDogrula(dizin,girdi,{cozDogrula:false});
+    return hash(m.dosyalar)===hash(dosyalar)?dosyalar:null;
+  } catch {return null;}
 }
 async function kilitAl(yol,timeoutMs){
   const bas=Date.now();
@@ -205,14 +209,15 @@ export async function blenderSahneRender(secenekler) {
   await fs.mkdir(cacheKok,{recursive:true});
   const dizin=path.resolve(cacheKok,girdi.anahtar);
   const kilit=dizin+'.lock';
-  const sonuc=hit=>({hit,anahtar:girdi.anahtar,dizin,capalar:path.join(dizin,'capalar.json'),...girdi.ayar});
+  const sonuc=(hit,dosyalar)=>({hit,anahtar:girdi.anahtar,dizin,capalar:path.join(dizin,'capalar.json'),dosyalar,...girdi.ayar});
   await kilitAl(kilit,kilitTimeoutMs);
   let tmp;
   try{
     if((await cacheGirdisi(opts)).anahtar!==girdi.anahtar) throw new Error('cache kilidi beklenirken kaynak değişti');
-    if(await gecerli(dizin,girdi)) {
+    const gecerliDosyalar=await gecerli(dizin,girdi);
+    if(gecerliDosyalar) {
       if((await cacheGirdisi(opts)).anahtar!==girdi.anahtar) throw new Error('cache okunurken kaynak değişti');
-      return sonuc(true);
+      return sonuc(true,gecerliDosyalar);
     }
     if(await varMi(dizin)) await fs.rm(dizin,{recursive:true,force:true});
     tmp=await fs.mkdtemp(dizin+'.tmp-');
@@ -230,7 +235,7 @@ export async function blenderSahneRender(secenekler) {
     if((await cacheGirdisi(opts)).anahtar!==girdi.anahtar) throw new Error('render sırasında kaynak değişti');
     await fs.writeFile(path.join(tmp,'cache.json'),JSON.stringify({surum:SURUM,anahtar:girdi.anahtar,dosyalar}));
     await fs.rename(tmp,dizin);tmp=null;
-    return sonuc(false);
+    return sonuc(false,dosyalar);
   }finally{
     try{if(tmp)await fs.rm(tmp,{recursive:true,force:true});}
     finally{await fs.rm(kilit,{recursive:true,force:true});}

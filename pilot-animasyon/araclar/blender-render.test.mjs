@@ -60,6 +60,8 @@ test('ilk miss, ikinci hit; koşucu tekrar çalışmaz',async t=>{
   const f=await fixture(t);
   const a=await blenderSahneRender(f.opts),b=await blenderSahneRender(f.opts);
   assert.equal(a.hit,false);assert.equal(b.hit,true);assert.equal(a.anahtar,b.anahtar);assert.equal(f.sayac(),1);
+  assert.deepEqual(a.dosyalar,b.dosyalar);
+  assert.equal(b.dosyalar['k_0001.jpg'],hash(await fs.readFile(path.join(b.dizin,'k_0001.jpg'))));
 });
 test('etiket ve altyazı değişikliği yalnız montajı etkiler',async t=>{
   const f=await fixture(t);
