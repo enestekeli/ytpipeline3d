@@ -604,6 +604,7 @@ export const GrafikLevha: SahneBilesen<GrafikLevhaP> = ({sn, p: p0, kamera}) => 
 		if (seriler) {
 			// adlı seriler: her çizgi kendi zamanında soldan sağa çizilir; ad, çizginin ulaştığı uçta
 			const varsayilan = [renk, '#4d4a44', '#7f9bb3'];
+			const adlar: {yazi: string; c: string; x: number; y: number; w: number}[] = [];
 			seriler.forEach((s, j) => {
 				const k = seriK[j];
 				if (k <= 0) return;
@@ -632,12 +633,18 @@ export const GrafikLevha: SahneBilesen<GrafikLevhaP> = ({sn, p: p0, kamera}) => 
 				const yazi = s.ad + (!p.nitel && k > 0.98 ? '  ' + deger(s.degerler[m - 1]) : '');
 				const w = g.measureText(yazi).width;
 				const tx = Math.min(uX + 18, px - 30 - w);
-				const ty = uY + (tx < uX + 18 ? -22 : 11);
-				g.fillStyle = '#fbfaf6';
-				g.fillRect(tx - 6, ty - 32, w + 12, 42);
-				g.fillStyle = c;
-				g.fillText(yazi, tx, ty);
+				adlar.push({yazi, c, x: tx, y: uY + (tx < uX + 18 ? -22 : 11), w});
 			});
+			// yakın biten serilerin adları üst üste binmesin: yukarıdan aşağı en az 46 px aralık
+			adlar.sort((a, b) => a.y - b.y);
+			for (let i = 1; i < adlar.length; i++) if (adlar[i].y - adlar[i - 1].y < 46) adlar[i].y = adlar[i - 1].y + 46;
+			for (const a of adlar) {
+				g.font = '600 34px Arial, sans-serif';
+				g.fillStyle = '#fbfaf6';
+				g.fillRect(a.x - 6, a.y - 32, a.w + 12, 42);
+				g.fillStyle = a.c;
+				g.fillText(a.yazi, a.x, a.y);
+			}
 			kanvas.t.needsUpdate = true;
 			return;
 		}
@@ -678,8 +685,8 @@ export const GrafikLevha: SahneBilesen<GrafikLevhaP> = ({sn, p: p0, kamera}) => 
 				const bw = Math.min(110, (gw / n) * 0.6);
 				g.fillStyle = i === p.vurgu ? renk : '#b9b2a5';
 				g.fillRect(xAt(i) - bw / 2, yAt(v * k), bw, oy - yAt(v * k));
-				// değer çubuğun üstünde (anlatım sayıyı söylerken grafikte de okunsun)
-				if (k > 0.98) {
+				// değer çubuğun üstünde (anlatım sayıyı söylerken grafikte de okunsun); nitel grafikte sayı yok
+				if (k > 0.98 && !p.nitel) {
 					const m = deger(v);
 					g.font = '600 36px Arial, sans-serif';
 					const mw = g.measureText(m).width;
@@ -711,7 +718,7 @@ export const GrafikLevha: SahneBilesen<GrafikLevhaP> = ({sn, p: p0, kamera}) => 
 				g.beginPath();
 				g.arc(xAt(i), yAt(v), i === p.vurgu ? 14 : 9, 0, Math.PI * 2);
 				g.fill();
-				if (n <= 7) {
+				if (n <= 7 && !p.nitel) {
 					const m = deger(v);
 					g.font = '600 32px Arial, sans-serif';
 					g.fillText(m, xAt(i) - g.measureText(m).width / 2, yAt(v) - 26);
@@ -835,6 +842,12 @@ export const ZamanRayi: SahneBilesen<ZamanRayiP> = ({sn, p, kamera}) => {
 
 // ================================================================ B5. SAYAÇ / KADRAN (dolan kırmızı dilim + değer)
 export type SayacP = {kadranlar: {deger: number; max: number; birim: string; etiket: string; t: number}[]};
+/** Sayaç değeri: 10.000 ve üstü binlik ayraçlı; para birimi ($) sayının başında. */
+const sayacSayi = (v: number, hedef: number, birim: string) => {
+	const ond = Number.isInteger(hedef) ? 0 : Math.min(2, (String(hedef).split('.')[1] ?? '').length);
+	const s = Math.abs(hedef) >= 1000 ? v.toLocaleString('en-US', {minimumFractionDigits: ond, maximumFractionDigits: ond}) : v.toFixed(ond);
+	return birim === '$' ? '$' + s : s;
+};
 
 export const Sayac: SahneBilesen<SayacP> = ({sn, sure, p}) => {
 	const yazi = useYazi();
@@ -881,9 +894,9 @@ export const Sayac: SahneBilesen<SayacP> = ({sn, sure, p}) => {
 						</svg>
 						<div style={{position: 'absolute', left: cx - 300, width: 600, top: cy + R + 26, textAlign: 'center', opacity: op, whiteSpace: 'nowrap'}}>
 							{/* dolum başlamadan değer yazılmaz ("0 in" okunuyordu): yerine soluk tire */}
-							<span style={{fontFamily: MONO, fontSize: 64, fontWeight: 500, color: sn < k.t ? '#b9b3a6' : i === n - 1 && n > 1 ? renk : PAFTA.grafit}}>{sn < k.t ? '' : v.toFixed(ondalik(k.deger))}</span>
+							<span style={{fontFamily: MONO, fontSize: 64, fontWeight: 500, color: sn < k.t ? '#b9b3a6' : i === n - 1 && n > 1 ? renk : PAFTA.grafit}}>{sn < k.t ? '' : sayacSayi(v, k.deger, k.birim)}</span>
 							{/* değer gelmeden birim de yazılmaz ("— in" boş yer tutucu gibi okunuyordu) */}
-							<span style={{fontFamily: yazi, fontSize: 32, marginLeft: 10, color: PAFTA.grafit, opacity: sn < k.t ? 0 : 1}}>{tekil(k.birim, v.toFixed(ondalik(k.deger)))}</span>
+							<span style={{fontFamily: yazi, fontSize: 32, marginLeft: 10, color: PAFTA.grafit, opacity: sn < k.t ? 0 : 1}}>{k.birim === '$' ? '' : tekil(k.birim, v.toFixed(ondalik(k.deger)))}</span>
 							<div style={{fontFamily: yazi, fontSize: 34, fontWeight: 500, color: PAFTA.grafit, marginTop: 2}}>{k.etiket}</div>
 						</div>
 					</React.Fragment>

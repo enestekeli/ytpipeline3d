@@ -30,7 +30,7 @@ export type YanBahceP = {
 	/** A'nın yan duvarındaki açıklık türleri t'de kırmızı çarpıyla iptal edilir ve kalkar (boş duvar kalır). */
 	iptal?: {t: number; tur: 'pencere' | 'kapi' | 'menfez'}[];
 	/** A'nın yan duvarından sınıra ölçü: bosT'de çizgi "?" ile, t'de metin. */
-	olcu?: {bosT?: number; t: number; metin: string};
+	olcu?: {bosT?: number; t: number; metin: string; sonra?: {t: number; metin: string}};
 	/** A'nın yan duvarında panel ızgarası; `acik` panel (varsayılan 1) açıklığa izin verilen pay olarak boyanır. */
 	paneller?: {t: number; adet?: number; acik?: number};
 	/** Açıklık oranı sayacı: dolum `deger`e (0–1) çıkar, `sinir` çizgisinde durur. deger verilmezse ve camlar varsa A'nın yan pencerelerinin gerçek payı. */
@@ -124,7 +124,8 @@ export const YanBahce: SahneBilesen<YanBahceP> = ({sn, sure, p, kamera}) => {
 						...(p.olcu ? [(() => {
 							const n = izd([-uzA / 2, 0.06, EV_D / 2 + 0.3]);
 							const dolu = sn >= p.olcu.t;
-							return {k: 'olcu', ax: n.x, ay: n.y + 26, metin: dolu ? p.olcu.metin : '?', boy: 30, renk: dolu ? RENK.kirmizi : PAFTA.grafitAcik, mono: true, op: op(p.olcu.bosT ?? p.olcu.t), zemin: true};
+							const metin = p.olcu.sonra && sn >= p.olcu.sonra.t ? p.olcu.sonra.metin : p.olcu.metin;
+							return {k: 'olcu', ax: n.x, ay: n.y + 26, metin: dolu ? metin : '?', boy: 30, renk: dolu ? RENK.kirmizi : PAFTA.grafitAcik, mono: true, op: op(p.olcu.bosT ?? p.olcu.t), zemin: true};
 						})()] : []),
 						...(p.bantlar ?? []).map((b, i) => {
 							const n = izd([-((b.bas + bantSon(b)) / 2) * FT, 0.05, EV_D / 2 + 1.0]);

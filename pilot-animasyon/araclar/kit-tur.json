@@ -4301,6 +4301,36 @@
    }
   },
   {
+   "ad": "grafikLevha-yakin",
+   "tip": "grafikLevha",
+   "p": {
+    "baslik": "Smaller metros",
+    "xler": [
+     "2012",
+     "2019"
+    ],
+    "nitel": true,
+    "seriler": [
+     {
+      "ad": "Land prices",
+      "degerler": [
+       1,
+       1.1
+      ],
+      "t": 0.5
+     },
+     {
+      "ad": "House prices",
+      "degerler": [
+       1,
+       1.15
+      ],
+      "t": 1.2
+     }
+    ]
+   }
+  },
+  {
    "ad": "sayac-tekil",
    "tip": "sayac",
    "p": {
@@ -4311,6 +4341,28 @@
       "birim": "cases",
       "etiket": "Amoy Gardens",
       "t": 0.5
+     }
+    ]
+   }
+  },
+  {
+   "ad": "sayac-para",
+   "tip": "sayac",
+   "p": {
+    "kadranlar": [
+     {
+      "deger": 59000,
+      "max": 70000,
+      "birim": "$",
+      "etiket": "Lot value",
+      "t": 0.5
+     },
+     {
+      "deger": 34000,
+      "max": 40000,
+      "birim": "homes",
+      "etiket": "Townhouses",
+      "t": 1.5
      }
     ]
    }
@@ -5127,6 +5179,15 @@
       }
      }
     ],
+    "olcu": {
+     "bosT": 0.4,
+     "t": 1,
+     "metin": "< 5 ft",
+     "sonra": {
+      "t": 3.4,
+      "metin": "< 3 ft"
+     }
+    },
     "sprinkler": {
      "t": 2.2,
      "etiket": "Sprinklers"
