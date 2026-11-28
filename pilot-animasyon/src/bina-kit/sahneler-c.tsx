@@ -437,6 +437,10 @@ export type OranCubuguP = {
 	ev?: EvTip;
 	baslik?: string;
 	parcalar: {ad: string; oran: number; renk?: string; t: number}[];
+	/** İlk durumun etiketi (ör. "2017"); çubuğun sağ üstünde. */
+	yil?: string;
+	/** Zamanlı ikinci durum: aynı parçalar (aynı sırada) yeni paylara akar, etiket yil'e döner. */
+	sonra?: {t: number; yil?: string; parcalar: {oran: number}[]};
 };
 
 export const OranCubugu: SahneBilesen<OranCubuguP> = ({sn, p, kamera}) => {
@@ -445,13 +449,19 @@ export const OranCubugu: SahneBilesen<OranCubuguP> = ({sn, p, kamera}) => {
 	const W = 1320;
 	const y = 752;
 	const H = 50;
+	// sonra: paylar [t, t+1.2] içinde yeni değerlere akar (toplam hep 100'e ölçeklenir)
+	const u2 = p.sonra ? yumusat(ara(sn, [p.sonra.t, p.sonra.t + 1.2], [0, 1])) : 0;
 	let acc = 0;
-	const kutu = p.parcalar.map((q) => {
+	const kutu = p.parcalar.map((q, i) => {
 		const bas = acc;
-		acc += q.oran;
-		return {...q, bas};
+		const hedef = p.sonra?.parcalar[i]?.oran ?? q.oran;
+		const oran = q.oran + (hedef - q.oran) * u2;
+		acc += oran;
+		return {...q, oran, bas};
 	});
 	const toplam = Math.max(1, acc);
+	const yilOp1 = p.yil ? 1 - u2 : 0;
+	const yilOp2 = p.sonra?.yil ? u2 : 0;
 	const varsayilan = [vurguRenk(), '#c9a46c', '#9aa6b4', '#cfc8bb'];
 	return (
 		<Sahne3D
@@ -464,6 +474,8 @@ export const OranCubugu: SahneBilesen<OranCubuguP> = ({sn, p, kamera}) => {
 			ust={() => (
 				<>
 					{p.baslik ? <div style={{position: 'absolute', left: x0, top: y - 140, fontFamily: yazi, fontSize: 32, fontWeight: 600, color: PAFTA.grafit}}>{p.baslik}</div> : null}
+					{p.yil ? <div style={{position: 'absolute', left: x0 + W - 200, width: 200, textAlign: 'right', top: y - 140, fontFamily: MONO, fontSize: 34, fontWeight: 600, color: PAFTA.grafit, opacity: yilOp1 * ara(sn, [0.2, 0.7], [0, 1])}}>{p.yil}</div> : null}
+					{p.sonra?.yil ? <div style={{position: 'absolute', left: x0 + W - 200, width: 200, textAlign: 'right', top: y - 140, fontFamily: MONO, fontSize: 34, fontWeight: 600, color: vurguRenk(), opacity: yilOp2}}>{p.sonra.yil}</div> : null}
 					<svg width={1920} height={1080} style={{position: 'absolute', inset: 0}}>
 						<rect x={x0} y={y} width={W} height={H} fill="rgba(242,238,227,0.92)" stroke={PAFTA.grafit} strokeWidth={1.5} />
 						{kutu.map((q, i) => {
@@ -492,10 +504,18 @@ export const OranCubugu: SahneBilesen<OranCubuguP> = ({sn, p, kamera}) => {
 };
 
 // ================================================================ B3. GRAFİK LEVHASI (sahnede ayakta duran levhada çizilen grafik)
+type GrafikSeri = {ad: string; degerler: number[]; renk?: string; t: number; sure?: number};
 export type GrafikLevhaP = {
 	baslik: string;
 	xler: string[];
-	degerler: number[];
+	/** Tek seri (sayılı). seriler verilirse kullanılmaz. */
+	degerler?: number[];
+	/** 1–3 adlı çizgi serisi; her biri kendi zamanında [t, t+sure] çizilir, adı çizginin ucunda. */
+	seriler?: GrafikSeri[];
+	/** Nitel grafik: eksen sayısı, değer ve birim yazılmaz; yalnız göreli eğilim (anlatım sayı vermediğinde). */
+	nitel?: boolean;
+	/** Aynı levhada ikinci panel: t anında başlık ve seriler bunlarla değişir (ör. büyük metro → küçük metro). */
+	ikinci?: {t: number; baslik: string; seriler: GrafikSeri[]};
 	ymax?: number;
 	birim?: string;
 	tur?: 'cizgi' | 'cubuk';
@@ -511,7 +531,9 @@ export type GrafikLevhaP = {
 
 const LEVHA = {w: 6, h: 3.6, px: 1200, py: 720};
 
-export const GrafikLevha: SahneBilesen<GrafikLevhaP> = ({sn, p, kamera}) => {
+export const GrafikLevha: SahneBilesen<GrafikLevhaP> = ({sn, p: p0, kamera}) => {
+	// seriler kullanılan levhada tek seri yok: eski yol boş diziyle güvenli
+	const p = useMemo(() => ({...p0, degerler: p0.degerler ?? []}), [p0]);
 	const kanvas = useMemo(() => {
 		const c = document.createElement('canvas');
 		c.width = LEVHA.px;
@@ -527,7 +549,12 @@ export const GrafikLevha: SahneBilesen<GrafikLevhaP> = ({sn, p, kamera}) => {
 	const tler = p.tler && p.tler.length === p.degerler.length ? p.tler : null;
 	const kler = tler ? tler.map((t) => yumusat(ara(sn, [t, t + 0.8], [0, 1]))) : null;
 	const esikOp = p.esik ? ara(sn, [p.esik.t, p.esik.t + 0.5], [0, 1]) : 0;
-	const anahtar = `${u.toFixed(3)}|${kler ? kler.map((k) => k.toFixed(3)).join(',') : ''}|${esikOp.toFixed(3)}`;
+	// seriler: ikinci panel zamanı geldiyse onun başlığı ve serileri çizilir
+	const panel = p.ikinci && sn >= p.ikinci.t ? p.ikinci : null;
+	const seriler = panel ? panel.seriler : p.seriler;
+	const baslik = panel ? panel.baslik : p.baslik;
+	const seriK = (seriler ?? []).map((s) => yumusat(ara(sn, [s.t, s.t + (s.sure ?? 2.5)], [0, 1])));
+	const anahtar = `${u.toFixed(3)}|${kler ? kler.map((k) => k.toFixed(3)).join(',') : ''}|${esikOp.toFixed(3)}|${panel ? 2 : 1}|${seriK.map((k) => k.toFixed(3)).join(',')}`;
 	const renk = vurguRenk();
 	useLayoutEffect(() => {
 		const g = kanvas.c.getContext('2d')!;
@@ -536,7 +563,7 @@ export const GrafikLevha: SahneBilesen<GrafikLevhaP> = ({sn, p, kamera}) => {
 		g.fillRect(0, 0, px, py);
 		g.fillStyle = '#2f2e2a';
 		g.font = '600 44px Arial, sans-serif';
-		g.fillText(p.baslik, 60, 80);
+		g.fillText(baslik, 60, 80);
 		const ox = 120;
 		const oy = 620;
 		const gw = 1000;
@@ -548,7 +575,9 @@ export const GrafikLevha: SahneBilesen<GrafikLevhaP> = ({sn, p, kamera}) => {
 		g.lineTo(ox, oy);
 		g.lineTo(ox + gw, oy);
 		g.stroke();
-		const ymax = p.ymax ?? Math.max(...p.degerler) * 1.15;
+		// ölçek iki panelin bütün serilerinden: panel değişince eksen oynamaz
+		const tumDeger = p.seriler ? [...p.seriler, ...(p.ikinci?.seriler ?? [])].flatMap((s) => s.degerler) : (p.degerler ?? []);
+		const ymax = p.ymax ?? Math.max(...tumDeger) * 1.15;
 		const n = p.xler.length;
 		const pay = (p.tur ?? 'cizgi') === 'cubuk' ? 110 : 30;
 		const xAt = (i: number) => ox + (n === 1 ? gw / 2 : (i / (n - 1)) * (gw - 2 * pay) + pay);
@@ -559,7 +588,7 @@ export const GrafikLevha: SahneBilesen<GrafikLevhaP> = ({sn, p, kamera}) => {
 			g.fillText(x, xAt(i) - g.measureText(x).width / 2, oy + 44);
 		});
 		// yüzde birimi değerlerin içinde yazılı: eksen başına ayrıca yazılmaz (ilk değerin üstüne biniyordu)
-		if (p.birim && p.birim !== '%' && p.birim !== '$') g.fillText(p.birim, ox - 10, oy - gh - 20);
+		if (!p.nitel && p.birim && p.birim !== '%' && p.birim !== '$') g.fillText(p.birim, ox - 10, oy - gh - 20);
 		let son = u * (n - 1);
 		if (kler) {
 			son = kler[0] > 0 ? 0 : -1;
@@ -572,6 +601,46 @@ export const GrafikLevha: SahneBilesen<GrafikLevhaP> = ({sn, p, kamera}) => {
 		const ond = Math.min(3, Math.max(1, ...(p.degerler ?? []).map((d: number) => (Number.isInteger(d) ? 0 : (String(d).split('.')[1] ?? '').length))));
 		const sayi = (v: number) => (Number.isInteger(v) ? (Math.abs(v) >= 10000 ? v.toLocaleString('en-US') : String(v)) : v.toFixed(ond));
 		const deger = (v: number) => `${p.birim === '$' ? '$' : ''}${sayi(v)}${p.birim === '%' ? '%' : ''}`;
+		if (seriler) {
+			// adlı seriler: her çizgi kendi zamanında soldan sağa çizilir; ad, çizginin ulaştığı uçta
+			const varsayilan = [renk, '#4d4a44', '#7f9bb3'];
+			seriler.forEach((s, j) => {
+				const k = seriK[j];
+				if (k <= 0) return;
+				const m = s.degerler.length;
+				const xS = (i: number) => ox + (m === 1 ? gw / 2 : (i / (m - 1)) * (gw - 2 * pay) + pay);
+				const son = k * (m - 1);
+				const i0 = Math.min(m - 1, Math.floor(son));
+				const f = son - i0;
+				const uX = i0 < m - 1 ? xS(i0) + (xS(i0 + 1) - xS(i0)) * f : xS(m - 1);
+				const uY = yAt(i0 < m - 1 ? s.degerler[i0] + (s.degerler[i0 + 1] - s.degerler[i0]) * f : s.degerler[m - 1]);
+				const c = s.renk ?? varsayilan[j % varsayilan.length];
+				g.strokeStyle = c;
+				g.lineWidth = 7;
+				g.lineJoin = 'round';
+				g.beginPath();
+				g.moveTo(xS(0), yAt(s.degerler[0]));
+				for (let i = 1; i <= i0; i++) g.lineTo(xS(i), yAt(s.degerler[i]));
+				g.lineTo(uX, uY);
+				g.stroke();
+				g.fillStyle = c;
+				g.beginPath();
+				g.arc(uX, uY, 10, 0, Math.PI * 2);
+				g.fill();
+				// ad çizginin ucunda (sağ kenara taşarsa sola alınır), sayısal ise değer de
+				g.font = '600 34px Arial, sans-serif';
+				const yazi = s.ad + (!p.nitel && k > 0.98 ? '  ' + deger(s.degerler[m - 1]) : '');
+				const w = g.measureText(yazi).width;
+				const tx = Math.min(uX + 18, px - 30 - w);
+				const ty = uY + (tx < uX + 18 ? -22 : 11);
+				g.fillStyle = '#fbfaf6';
+				g.fillRect(tx - 6, ty - 32, w + 12, 42);
+				g.fillStyle = c;
+				g.fillText(yazi, tx, ty);
+			});
+			kanvas.t.needsUpdate = true;
+			return;
+		}
 		// eşik çizgisi (değerlerin arkasında; değer yazıları zeminli, çizgi onları kesmez)
 		if (p.esik && esikOp > 0) {
 			const y = yAt(p.esik.deger);

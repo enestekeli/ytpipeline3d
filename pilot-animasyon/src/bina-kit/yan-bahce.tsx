@@ -18,11 +18,17 @@ const EV_D = 6.2;
 
 export type YanBahceP = {
 	/** A evi (solda): sağ yan duvarının parsel sınırına uzaklığı (ft), pencere düzeni ve t'de geçtiği düzen. */
-	a: {uzaklik: number; ev?: 'kirma' | 'besik'; pencereler?: EvPencereleri; sonra?: {t: number; pencereler: EvPencereleri}; etiket?: string};
+	a: {uzaklik: number; ev?: 'kirma' | 'besik'; pencereler?: EvPencereleri; sonra?: {t: number; pencereler: EvPencereleri}; etiket?: string;
+		/** A'nın sağ yan duvarında pencerelere ek açıklıklar: yan kapı (öne yakın) ve havalandırma menfezi (alta yakın). */
+		yanAcikliklar?: {kapi?: boolean; menfez?: boolean}};
 	/** B evi (komşu, sağda): sol yan duvarının sınıra uzaklığı (ft). Verilmezse komşu ev yok. */
 	b?: {uzaklik: number; ev?: 'kirma' | 'besik'; pencereler?: EvPencereleri; etiket?: string; mutfak?: boolean};
 	/** Sınırdan A'ya doğru zemin bantları (ft): her bant t'de boyanır, etiketi yanında. */
-	bantlar?: {bas: number; son: number; t: number; etiket: string; renk?: 'kirmizi' | 'sari' | 'yesil'}[];
+	bantlar?: {bas: number; son: number; t: number; etiket: string; renk?: 'kirmizi' | 'sari' | 'yesil'; sonra?: {t: number; son: number; etiket?: string}}[];
+	/** A evinde sprinkler başlıkları t'de belirir (yan duvarın üst kenarında, saçak altında). */
+	sprinkler?: {t: number; etiket?: string};
+	/** A'nın yan duvarındaki açıklık türleri t'de kırmızı çarpıyla iptal edilir ve kalkar (boş duvar kalır). */
+	iptal?: {t: number; tur: 'pencere' | 'kapi' | 'menfez'}[];
 	/** A'nın yan duvarından sınıra ölçü: bosT'de çizgi "?" ile, t'de metin. */
 	olcu?: {bosT?: number; t: number; metin: string};
 	/** A'nın yan duvarında panel ızgarası; `acik` panel (varsayılan 1) açıklığa izin verilen pay olarak boyanır. */
@@ -34,7 +40,7 @@ export type YanBahceP = {
 	/** Bantların üstünde numaralı revizyon bulutları: bant = bantlar dizisindeki sıra (0'dan). */
 	bulutlar?: {t: number; bant: number; no?: number; r?: number}[];
 	/** A'nın yan penceresinden B'nin karşı penceresine kesikli bakış çizgisi. */
-	bakis?: {t: number; bitis?: number};
+	bakis?: {t: number; bitis?: number; hedef?: 'pencere' | 'duvar'; ac?: number};
 	etiketler?: {t: number; n: 'a-yan' | 'b-yan' | 'sinir' | 'bahce' | 'a-on' | 'b-on' | 'a-cam'; metin: string; bitis?: number}[];
 };
 
@@ -51,7 +57,16 @@ export const YanBahce: SahneBilesen<YanBahceP> = ({sn, sure, p, kamera}) => {
 	const uzB = p.b ? Math.max(0.3, p.b.uzaklik * FT) : 0;
 	const ax = -uzA - EV_W / 2;
 	const bx = uzB + EV_W / 2;
-	const aPencere = p.a.sonra && sn >= p.a.sonra.t ? p.a.sonra.pencereler : p.a.pencereler;
+	// iptal edilen pencereler çarpıdan sonra kalkar: yan duvar penceresiz kalır
+	const iptalT = (tur: string) => (p.iptal ?? []).find((x) => x.tur === tur)?.t;
+	const pIptal = iptalT('pencere');
+	const aPencere0 = p.a.sonra && sn >= p.a.sonra.t ? p.a.sonra.pencereler : p.a.pencereler;
+	const aPencere = pIptal !== undefined && sn >= pIptal + 0.9 ? {...(aPencere0 ?? {}), sag: 'yok' as const} : aPencere0;
+	// bakış duvarda biterse B'nin karşı yan duvarı penceresizdir
+	const bPencere = p.bakis?.hedef === 'duvar' ? {...(p.b?.pencereler ?? {}), sol: 'yok' as const} : p.b?.pencereler ?? {sol: 'normal' as const};
+	// bant sınırı zamanla kayar (ör. sprinkler: 5 ft → 3 ft)
+	const bantSon = (b: NonNullable<YanBahceP['bantlar']>[number]) => (b.sonra ? b.son + (b.sonra.son - b.son) * yumusat(ara(sn, [b.sonra.t, b.sonra.t + 1.2], [0, 1])) : b.son);
+	const bantEtiket = (b: NonNullable<YanBahceP['bantlar']>[number]) => (b.sonra?.etiket && sn >= b.sonra.t + 0.6 ? b.sonra.etiket : b.etiket);
 	const op = (t: number, bitis?: number) => yumusat(ara(sn, [t, t + 0.5], [0, 1])) * (bitis === undefined ? 1 : ara(sn, [bitis, bitis + 0.4], [1, 0]));
 	const capa = (n: string): V3 => {
 		if (n === 'a-yan') return [-uzA + 0.05, 3.0, 0.6];
@@ -112,9 +127,13 @@ export const YanBahce: SahneBilesen<YanBahceP> = ({sn, sure, p, kamera}) => {
 							return {k: 'olcu', ax: n.x, ay: n.y + 26, metin: dolu ? p.olcu.metin : '?', boy: 30, renk: dolu ? RENK.kirmizi : PAFTA.grafitAcik, mono: true, op: op(p.olcu.bosT ?? p.olcu.t), zemin: true};
 						})()] : []),
 						...(p.bantlar ?? []).map((b, i) => {
-							const n = izd([-((b.bas + b.son) / 2) * FT, 0.05, EV_D / 2 + 1.0]);
-							return {k: 'bt' + i, ax: n.x, ay: n.y, metin: b.etiket, boy: 30, renk: PAFTA.grafit, op: op(b.t + 0.3), zemin: true};
+							const n = izd([-((b.bas + bantSon(b)) / 2) * FT, 0.05, EV_D / 2 + 1.0]);
+							return {k: 'bt' + i, ax: n.x, ay: n.y, metin: bantEtiket(b), boy: 30, renk: PAFTA.grafit, op: op(b.t + 0.3), zemin: true};
 						}),
+						...(p.sprinkler?.etiket ? [(() => {
+							const n = izd([-uzA + 0.1, ESKI_EV_H - 0.5, -1.9]);
+							return {k: 'spr', ax: n.x + 90, ay: n.y - 30, metin: p.sprinkler!.etiket!, boy: 28, renk: RENK.kirmizi, op: op(p.sprinkler!.t + 0.4), zemin: true};
+						})()] : []),
 						...([[p.a.etiket, ax], [p.b?.etiket, bx]] as [string | undefined, number][]).filter(([m]) => m).map(([m, x], i) => {
 							const n = izd([x, 0, EV_D / 2 + 1.4]);
 							return {k: 'ev' + i, ax: n.x, ay: n.y + 18, metin: m!, boy: 28, renk: PAFTA.grafit, op: ara(sn, [0.3, 0.8], [0, 1]), zemin: false};
@@ -159,7 +178,7 @@ export const YanBahce: SahneBilesen<YanBahceP> = ({sn, sure, p, kamera}) => {
 			{(p.bantlar ?? []).map((b, i) => {
 				const u = yumusat(ara(sn, [b.t, b.t + 0.6], [0, 1]));
 				if (u <= 0.01) return null;
-				const x0 = -b.son * FT;
+				const x0 = -bantSon(b) * FT;
 				const x1 = -b.bas * FT;
 				return <Kutu key={'b' + i} b={[Math.max(0.02, x1 - x0), 0.012, 12 * u]} k={[(x0 + x1) / 2, 0.012 + i * 0.002, 0]} renk={bantRengi(b.renk, i)} cizgi={0} golgeAt={false} denetim={{disi: true}} />;
 			})}
@@ -171,7 +190,49 @@ export const YanBahce: SahneBilesen<YanBahceP> = ({sn, sure, p, kamera}) => {
 			</group> : null}
 			{/* evler */}
 			<group userData={{denetim: {montaj: true, sinif: 'ev-a'}}}><EskiEv k={[ax, 0, 0]} w={EV_W} d={EV_D} tip={p.a.ev === 'besik' ? 'beşik' : 'kirma'} pencereler={aPencere} /></group>
-			{p.b ? <group userData={{denetim: {montaj: true, sinif: 'ev-b'}}}><EskiEv k={[bx, 0, 0]} w={EV_W} d={EV_D} tip={p.b.ev === 'besik' ? 'beşik' : 'kirma'} pencereler={p.b.pencereler ?? {sol: 'normal'}} /></group> : null}
+			{p.b ? <group userData={{denetim: {montaj: true, sinif: 'ev-b'}}}><EskiEv k={[bx, 0, 0]} w={EV_W} d={EV_D} tip={p.b.ev === 'besik' ? 'beşik' : 'kirma'} pencereler={bPencere} /></group> : null}
+			{/* A'nın yan kapısı ve menfezi (yan duvarın dış yüzünde); iptal edilince çarpıdan sonra kalkar */}
+			{p.a.yanAcikliklar?.kapi && !(iptalT('kapi') !== undefined && sn >= iptalT('kapi')! + 0.9) ? <group userData={{denetim: {disi: true}}}>
+				<Kutu b={[0.06, 2.1, 0.95]} k={[-uzA + 0.03, 0.15, EV_D / 2 - 1.1]} renk="#8a6a4a" cizgi={0.5} golgeAt={false} denetim={{disi: true}} />
+				<Kutu b={[0.08, 0.06, 0.12]} k={[-uzA + 0.07, 1.15, EV_D / 2 - 1.45]} renk="#d8c27a" cizgi={0} golgeAt={false} denetim={{disi: true}} />
+			</group> : null}
+			{p.a.yanAcikliklar?.menfez && !(iptalT('menfez') !== undefined && sn >= iptalT('menfez')! + 0.9) ? <group userData={{denetim: {disi: true}}}>
+				<Kutu b={[0.05, 0.32, 0.55]} k={[-uzA + 0.03, 0.55, -EV_D / 2 + 1.3]} renk="#7a7a74" cizgi={0.4} golgeAt={false} denetim={{disi: true}} />
+				{[0, 1, 2, 3].map((j) => <Kutu key={j} b={[0.07, 0.03, 0.5]} k={[-uzA + 0.05, 0.6 + j * 0.065, -EV_D / 2 + 1.3]} renk="#3d3c38" cizgi={0} golgeAt={false} denetim={{disi: true}} />)}
+			</group> : null}
+			{/* iptal çarpıları: yan duvar düzleminde iki kırmızı çubuk */}
+			{(p.iptal ?? []).flatMap((x, i) => {
+				const u = yumusat(ara(sn, [x.t, x.t + 0.4], [0, 1])) * ara(sn, [x.t + 1.1, x.t + 1.5], [1, 0]);
+				if (u <= 0.01) return [];
+				const yerler: {y: number; z: number; s: number}[] = x.tur === 'kapi' ? [{y: 1.2, z: EV_D / 2 - 1.1, s: 1.3}] : x.tur === 'menfez' ? [{y: 0.71, z: -EV_D / 2 + 1.3, s: 0.6}] : sagCamlar(aPencere0, EV_D).map((c) => ({y: c.y + c.h / 2, z: -c.u, s: Math.max(c.w, c.h) * 1.05}));
+				return yerler.flatMap((q, j) => [1, -1].map((s) => (
+					<group key={'ip' + i + '-' + j + s} position={[-uzA + 0.12, q.y, q.z]} rotation={[(s * Math.PI) / 4, 0, 0]} userData={{denetim: {disi: true}}}>
+						<Kutu b={[0.03, 0.1, q.s * 1.35 * u]} k={[0, -0.05, 0]} renk={RENK.kirmizi} cizgi={0} golgeAt={false} denetim={{disi: true}} />
+					</group>
+				)));
+			})}
+			{/* sprinkler: A'nın yan duvarının üst kenarında boru ve başlıklar */}
+			{p.sprinkler ? (() => {
+				const u = yumusat(ara(sn, [p.sprinkler.t, p.sprinkler.t + 0.6], [0, 1]));
+				if (u <= 0.01) return null;
+				return <group userData={{denetim: {disi: true}}}>
+					<Kutu b={[0.06, 0.06, (EV_D - 0.6) * u]} k={[-uzA + 0.06, ESKI_EV_H - 0.45, 0]} renk="#c8372d" cizgi={0} golgeAt={false} denetim={{disi: true}} />
+					{[-1.9, 0, 1.9].map((z, j) => (
+						<group key={j} position={[-uzA + 0.1, ESKI_EV_H - 0.62, z]} scale={[u, u, u]}>
+							<Kutu b={[0.08, 0.16, 0.08]} k={[0, 0, 0]} renk="#b8341f" cizgi={0} golgeAt={false} denetim={{disi: true}} />
+							<Kutu b={[0.2, 0.03, 0.2]} k={[0, -0.03, 0]} renk="#d9d4c8" cizgi={0} golgeAt={false} denetim={{disi: true}} />
+						</group>
+					))}
+				</group>;
+			})() : null}
+			{/* açılan yan pencere: A'nın ilk yan camının kanadı dışa döner */}
+			{p.bakis?.ac !== undefined && yanCam[0] ? (() => {
+				const c = yanCam[0];
+				const a = yumusat(ara(sn, [p.bakis!.ac!, p.bakis!.ac! + 0.7], [0, 1])) * 1.15;
+				return <group position={[-uzA + 0.04, c.y, -c.u - c.w / 2]} rotation={[0, -a, 0]} userData={{denetim: {disi: true}}}>
+					<Kutu b={[0.05, c.h, c.w]} k={[0, 0, c.w / 2]} renk="#cfe0ea" cizgi={0.6} golgeAt={false} opak={0.85} denetim={{disi: true}} />
+				</group>;
+			})() : null}
 			{/* komşunun mutfak penceresinde sıcak ışık */}
 			{p.b?.mutfak ? <Kutu b={[0.03, 0.9, 0.7]} k={[uzB - 0.04, 3.4, 0.6]} renk="#f0c977" cizgi={0} golgeAt={false} denetim={{disi: true}} /> : null}
 			{/* yan duvar panelleri: A'nın sağ yan duvarının hemen önünde ince levhalar */}
@@ -191,8 +252,14 @@ export const YanBahce: SahneBilesen<YanBahceP> = ({sn, sure, p, kamera}) => {
 			{p.bakis && sn >= p.bakis.t && (p.bakis.bitis === undefined || sn < p.bakis.bitis + 0.4) ? (() => {
 				const u = yumusat(ara(sn, [p.bakis.t, p.bakis.t + 0.8], [0, 1]));
 				const L = (uzA + uzB) * u;
+				// duvar hedefi: çizgi A'nın (açılan) ilk yan camının ortasından çıkar, B'nin penceresiz sidinginde biter
+				const c0 = yanCam[0];
+				const duvar = p.bakis.hedef === 'duvar' && c0;
+				const y = duvar ? c0.y + c0.h / 2 : 3.6;
+				const z = duvar ? -c0.u : 0.6;
 				return <group userData={{denetim: {disi: true}}}>
-					{Array.from({length: Math.max(1, Math.floor(L / 0.25))}, (_, i) => <Kutu key={'bk' + i} b={[0.14, 0.04, 0.04]} k={[-uzA + 0.1 + i * 0.25, 3.6, 0.6]} renk={RENK.kirmizi} cizgi={0} golgeAt={false} denetim={{disi: true}} />)}
+					{Array.from({length: Math.max(1, Math.floor(L / 0.25))}, (_, i) => <Kutu key={'bk' + i} b={[0.14, 0.04, 0.04]} k={[-uzA + 0.1 + i * 0.25, y, z]} renk={RENK.kirmizi} cizgi={0} golgeAt={false} denetim={{disi: true}} />)}
+					{duvar && u > 0.97 ? <Kutu b={[0.03, 0.5, 0.5]} k={[uzB - 0.03, y - 0.25, z]} renk="#e7b3a9" cizgi={0.5} golgeAt={false} opak={0.85} denetim={{disi: true}} /> : null}
 				</group>;
 			})() : null}
 			{/* yol önde */}

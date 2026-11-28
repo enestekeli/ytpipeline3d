@@ -2324,6 +2324,24 @@
    }
   },
   {
+   "ad": "noktaHarita-sehir",
+   "tip": "noktaHarita",
+   "p": {
+    "harita": "sehir",
+    "bolgeler": [
+     {
+      "t": 0.6,
+      "etiket": "Houston"
+     },
+     {
+      "halka": true,
+      "t": 2,
+      "etiket": "Inside the Loop"
+     }
+    ]
+   }
+  },
+  {
    "ad": "pafta-1",
    "tip": "pafta",
    "p": {
@@ -3586,6 +3604,47 @@
    }
   },
   {
+   "ad": "oranCubugu-sonra",
+   "tip": "oranCubugu",
+   "p": {
+    "ev": "besik",
+    "baslik": "Lot share of the sales price",
+    "yil": "2017",
+    "parcalar": [
+     {
+      "ad": "Finished lot",
+      "oran": 20,
+      "t": 0.5
+     },
+     {
+      "ad": "Construction",
+      "oran": 56,
+      "t": 1.4
+     },
+     {
+      "ad": "Other",
+      "oran": 24,
+      "t": 2.2
+     }
+    ],
+    "sonra": {
+     "t": 4,
+     "yil": "2024",
+     "parcalar": [
+      {
+       "oran": 13
+      },
+      {
+       "oran": 64
+      },
+      {
+       "oran": 23
+      }
+     ]
+    }
+   }
+  },
+  {
    "ad": "odaKesit-1",
    "tip": "odaKesit",
    "p": {
@@ -4195,6 +4254,53 @@
    }
   },
   {
+   "ad": "grafikLevha-seriler",
+   "tip": "grafikLevha",
+   "p": {
+    "baslik": "Large metro areas, 2012–2019",
+    "xler": [
+     "2012",
+     "2019"
+    ],
+    "nitel": true,
+    "seriler": [
+     {
+      "ad": "Land prices",
+      "degerler": [
+       100,
+       175
+      ],
+      "t": 0.6,
+      "sure": 2.2
+     },
+     {
+      "ad": "House prices",
+      "degerler": [
+       100,
+       135
+      ],
+      "t": 1.6,
+      "sure": 2.2
+     }
+    ],
+    "ikinci": {
+     "t": 5.5,
+     "baslik": "Smaller metro areas",
+     "seriler": [
+      {
+       "ad": "Land share of value",
+       "degerler": [
+        100,
+        82
+       ],
+       "t": 6,
+       "sure": 2.2
+      }
+     ]
+    }
+   }
+  },
+  {
    "ad": "sayac-tekil",
    "tip": "sayac",
    "p": {
@@ -4232,6 +4338,40 @@
      }
     ],
     "parcacik": "su"
+   }
+  },
+  {
+   "ad": "katmanYakin-ates",
+   "tip": "katmanYakin",
+   "p": {
+    "katmanlar": [
+     {
+      "ad": "Siding",
+      "k": 0.012
+     },
+     {
+      "ad": "Sheathing",
+      "k": 0.012
+     },
+     {
+      "ad": "Stud bay",
+      "k": 0.09
+     },
+     {
+      "ad": "Type X drywall",
+      "k": 0.016
+     },
+     {
+      "ad": "Type X drywall",
+      "k": 0.016
+     }
+    ],
+    "ates": {
+     "t": 0.8,
+     "sure": 3,
+     "etiket": "Holds for 1 hour",
+     "tEtiket": 3.5
+    }
    }
   },
   {
@@ -4521,6 +4661,37 @@
    }
   },
   {
+   "ad": "sokak-teras",
+   "tip": "sokak",
+   "p": {
+    "evler": [
+     "kutu",
+     "kutu",
+     "egimli",
+     "kutu"
+    ],
+    "aralik": 2.2,
+    "karsi": [
+     {
+      "tip": "teras",
+      "adet": 6
+     }
+    ],
+    "etiketler": [
+     {
+      "t": 0.8,
+      "n": "ev2-yan",
+      "metin": "Separate houses"
+     },
+     {
+      "t": 2.2,
+      "n": "karsi1-on",
+      "metin": "English terrace"
+     }
+    ]
+   }
+  },
+  {
    "ad": "parselPlan-olcu",
    "tip": "parselPlan",
    "p": {
@@ -4544,6 +4715,117 @@
      "t": 4.5,
      "genislik": 7.4,
      "derinlik": 9
+    }
+   }
+  },
+  {
+   "ad": "parselPlan-olcek",
+   "tip": "parselPlan",
+   "p": {
+    "parsel": {
+     "genislik": 15.24,
+     "derinlik": 30.48
+    },
+    "olcu": "5,000 sq ft",
+    "t0": 0.5,
+    "daralma": {
+     "t": 1.8,
+     "genislik": 10.67,
+     "derinlik": 30.48,
+     "olcu": "3,500 sq ft"
+    },
+    "yerine": {
+     "t": 5,
+     "adet": 4,
+     "etiket": "4 townhouses"
+    }
+   }
+  },
+  {
+   "ad": "parselPlan-bahce",
+   "tip": "parselPlan",
+   "p": {
+    "parsel": {
+     "genislik": 20,
+     "derinlik": 36
+    },
+    "t0": 0.4,
+    "bahceOgeleri": [
+     {
+      "tur": "salincak",
+      "t": 1.2,
+      "etiket": "Swing set"
+     },
+     {
+      "tur": "kulube",
+      "t": 2,
+      "etiket": "Shed"
+     },
+     {
+      "tur": "yanYol",
+      "t": 2.8,
+      "etiket": "Side path"
+     }
+    ]
+   }
+  },
+  {
+   "ad": "parselPlan-siniflar",
+   "tip": "parselPlan",
+   "p": {
+    "t0": 0.4,
+    "siniflar": [
+     {
+      "etiket": "Country lot",
+      "genislik": 42,
+      "derinlik": 52
+     },
+     {
+      "etiket": "Quarter acre",
+      "genislik": 24,
+      "derinlik": 40
+     },
+     {
+      "etiket": "New lot",
+      "genislik": 14,
+      "derinlik": 24
+     }
+    ],
+    "bahceOgeleri": [
+     {
+      "tur": "salincak",
+      "t": 2,
+      "etiket": "Swing set"
+     },
+     {
+      "tur": "kulube",
+      "t": 2.5,
+      "etiket": "Shed"
+     },
+     {
+      "tur": "yanYol",
+      "t": 3
+     }
+    ],
+    "incel": {
+     "t": 5,
+     "parsel": 2,
+     "etiket": "Thinning out"
+    }
+   }
+  },
+  {
+   "ad": "parselPlan-ortak",
+   "tip": "parselPlan",
+   "p": {
+    "ortakAlan": {
+     "adet": 4,
+     "t0": 0.4,
+     "etiket": "Small lots",
+     "alan": {
+      "t": 2.2,
+      "etiket": "Shared open space"
+     }
     }
    }
   },
@@ -4792,6 +5074,102 @@
     "oran": {
      "t": 1.8
     }
+   }
+  },
+  {
+   "ad": "yanBahce-duvarBakis",
+   "tip": "yanBahce",
+   "p": {
+    "a": {
+     "uzaklik": 4,
+     "pencereler": {
+      "sag": "az"
+     }
+    },
+    "b": {
+     "uzaklik": 4
+    },
+    "bakis": {
+     "t": 1.2,
+     "ac": 0.8,
+     "hedef": "duvar"
+    },
+    "etiketler": [
+     {
+      "t": 2.4,
+      "n": "b-yan",
+      "metin": "Neighbor siding"
+     }
+    ]
+   }
+  },
+  {
+   "ad": "yanBahce-sprinkler",
+   "tip": "yanBahce",
+   "p": {
+    "a": {
+     "uzaklik": 4
+    },
+    "b": {
+     "uzaklik": 4
+    },
+    "bantlar": [
+     {
+      "bas": 0,
+      "son": 5,
+      "t": 0.6,
+      "etiket": "Fire-rated",
+      "renk": "kirmizi",
+      "sonra": {
+       "t": 3.2,
+       "son": 3,
+       "etiket": "With sprinklers"
+      }
+     }
+    ],
+    "sprinkler": {
+     "t": 2.2,
+     "etiket": "Sprinklers"
+    }
+   }
+  },
+  {
+   "ad": "yanBahce-iptal",
+   "tip": "yanBahce",
+   "p": {
+    "a": {
+     "uzaklik": 2.5,
+     "yanAcikliklar": {
+      "kapi": true,
+      "menfez": true
+     }
+    },
+    "b": {
+     "uzaklik": 4
+    },
+    "bantlar": [
+     {
+      "bas": 0,
+      "son": 3,
+      "t": 0.5,
+      "etiket": "0-3 ft",
+      "renk": "kirmizi"
+     }
+    ],
+    "iptal": [
+     {
+      "t": 1.8,
+      "tur": "pencere"
+     },
+     {
+      "t": 2.6,
+      "tur": "kapi"
+     },
+     {
+      "t": 3.4,
+      "tur": "menfez"
+     }
+    ]
    }
   },
   {
