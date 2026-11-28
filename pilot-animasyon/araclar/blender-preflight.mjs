@@ -32,7 +32,8 @@ export function metadataDenetle(s,m,{guvenliAlanlar=[],altyazi=false}={}){
   }
   return [...sorunlar.values()];
 }
-export async function blenderPreflight(plan,{haritaYolu,blender=process.env.YT_BLENDER_EXE||'blender',kimlik,run=blenderSahneRender,prova=false,guvenliAlanlar=[],log=()=>{}}={}){
+export async function blenderPreflight(plan,{haritaYolu,blender=process.env.YT_BLENDER_EXE||'blender',kimlik,run=blenderSahneRender,prova=false,guvenliAlanlar=[],cacheKok,log=()=>{}}={}){
+  const ck=cacheKok?{cacheKok}:{};
   const sahneler=plan.sahneler.filter(s=>s.tip==='blender'),hatalar=[],uyarilar=[],rapor=[];
   if(!sahneler.length)return {ok:true,hatalar,uyarilar,sahneler:rapor};
   if(!haritaYolu)throw Error('Blender manifest haritası gerekli');
@@ -47,7 +48,7 @@ export async function blenderPreflight(plan,{haritaYolu,blender=process.env.YT_B
   }
   kimlik=kimlik||await blenderKimligi(blender);
   for(const {s,manifest,m} of isler){
-    const r=await run({manifest,profil:'metadata',blender,kimlik,log});
+    const r=await run({manifest,profil:'metadata',blender,kimlik,log,...ck});
     const veri={...await oku(r.capalar),bas:m.bas,son:m.son};
     const sorun=metadataDenetle(s,veri,{guvenliAlanlar,altyazi:plan.altyazi===true});
     rapor.push({id:s.id,metadata:r.capalar,anahtar:r.anahtar,kare:veri.kareler.length,sorun,provalar:[]});
@@ -58,7 +59,7 @@ export async function blenderPreflight(plan,{haritaYolu,blender=process.env.YT_B
   if(prova&&!hatalar.length)for(const [i,{manifest,m}] of isler.entries()){
     const ks=[...new Set([.15,.5,.85].map(x=>m.bas+Math.round((m.son-m.bas)*x)))];
     for(const k of ks){
-      const r=await run({manifest,profil:'kare',bas:k,son:k,blender,kimlik,log});
+      const r=await run({manifest,profil:'kare',bas:k,son:k,blender,kimlik,log,...ck});
       rapor[i].provalar.push({k,dosya:path.join(r.dizin,'k_'+String(k).padStart(4,'0')+'.jpg'),anahtar:r.anahtar});
     }
   }

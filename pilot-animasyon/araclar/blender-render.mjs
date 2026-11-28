@@ -6,10 +6,13 @@ import {createHash} from 'node:crypto';
 import {createReadStream} from 'node:fs';
 import {spawn} from 'node:child_process';
 import {fileURLToPath, pathToFileURL} from 'node:url';
+import {jpegDogrula,jpegCozDogrula} from './blender-jpeg.mjs';
 
 const KOK = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const BLENDER = path.resolve(KOK, '../blender');
+// Varsayılan üretim kökü korunur; test yardımcısı YT_BLENDER_CACHE ya da cacheKok ile ayrı köke yazar.
 const CACHE = path.join(KOK, '.render-cache', 'blender');
+const varsayilanCache = () => process.env.YT_BLENDER_CACHE ? path.resolve(process.env.YT_BLENDER_CACHE) : CACHE;
 const SURUM = 1;
 const sha = async (yol) => {
   const h = createHash('sha256');
@@ -71,6 +74,8 @@ async function kaynaklar(kok,mod) {
   const out={};
   for(const ad of [...new Set(adlar)].sort()) out[ad]=await sha(path.join(kok,ad));
   out['node-runner']=await sha(fileURLToPath(import.meta.url));
+  // Çıktı doğrulaması kuralları değişince cache yeniden kurulur.
+  out['node-jpeg']=await sha(fileURLToPath(new URL('./blender-jpeg.mjs',import.meta.url)));
   return out;
 }
 
@@ -153,7 +158,7 @@ async function ciktiDogrula(dizin,girdi) {
     ||!Array.isArray(c.kareler)||c.kareler.length!==ayar.son-ayar.bas+1) throw new Error('çapa çıktı profili/aralığı hatalı');
   const adlar=capalar||Object.keys(c.kareler[0]?.capalar||{}).sort();
   if(!adlar.length) throw new Error('çapa çıktısı boş');
-  const dosyalar={'capalar.json':await sha(path.join(dizin,'capalar.json'))};
+  const dosyalar={'capalar.json':await sha(path.join(dizin,'capalar.json'))},coz=[];
   for(let k=ayar.bas;k<=ayar.son;k++){
     const r=c.kareler[k-ayar.bas];
     if(r?.k!==k||!r.capalar||JSON.stringify(Object.keys(r.capalar).sort())!==JSON.stringify(adlar))
@@ -164,16 +169,14 @@ async function ciktiDogrula(dizin,girdi) {
     }
     if(ayar.profil!=='metadata'){
       const ad=kareAdi(k),yol=path.join(dizin,ad);
-      const f=await fs.open(yol,'r');
-      try {
-        const st=await f.stat(),buf=Buffer.alloc(4);
-        if(st.size<4) throw new Error('boş JPEG: '+ad);
-        await f.read(buf,0,2,0);await f.read(buf,2,2,st.size-2);
-        if(!buf.equals(Buffer.from([255,216,255,217]))) throw new Error('JPEG imzası hatalı: '+ad);
-      } finally {await f.close();}
-      dosyalar[ad]=await sha(yol);
+      // İmza + gerçek piksel boyutu; hash doğrulanan baytlardan.
+      const b=await jpegDogrula(yol,ayar.genislik,ayar.yukseklik,ad);
+      dosyalar[ad]=createHash('sha256').update(b).digest('hex');
+      coz.push({yol,ad,b});
     }
   }
+  // Gerçek çözme: bütün kareler tek FFmpeg sürecinde (yalnız başlığı geçerli kabuklar cache'e giremez).
+  if(coz.length)await jpegCozDogrula(coz);
   return dosyalar;
 }
 async function gecerli(dizin,girdi){
@@ -194,7 +197,7 @@ async function kilitAl(yol,timeoutMs){
 }
 
 export async function blenderSahneRender(secenekler) {
-  const {blender=process.env.YT_BLENDER_EXE||'blender',cacheKok=CACHE,kaynakKok=BLENDER,
+  const {blender=process.env.YT_BLENDER_EXE||'blender',cacheKok=varsayilanCache(),kaynakKok=BLENDER,
     run=calistir,timeoutMs=30*60_000,kilitTimeoutMs=30*60_000,log=()=>{}}=secenekler;
   const kimlik=secenekler.kimlik||await blenderKimligi(blender,run);
   const opts={...secenekler,kimlik,kaynakKok};

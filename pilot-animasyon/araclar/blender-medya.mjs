@@ -5,6 +5,7 @@ import os from 'node:os';
 import {createHash} from 'node:crypto';
 import {createReadStream} from 'node:fs';
 import {blenderSahneRender,blenderKimligi} from './blender-render.mjs';
+import {jpegDogrula,jpegCozDogrula} from './blender-jpeg.mjs';
 
 const oku=async p=>JSON.parse((await fs.readFile(p,'utf8')).replace(/^\uFEFF/,''));
 const sha=async p=>{const h=createHash('sha256');for await(const b of createReadStream(p))h.update(b);return h.digest('hex');};
@@ -47,17 +48,31 @@ function etiketDogrula(s,adlar){
   }
 }
 
-async function resimKopyala(kaynak,hedef){
+// Kopya, doğrulanan baytların kendisinden yazılır: boyut kontrolü ile kopya arasında dosya değişemez.
+async function resimKopyala(kaynak,hedef,genislik,yukseklik){
   const stat=await fs.stat(kaynak);
   if(!stat.isFile()||stat.size<4)throw Error('Blender kare eksik: '+kaynak);
-  await fs.copyFile(kaynak,hedef);
-  const f=await fs.open(hedef,'r');
-  try{
-    const b=Buffer.alloc(4);
-    await f.read(b,0,2,0);await f.read(b,2,2,stat.size-2);
-    if(!b.equals(Buffer.from([255,216,255,217])))throw Error('Blender JPEG geçersiz: '+kaynak);
-  }finally{await f.close();}
-  return sha(hedef);
+  const b=await jpegDogrula(kaynak,genislik,yukseklik,kaynak);
+  await fs.writeFile(hedef,b);
+  return createHash('sha256').update(b).digest('hex');
+}
+
+/** Viewport önizlemesi: kapsam/sıra/çapa (medyaDogrula) + her JPEG'in gerçek boyutu.
+ *  Yardımcı (blender-is.js) imza üretmeden önce de aynı kontrolü kullanır. */
+export async function onizlemeDogrula(v,kok,sure,{capalar}={}){
+  const adlar=medyaDogrula(v,sure,'taslak');
+  if(capalar&&JSON.stringify([...capalar].sort())!==JSON.stringify(adlar))throw Error('viewport çapaları manifestle uyuşmuyor');
+  const gor=new Set(),ogeler=[];
+  for(const k of v.kareler){
+    const ad=k.dosya;
+    if(typeof ad!=='string'||!/^[-A-Za-z0-9_.]+\.jpg$/i.test(ad)||ad.startsWith('.')||gor.has(ad))throw Error('viewport JPEG adı geçersiz');
+    gor.add(ad);
+    const yol=path.join(kok,ad);
+    ogeler.push({yol,ad,b:await jpegDogrula(yol,v.genislik,v.yukseklik,ad)});
+  }
+  // Başlık/yapı her karede; gerçek çözme bütün kareler için tek FFmpeg sürecinde.
+  await jpegCozDogrula(ogeler);
+  return adlar;
 }
 
 async function onizlemeOku(yol){
@@ -70,7 +85,7 @@ async function onizlemeOku(yol){
 // Göreli yollar haritanın dizinine göre çözülür; plan dosyası keyfi dosya yolları veremez.
 export async function blenderMedyaHazirla(plan,{profil='final',haritaYolu,publicKok,
   blender=process.env.YT_BLENDER_EXE||'blender',genislik=1920,yukseklik=1080,
-  run=blenderSahneRender,kimlik,kimlikOku=blenderKimligi,log=()=>{}}={}){
+  run=blenderSahneRender,kimlik,kimlikOku=blenderKimligi,cacheKok,log=()=>{}}={}){
   const sahneler=plan.sahneler.filter(s=>s.tip==='blender');
   if(!sahneler.length)return {plan,publicDir:undefined,temizle:async()=>{},hit:0,miss:0};
   if(!['taslak','final'].includes(profil)||!haritaYolu||!publicKok)throw Error('Blender medya haritası gerekli');
@@ -101,7 +116,7 @@ export async function blenderMedyaHazirla(plan,{profil='final',haritaYolu,public
         if(!tam(m.fps,1,120)||m.fps!==plan.fps||!tam(m.bas,1,999999)||!tam(m.son,m.bas,999999)||
           m.son-m.bas+1!==Math.round(s.sure*m.fps))throw Error('Blender kilit süresi/FPS planla eşleşmiyor: '+s.id);
         etiketDogrula(s,Object.keys(m.capalar||{}));
-        const r=await run({manifest:yol,profil:'final',blender,kimlik,genislik,yukseklik,log});
+        const r=await run({manifest:yol,profil:'final',blender,kimlik,genislik,yukseklik,log,...(cacheKok?{cacheKok}:{})});
         if(r.hit)hit++;else miss++;
         const c=await oku(r.capalar);
         v={...c,bas:r.bas,son:r.son};kok=await fs.realpath(r.dizin);cacheAnahtari=r.anahtar;
@@ -113,15 +128,18 @@ export async function blenderMedyaHazirla(plan,{profil='final',haritaYolu,public
       const d=path.join(medyaKok,s.id);
       await fs.mkdir(d);
       const hashes=[];
-      const kareler=[];
+      const kareler=[],kopyalar=[];
       for(const k of v.kareler){
         const ad=profil==='final'?kareAdi(k.k):k.dosya;
         if(typeof ad!=='string'||!/^[-A-Za-z0-9_.]+\.jpg$/i.test(ad)||ad.startsWith('.'))throw Error('viewport JPEG adı geçersiz');
         const kaynak=await fs.realpath(path.join(kok,ad));
         if(path.dirname(kaynak)!==kok)throw Error('Blender kare medya klasörü dışında');
-        hashes.push(await resimKopyala(kaynak,path.join(d,kareAdi(k.k))));
+        const hedef=path.join(d,kareAdi(k.k));
+        hashes.push(await resimKopyala(kaynak,hedef,v.genislik,v.yukseklik));
+        kopyalar.push({yol:hedef,ad});
         kareler.push({k:k.k,capalar:k.capalar});
       }
+      await jpegCozDogrula(kopyalar);
       const meta={fps:v.fps,genislik:v.genislik,yukseklik:v.yukseklik,bas:v.bas,son:v.son,kareler};
       await fs.writeFile(path.join(d,'capalar.json'),JSON.stringify(meta));
       const ozet=hash({cacheAnahtari,meta,hashes});

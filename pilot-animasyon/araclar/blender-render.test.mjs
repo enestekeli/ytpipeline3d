@@ -7,6 +7,21 @@ import {createHash} from 'node:crypto';
 import {cacheGirdisi,blenderSahneRender,blenderSahneleriniHazirla,blenderKimligi} from './blender-render.mjs';
 
 const hash=b=>createHash('sha256').update(b).digest('hex');
+// Gerçek SOF0 başlıklı en küçük JPEG (boyut doğrulaması gerçek ayrıştırıcıdan geçer).
+import {execFileSync} from 'node:child_process';
+// Gerçek JPEG fixture: boyut başına bir kez FFmpeg ile üretilir (piksel verisi çözülebilir).
+// ek baytlar geçerli bir COM segmentine yazılır: içerik/hash benzersiz olur, görüntü çözülebilir kalır.
+const _jpgTaban=new Map();
+const jpg=(w,h,ek=[])=>{
+  const k=w+'x'+h;
+  if(!_jpgTaban.has(k))_jpgTaban.set(k,execFileSync(process.env.FFMPEG||'ffmpeg',['-v','error','-f','lavfi','-i','color=c=gray:s='+k,'-frames:v','1','-f','image2pipe','-c:v','mjpeg','-'],{maxBuffer:64<<20}));
+  const t=_jpgTaban.get(k),c=Buffer.from(ek.map(x=>x&255));
+  return Buffer.concat([t.subarray(0,2),Buffer.from([255,254,(c.length+2)>>8,(c.length+2)&255]),c,t.subarray(2)]);
+};
+// Yalnız başlık (SOF/EOI) taşıyan, piksel verisi olmayan kabuk: reddedilmeli.
+const jpgKabuk=(w,h)=>Buffer.from([255,216,255,192,0,17,8,h>>8,h&255,w>>8,w&255,3,1,34,0,2,17,1,3,17,1,255,217]);
+// Tarama verisi bozulmuş JPEG: başlık/yapı geçer, gerçek çözme düşmeli.
+const jpgBozuk=(w,h)=>{const x=Buffer.from(jpg(w,h,[42]));const s=x.indexOf(Buffer.from([255,218]));const L=x.readUInt16BE(s+2);for(let i=s+2+L+8;i<x.length-2;i++)x[i]=(i*37)&0xfe;return x;};
 const yaz=(p,v)=>fs.writeFile(p,JSON.stringify(v));
 async function fixture(t){
   const root=await fs.mkdtemp(path.join(os.tmpdir(),'yt-blender-'));
@@ -29,7 +44,7 @@ async function fixture(t){
     const kareler=[];
     for(let k=bas;k<=son;k++){
       kareler.push({k,capalar:{'isitici.valf':{x:100,y:200,derinlik:2,gorunur:true}}});
-      if(profil!=='metadata')await fs.writeFile(path.join(c,'k_'+String(k).padStart(4,'0')+'.jpg'),Buffer.from([255,216,1,2,255,217]));
+      if(profil!=='metadata')await fs.writeFile(path.join(c,'k_'+String(k).padStart(4,'0')+'.jpg'),jpg(Number(al('genislik')),Number(al('yukseklik')),[1,2]));
     }
     await yaz(path.join(c,'capalar.json'),{fps:30,genislik:Number(al('genislik')),yukseklik:Number(al('yukseklik')),kareler});
     return 'SONUC:'+JSON.stringify({ok:true,kare:son-bas+1,profil});
@@ -86,7 +101,7 @@ test('eksik ve bozuk kareler yeniden üretilir',async t=>{
   const f=await fixture(t),a=await blenderSahneRender(f.opts);
   await fs.unlink(path.join(a.dizin,'k_0002.jpg'));
   assert.equal((await blenderSahneRender(f.opts)).hit,false);
-  await fs.writeFile(path.join(a.dizin,'k_0002.jpg'),Buffer.from([255,216,9,9,255,217]));
+  await fs.writeFile(path.join(a.dizin,'k_0002.jpg'),jpg(1920,1080,[9,9]));
   assert.equal((await blenderSahneRender(f.opts)).hit,false);
   assert.equal(f.sayac(),3);
 });
@@ -168,4 +183,33 @@ test('HDRI asset cache invalidation', async t => {
   assert.notEqual(a.anahtar, b.anahtar);
 
   assert.equal((await cacheGirdisi(f.opts)).anahtar, locked.anahtar);
+});
+
+test('cache çıktısı gerçek JPEG boyutuyla doğrulanır (yanlış çözünürlük yayımlanmaz, HIT yeniden çizilir)',async t=>{
+  const f=await fixture(t);
+  // koşucu yanlış çözünürlüklü kare üretirse cache yayımlanmaz
+  const kotu=async(exe,args)=>{const o=await f.run(exe,args);if(args[0]!=='--version'){const c=args[args.indexOf('--cikti')+1];await fs.writeFile(path.join(c,'k_0002.jpg'),jpg(960,540));}return o;};
+  await assert.rejects(blenderSahneRender({...f.opts,run:kotu}),/çözünürlüğü 960x540, beklenen 1920x1080/);
+  const a=await blenderSahneRender(f.opts);assert.equal(a.hit,false);
+  // yayımlanmış cache'te kare yanlış boyuta dönerse HIT sayılmaz
+  await fs.writeFile(path.join(a.dizin,'k_0002.jpg'),jpg(320,180));
+  assert.equal((await blenderSahneRender(f.opts)).hit,false);
+});
+test('Faz 10D.2: başlığı geçerli ama piksel verisi olmayan ya da çözülemeyen kare cache\'e girmez',async t=>{
+  const f=await fixture(t);
+  const bozan=b=>async(exe,args)=>{const o=await f.run(exe,args);if(args[0]!=='--version'){const c=args[args.indexOf('--cikti')+1];await fs.writeFile(path.join(c,'k_0002.jpg'),b);}return o;};
+  await assert.rejects(blenderSahneRender({...f.opts,run:bozan(jpgKabuk(1920,1080))}),/JPEG geçersiz \(JPEG tarama verisi yok\)/);
+  await assert.rejects(blenderSahneRender({...f.opts,run:bozan(jpgBozuk(1920,1080))}),/JPEG çözülemedi/);
+  const a=await blenderSahneRender(f.opts);assert.equal(a.hit,false);
+  // yayımlanmış cache'te kare çözülemez hale gelirse HIT sayılmaz, yeniden çizilir
+  await fs.writeFile(path.join(a.dizin,'k_0002.jpg'),jpgBozuk(1920,1080));
+  assert.equal((await blenderSahneRender(f.opts)).hit,false);
+  assert.equal((await blenderSahneRender(f.opts)).hit,true);
+});
+test('YT_BLENDER_CACHE yalnız açıkça verilince ayrı köke yazar',async t=>{
+  const f=await fixture(t),ayri=path.join(f.root,'test-cache');
+  const {cacheKok,...opts}=f.opts;
+  process.env.YT_BLENDER_CACHE=ayri;t.after(()=>{delete process.env.YT_BLENDER_CACHE;});
+  const r=await blenderSahneRender(opts);
+  assert.equal(path.dirname(r.dizin),path.resolve(ayri));
 });

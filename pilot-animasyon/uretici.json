@@ -14,7 +14,8 @@
     "araclar/kaynak-surum.mjs",
     "araclar/render-cache-girdi.mjs",
     "araclar/blender-medya.mjs",
-    "araclar/blender-render.mjs"
+    "araclar/blender-render.mjs",
+    "araclar/blender-jpeg.mjs"
   ],
   "katalog": "src/bina-kit/KATALOG.md",
   "gorselSozluk": "araclar/gorsel-sozluk.json",

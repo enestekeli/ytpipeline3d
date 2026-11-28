@@ -9,7 +9,7 @@
     "blender": {
       "command": "uvx",
       "args": [
-        "mcp-for-blender"
+        "mcp-for-blender==2.3.3"
       ]
     }
   }

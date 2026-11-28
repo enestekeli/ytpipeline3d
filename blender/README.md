@@ -232,3 +232,73 @@ bpy/Eevee ile doğrulanmadan eşdeğerlik veya üretim kalitesi iddia edilmez.
 Saf Python mimari smoke testi kapalı çatı ağlarının kenarlarını, pozitif
 ölçüleri, sokak ev sayılarını ve çapa sözleşmesini denetler; bpy çağrılarını
 taklit eder, fiziksel kesişim veya görsel kalite kanıtı değildir.
+
+## 11. MCP güvenliği ve iş akışı sertleştirmesi (Faz 10D.1)
+
+**Sabitlenen sürümler** (2026-11-28, bu makinede doğrulandı):
+
+| Bileşen | Sürüm | SHA-256 |
+|---|---|---|
+| MCP sunucusu (`uvx`) | `mcp-for-blender==2.3.3` (`.mcp.json`) | — (PyPI paketi; uv önbelleği) |
+| Blender eklentisi `blender_mcp.py` | bl_info 2.0, protokol 16 | `8f94e20bce81ca83a0b422d931cc4271cc0740f60eeac6bc812ed2b85ce9dda4` |
+
+Eklenti yolu: `%APPDATA%\Blender Foundation\Blender\5.2\scripts\addons\blender_mcp.py`.
+Sürüm değişince SHA'yı yeniden hesapla ve bu tabloyu güncelle; değişmemiş bir eklentiyle MCP'yi başlat.
+
+**Açık risk — kimlik doğrulama yok.** Eklenti `127.0.0.1:9876` portunu dinler ve gelen her
+JSON komutunu kimlik sormadan çalıştırır; `execute_code` aynı kullanıcı yetkisiyle keyfi Python
+çalıştırır (Faz 10D T13'te ham TCP ile kanıtlandı). Eklentide anahtar/jeton desteği yoktur
+(`BlenderMCPServer._handle_client`). Önüne kimlik doğrulamalı bir proxy koymak ham porta
+doğrudan erişimi kesmez; eklentiyi değiştirmeden gerçek bir kapatma yolu yoktur. Bu yüzden:
+
+- MCP sunucusunu **yalnız BLENDER_KURULUM sırasında** başlat (N paneli → Connect); kurulum ve
+  kilitleme bitince **Disconnect**. Eklentinin otomatik başlatma seçeneğini kapalı tut.
+- Eklenti tercihlerinde dinleme adresi `localhost` kalmalı; `0.0.0.0` yazılmamalı.
+- Blender MCP açıkken bilinmeyen yazılım çalıştırma; üretim makinesinde Blender'ı ayrı bir
+  kullanıcı hesabında çalıştırmak riski azaltır.
+
+**Sağlık / uyumluluk kontrolü.** Yardımcı yalnız TCP portuna bakmaz: `get_addon_info` komutuna gerçek
+yanıt (`status: success`) **ve** beklenen eklenti sürümü (`[2, 0]`) ile protokol numarası (`16`) ister
+(`ffmpeg-helper/blender-is.js` → `mcpSaglik`, `MCP_BEKLENEN`). Uyumsuz eklenti `acik:false` ve sebep döner.
+Eklenti güncellenip yeniden doğrulanırsa paket ayarında `blender.mcpSurum` / `blender.mcpProtokol` ile
+değiştirilebilir. **Bu kontrol kimlik doğrulaması değildir**; yukarıdaki açık risk sürer.
+`blender_durum` / `blender_sahneleri` yanıtında `mcp` alanı sonucu ve sebebi gösterir.
+
+**Doğrulama kuralları (yardımcı tarafı).**
+- Viewport önizlemesi imza üretilmeden önce kapsam, kare sırası, çapa adları, JPEG imzası ve
+  **gerçek piksel boyutu** ile denetlenir (`blender-medya.mjs` → `onizlemeDogrula`, `blender-jpeg.mjs`).
+  Eevee cache çıktısı da gerçek boyutla doğrulanır (`blender-render.mjs` → `ciktiDogrula`).
+- JPEG iki katmanda denetlenir: segment yapısı (SOI, DQT, SOF, DHT, SOS + piksel verisi, EOI) ve gerçek
+  boyut her karede; gerçek çözme bir kare grubu için **tek FFmpeg sürecinde** (aynı içerik süreç içinde
+  bir kez). Yalnız başlık taşıyan ya da çözülemeyen kare önizlemeye, cache'e, medyaya ve provaya giremez.
+- Prova kareleri iş snapshot'ına (`blender-kilit/<imza>/prova/`) kopyalanır; onay anında ve her
+  render öncesinde SHA-256 ile doğrulanır. Değişen ya da silinen prova onayı geçersiz kılar.
+  Kayıt planın beklediği bütün kareleri (sahne × %15/%50/%85) sırayla, tekrarsız ve raporla eşleşerek taşımalı.
+- **Görsel onay belirteci kaynak imzasından ayrıdır.** `blender_kilitle` ilk çağrıda `imza` (kaynak) ve
+  `onayImzasi` (kaynak imzası + beklenen kareler + prova SHA-256'ları) döner; onay ikinci çağrıda
+  `onay_imzasi = onayImzasi` ile verilir. Aynı kaynaktan yeniden üretilen farklı provalar farklı belirteç
+  verir; eski belirteç yeni provayı onaylayamaz. Render kapıları (`blenderImza`) kaynak imzasıyla sürer.
+- Provalar snapshot'ta bağımsız kopyadır: render cache'i silinse de onay düşmez (yalnız snapshot'taki
+  kopya değişirse ya da silinirse düşer).
+- **Taslak video onayı MP4 içeriğine bağlıdır.** QC yapılan dosyanın SHA-256'sı durum kaydına
+  (`videoSha`) yazılır; `blendertaslakonay` dosyayı yeniden hash'ler (istekte `videoSha` verilirse eşleşmeli),
+  final onay kaydı `video` + `videoSha` taşır ve final başlatılırken taslak dosyası yeniden doğrulanır.
+  Aynı yolda değişen ya da silinen taslak final yetkisini düşürür.
+- `blenderdurum`, snapshot ya da prova bütünlüğü bozukken `hazir:true` dönmez.
+- Beklenen onay/durum uyuşmazlıkları HTTP **409**, gerçek iç hatalar **500** döner.
+- `blendersahneleri` salt okunur niyet listesidir (onay/imza hesaplamaz); onay durumu için `blenderdurum`.
+
+**Ayrı render cache kökü.** Varsayılan üretim kökü `pilot-animasyon/.render-cache/blender`
+değişmedi. Test işleri paket ayarında `blender.cacheKok` (proje köküne göre göreli ya da mutlak)
+verirse yardımcı bu kökü kullanır; alt süreçlere `YT_BLENDER_CACHE` olarak geçer.
+
+**Test helper profili (süreç düzeyi).** Test helper'ı `YT_TEST_KOK=<klasör>` ile başlatılır
+(`ffmpeg-helper/ortam.js`): yükleme kökü `<klasör>`, çıktı `<klasör>/cikti`, Blender cache
+`<klasör>/blender-cache` olur; iş paketinde `cacheKok` unutulsa bile üretim cache'ine ve İndirilenler
+klasörüne yazılmaz. `YUKLEME_DIR`, `CIKTI_DIR`, `YT_BLENDER_CACHE` açıkça verilirse önceliklidir.
+Test profili üretim portlarında (8766, 8768) başlamayı reddeder. Profil yokken üretim varsayılanları aynen kalır.
+
+**Gerçek Blender çapa testi.** `blender/test/test_capa_gercek.py` yalnız `YT_BLENDER_EXE` ve
+`YT_CAPA_BLEND` (kilitli su ısıtıcısı sahnesinin bir kopyası) açıkça verilirse koşar; varsayılan yol yoktur
+(CI'da atlanır): görünür valf çapası bütün karelerde görünür, gövdenin arkasındaki duvar noktası hiçbir
+karede görünmez olmalı.

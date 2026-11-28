@@ -2,9 +2,9 @@
   "isitici.valf": {
     "nesne": "gazValf",
     "yerel": [
-      0,
-      0,
-      0
+      0.03,
+      0.046,
+      0.03
     ]
   },
   "isitici.tp": {
