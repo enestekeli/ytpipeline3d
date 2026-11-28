@@ -30,6 +30,8 @@ export async function calistir(job, runtime) {
     await log.uyari(DURUM, "sahne planı yok — plan adımına dönüldü", { jobId: job.id });
     return;
   }
+  const blenderVar=job.kod_plan.taslak.sahneler?.some(s=>s.tip==="blender");
+  if(blenderVar&&!job.blender_kilit?.imza){job.durum="BLENDER_KURULUM";return;}
   const r = job.kod_render && typeof job.kod_render === "object" ? job.kod_render : {};
   const girdiImzasi = renderImzasi(job);
   const taslakOnayli = job.kod_taslak_onayi?.girdiImzasi === girdiImzasi;
@@ -51,6 +53,10 @@ export async function calistir(job, runtime) {
     if (!r.hazir) {
       const { derleme } = await hazirla(job, kanalAd, job.kod_plan.taslak);
       if (!derleme.ok) throw new Error("URETICI_ENGEL: KOD_PLAN_RED: " + (derleme.hatalar || []).join(" · "));
+      if(blenderVar){
+        const b=await uretici.blenderDurum(job,kanalAd);
+        if(!b.hazir||b.imza!==job.blender_kilit.imza){delete job.blender_kilit;delete job.kod_render;delete job.kod_taslak_onayi;job.durum="BLENDER_KURULUM";await state.kaydet(job);return;}
+      }
       r.hazir = true;
       r.derlemeId = derleme.derlemeId;
       r.zamanlama = { sesGecikme: derleme.ozet?.sesGecikme || 0, sesBosluklari: derleme.ozet?.sesBosluklari || [] };

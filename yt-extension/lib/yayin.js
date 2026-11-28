@@ -9,7 +9,7 @@ export function renderImzasi(job) {
   return hash({ taslak: job.kod_plan?.taslak, planRev: job.artifacts?.sahnePlani?.rev || 0,
     sesRev: job.artifacts?.ses?.rev || 0, senaryo: job.senaryo || "", anlatim: job.anlatim || "",
     altyazi: job.altyazi_srt || "", kelimeler: job.kelime_zamanlari || [],
-    uretici: job.channelSnapshot?.uretici || null });
+    uretici: job.channelSnapshot?.uretici || null, ...(job.blender_kilit?.imza?{blenderImza:job.blender_kilit.imza}:{}) });
 }
 
 export function videoOnayEngeli(job) {

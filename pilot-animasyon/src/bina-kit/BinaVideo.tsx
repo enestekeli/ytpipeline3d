@@ -12,6 +12,7 @@
  */
 import React from 'react';
 import {denetimAcik} from './denetim';
+import {BlenderSahne} from './blender-sahne';
 import {AbsoluteFill, type CalculateMetadataFunction, Sequence, useCurrentFrame, useVideoConfig} from 'remotion';
 import {GunesAcisi, KatmanYakin, ParselPlan, SinirDuzlemi, VeriIzgara} from './sahneler-a';
 import {BaslikKarti, IsaretliEv, KesitSahne, MalzemeBloklari, NoktaHarita, Sokak, VurguSira} from './sahneler-b';
@@ -33,6 +34,7 @@ import {CizimIlerleme, OrtamCtx, type OrtamTip} from '../noki/parcalar';
 type HerhangiSahne = React.FC<{sn: number; sure: number; p: any; kamera?: Anahtar[]}>;
 
 export const SAHNE_TIPLERI: Record<string, HerhangiSahne> = {
+	blender: BlenderSahne,
 	sokak: Sokak,
 	kesit: KesitSahne,
 	baslikKarti: BaslikKarti,
@@ -84,6 +86,7 @@ export const SAHNE_TIPLERI: Record<string, HerhangiSahne> = {
 const KART_TIPLERI = new Set(['baslikKarti', 'kapak', 'pafta', 'asBuilt']);
 
 export type PlanSahne = {
+	id?: string;
 	tip: string;
 	sure: number;
 	varlik?: string;

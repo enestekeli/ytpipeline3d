@@ -17,6 +17,7 @@ export function sesRuntimeTemizle(job) {
     job.kod_plan_onceki = { taslak: job.kod_plan.taslak, birimMetin: job.kod_plan.birimMetin, elle: !!job.kod_plan.elle };
   }
   delete job.kod_plan;
+  delete job.blender_kilit;
   kodRenderTemizle(job);
 }
 
@@ -46,7 +47,8 @@ export const REWIND_POLITIKASI = {
   ONAY_BEKLIYOR_BASLIK: { maliyet: "yok", hazirla(j) { delete j.secilen_basliklar; } },
   SESLENDIRME: { maliyet: "tts", hazirla(j, a) { sesRuntimeTemizle(j); j.yerel_tts_zorla = true; a.staleEt(j, "ses"); a.invalidate(j, ["ses"]); } },
   ACIKLAMA_YAZILIYOR: { maliyet: "yok", hazirla(j, a) { delete j.aciklama; delete j.bolumler; delete j.kaynakca; a.staleEt(j, "aciklama"); } },
-  SAHNE_PLANI_YAZILIYOR: { maliyet: "yok", hazirla(j, a) { if (!j.kod_plan?.elle) delete j.kod_plan; kodRenderTemizle(j); delete j.kod_taslak_onayi; if (j.artifacts?.sahnePlani) a.staleEt(j, "sahnePlani"); } },
+  SAHNE_PLANI_YAZILIYOR: { maliyet: "yok", hazirla(j, a) { if (!j.kod_plan?.elle) delete j.kod_plan; delete j.blender_kilit; kodRenderTemizle(j); delete j.kod_taslak_onayi; if (j.artifacts?.sahnePlani) a.staleEt(j, "sahnePlani"); } },
+  BLENDER_KURULUM: { maliyet: "yok", hazirla(j) { if(!j.kod_plan?.taslak?.sahneler?.some(s=>s.tip==="blender"))throw new Error("Blender sahnesi yok");delete j.blender_kilit;delete j.kod_taslak_onayi;kodRenderTemizle(j); } },
   KOD_RENDER: { maliyet: "yok", hazirla(j) { kodRenderTemizle(j); delete j.kod_taslak_onayi; } },
   ONAY_BEKLIYOR_TARAMA: { maliyet: "yok", hazirla(j) { j.elleOnay = false; } },
 };
@@ -69,6 +71,6 @@ export function adimaDon(job, hedef, artifact) {
 
 export function altyaziyaDonulebilir(job) {
   if (!job || !String(job.altyazi_srt || "").trim()) return false;
-  const son = ["ACIKLAMA_YAZILIYOR", "SAHNE_PLANI_YAZILIYOR", "KOD_RENDER", "ONAY_BEKLIYOR_TARAMA", "TAMAM"];
+  const son = ["ACIKLAMA_YAZILIYOR", "SAHNE_PLANI_YAZILIYOR", "BLENDER_KURULUM", "KOD_RENDER", "ONAY_BEKLIYOR_TARAMA", "TAMAM"];
   return son.includes(job.durum) || (job.durum === "HATA" && ["SESLENDIRME", ...son].includes(job.hata_durum));
 }

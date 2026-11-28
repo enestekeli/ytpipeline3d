@@ -1,0 +1,53 @@
+{
+  "ortam": "studyo",
+  "fps": 30,
+  "kareSayisi": 30,
+  "parcalar": [
+    {
+      "id": "kirma",
+      "parca": "ev_kirma",
+      "k": [
+        -5.5,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "besik",
+      "parca": "ev_besik",
+      "k": [
+        5.5,
+        0,
+        0
+      ],
+      "prm": {
+        "sacak": 0.3,
+        "kalkanSacak": 0.06
+      }
+    },
+    {
+      "id": "zemin",
+      "parca": "beton_zemin",
+      "prm": {
+        "genislik": 20,
+        "derinlik": 12
+      }
+    }
+  ],
+  "kamera": [
+    {
+      "t": 0,
+      "p": [
+        0,
+        24,
+        14
+      ],
+      "h": [
+        0,
+        0,
+        3.5
+      ],
+      "lens": 30
+    }
+  ]
+}

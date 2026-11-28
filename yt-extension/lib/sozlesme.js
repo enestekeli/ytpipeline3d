@@ -31,6 +31,7 @@ export const AKIS_DURUMLARI = [
   "ACIKLAMA_YAZILIYOR",
   // Kod üretici kanalları (workflow: sceneplan → coderender → videoqc).
   "SAHNE_PLANI_YAZILIYOR",
+  "BLENDER_KURULUM",
   "KOD_RENDER",
   "ONAY_BEKLIYOR_TARAMA"
 ];
@@ -80,6 +81,7 @@ export const ONAY_GIRDISI = {
   ONAY_BEKLIYOR_KONU: (job) => !!job.secilen_konu,
   ONAY_BEKLIYOR_BASLIK: (job) => Array.isArray(job.secilen_basliklar) && job.secilen_basliklar.length >= BASLIK_SECIM_ADEDI,
   GEMINI_ONAY_BEKLIYOR: (job) => !!job.elleOnay,
+  BLENDER_KURULUM: () => false, // only validated blenderKilitle message advances
   ONAY_BEKLIYOR_TARAMA: (job) => !!job.elleOnay
 };
 
@@ -99,7 +101,7 @@ export function atilBekliyor(job) {
 export const MESAJ_TIPLERI = [
   "konuEkle",
   "mcpDuzenle", // yalnız Claude köprüsü (lib/mcp-kopru.js): duzenle.json biçimiyle anında düzenleme
-  "mcpProfilYenile", "mcpAnaliz",
+  "mcpProfilYenile", "mcpAnaliz", "blenderKilitle",
   "jobBitir", // operatör işi bitmemiş olsa da TAMAM sayar (kalan adımlar atlanır, medya korunur)
   "tik",
   "saglikKontrol",
@@ -145,6 +147,7 @@ export const ILERLETEN_MESAJLAR = [
   "geminiDuzelt",
   "artifactYenile",
   "adimaDon",
+  "blenderKilitle",
   "sesTaskAta"
 ];
 

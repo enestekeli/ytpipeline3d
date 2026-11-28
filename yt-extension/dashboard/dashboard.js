@@ -47,6 +47,8 @@ function renderActions(j) {
   } else if (j.durum === "GEMINI_ONAY_BEKLIYOR") {
     root.append(choice("Kalite raporunu kabul et","Akış başlık adımına geçer.",()=>action("geminiOnayla",{id:j.id},"Kalite onaylandı")));
     root.append(choice("Senaryoyu düzelt","Kalite notuyla senaryo yeniden yazılır.",()=>action("geminiDuzelt",{id:j.id},"Düzeltme başlatıldı")));
+  } else if (j.durum === "BLENDER_KURULUM") {
+    const note=document.createElement("p");note.textContent="Blender ve MCP eklentisini aç. Üretim ajanı blender_sahneleri ile sahneleri hazırlayıp blender_kilitle ile prova ve onay işlemlerini yapmalı. Tam render başlamadı.";root.append(note);
   } else if (j.durum === "ONAY_BEKLIYOR_TARAMA") {
     root.append(choice("Videoyu kabul et","Tarama raporu incelendi.",()=>action("onayVer",{id:j.id},"Video kabul edildi")));
   }

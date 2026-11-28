@@ -4898,6 +4898,600 @@
      }
     }
    }
+  },
+  {
+   "ad": "blender-heater",
+   "tip": "blender",
+   "id": "tur-heater",
+   "p": {
+    "sahne": {
+     "ortam": "studyo",
+     "parcalar": [
+      {
+       "id": "parca",
+       "parca": "water_heater"
+      }
+     ]
+    },
+    "kamera": [
+     {
+      "t": 0,
+      "p": [
+       2.05,
+       2.95,
+       1.55
+      ],
+      "h": [
+       0,
+       0,
+       1
+      ],
+      "lens": 30
+     },
+     {
+      "t": 5,
+      "p": [
+       1.845,
+       2.6550000000000002,
+       1.55
+      ],
+      "h": [
+       0,
+       0,
+       1
+      ],
+      "lens": 30
+     }
+    ],
+    "etiketler": [
+     {
+      "t": 1,
+      "n": "parca.valf",
+      "metin": "Gas valve",
+      "bitis": 4
+     }
+    ]
+   }
+  },
+  {
+   "ad": "blender-wall",
+   "tip": "blender",
+   "id": "tur-wall",
+   "p": {
+    "sahne": {
+     "ortam": "studyo",
+     "parcalar": [
+      {
+       "id": "parca",
+       "parca": "blok_duvar"
+      }
+     ]
+    },
+    "kamera": [
+     {
+      "t": 0,
+      "p": [
+       3,
+       4,
+       2
+      ],
+      "h": [
+       0,
+       0,
+       1.3
+      ],
+      "lens": 30
+     },
+     {
+      "t": 5,
+      "p": [
+       2.7,
+       3.6,
+       2
+      ],
+      "h": [
+       0,
+       0,
+       1.3
+      ],
+      "lens": 30
+     }
+    ],
+    "etiketler": [
+     {
+      "t": 1,
+      "n": "parca.yuz",
+      "metin": "Block wall",
+      "bitis": 4
+     }
+    ]
+   }
+  },
+  {
+   "ad": "blender-floor",
+   "tip": "blender",
+   "id": "tur-floor",
+   "p": {
+    "sahne": {
+     "ortam": "studyo",
+     "parcalar": [
+      {
+       "id": "parca",
+       "parca": "beton_zemin"
+      }
+     ]
+    },
+    "kamera": [
+     {
+      "t": 0,
+      "p": [
+       3,
+       4,
+       4
+      ],
+      "h": [
+       0,
+       0,
+       0
+      ],
+      "lens": 30
+     },
+     {
+      "t": 5,
+      "p": [
+       2.7,
+       3.6,
+       4
+      ],
+      "h": [
+       0,
+       0,
+       0
+      ],
+      "lens": 30
+     }
+    ],
+    "etiketler": [
+     {
+      "t": 1,
+      "n": "parca.yuz",
+      "metin": "Concrete slab",
+      "bitis": 4
+     }
+    ]
+   }
+  },
+  {
+   "ad": "blender-window_well",
+   "tip": "blender",
+   "id": "tur-window_well",
+   "p": {
+    "sahne": {
+     "ortam": "studyo",
+     "parcalar": [
+      {
+       "id": "parca",
+       "parca": "window_well"
+      }
+     ]
+    },
+    "kamera": [
+     {
+      "t": 0,
+      "p": [
+       2,
+       2.8,
+       1.8
+      ],
+      "h": [
+       0,
+       0.4,
+       -0.4
+      ],
+      "lens": 30
+     },
+     {
+      "t": 5,
+      "p": [
+       1.8,
+       2.52,
+       1.8
+      ],
+      "h": [
+       0,
+       0.4,
+       -0.4
+      ],
+      "lens": 30
+     }
+    ],
+    "etiketler": [
+     {
+      "t": 1,
+      "n": "parca.drenaj",
+      "metin": "Drain grate",
+      "bitis": 4
+     }
+    ]
+   }
+  },
+  {
+   "ad": "blender-sliding_window_rail",
+   "tip": "blender",
+   "id": "tur-sliding_window_rail",
+   "p": {
+    "sahne": {
+     "ortam": "studyo",
+     "parcalar": [
+      {
+       "id": "parca",
+       "parca": "sliding_window_rail"
+      }
+     ]
+    },
+    "kamera": [
+     {
+      "t": 0,
+      "p": [
+       0.9,
+       0.85,
+       0.65
+      ],
+      "h": [
+       0,
+       0,
+       0.06
+      ],
+      "lens": 30
+     },
+     {
+      "t": 5,
+      "p": [
+       0.81,
+       0.765,
+       0.65
+      ],
+      "h": [
+       0,
+       0,
+       0.06
+      ],
+      "lens": 30
+     }
+    ],
+    "etiketler": [
+     {
+      "t": 1,
+      "n": "parca.ray",
+      "metin": "Aluminum track",
+      "bitis": 4
+     }
+    ]
+   }
+  },
+  {
+   "ad": "blender-basement_stair",
+   "tip": "blender",
+   "id": "tur-basement_stair",
+   "p": {
+    "sahne": {
+     "ortam": "studyo",
+     "parcalar": [
+      {
+       "id": "parca",
+       "parca": "basement_stair"
+      }
+     ]
+    },
+    "kamera": [
+     {
+      "t": 0,
+      "p": [
+       4,
+       5,
+       3.7
+      ],
+      "h": [
+       0,
+       1.8,
+       1.3
+      ],
+      "lens": 30
+     },
+     {
+      "t": 5,
+      "p": [
+       3.6,
+       4.5,
+       3.7
+      ],
+      "h": [
+       0,
+       1.8,
+       1.3
+      ],
+      "lens": 30
+     }
+    ],
+    "etiketler": [
+     {
+      "t": 1,
+      "n": "parca.basamak",
+      "metin": "Timber tread",
+      "bitis": 4
+     }
+    ]
+   }
+  },
+  {
+   "ad": "blender-ev_kirma",
+   "tip": "blender",
+   "id": "tur-ev_kirma",
+   "p": {
+    "sahne": {
+     "ortam": "studyo",
+     "parcalar": [
+      {
+       "id": "parca",
+       "parca": "ev_kirma"
+      }
+     ]
+    },
+    "kamera": [
+     {
+      "t": 0,
+      "p": [
+       14,
+       18,
+       12
+      ],
+      "h": [
+       0,
+       0,
+       3.4
+      ],
+      "lens": 32
+     },
+     {
+      "t": 5,
+      "p": [
+       13.16,
+       16.919999999999998,
+       12
+      ],
+      "h": [
+       0,
+       0,
+       3.4
+      ],
+      "lens": 32
+     }
+    ],
+    "etiketler": [
+     {
+      "t": 1,
+      "n": "parca.sacak",
+      "metin": "Hip roof",
+      "bitis": 4
+     }
+    ]
+   }
+  },
+  {
+   "ad": "blender-ev_besik",
+   "tip": "blender",
+   "id": "tur-ev_besik",
+   "p": {
+    "sahne": {
+     "ortam": "studyo",
+     "parcalar": [
+      {
+       "id": "parca",
+       "parca": "ev_besik"
+      }
+     ]
+    },
+    "kamera": [
+     {
+      "t": 0,
+      "p": [
+       14,
+       18,
+       12
+      ],
+      "h": [
+       0,
+       0,
+       3.4
+      ],
+      "lens": 32
+     },
+     {
+      "t": 5,
+      "p": [
+       13.16,
+       16.919999999999998,
+       12
+      ],
+      "h": [
+       0,
+       0,
+       3.4
+      ],
+      "lens": 32
+     }
+    ],
+    "etiketler": [
+     {
+      "t": 1,
+      "n": "parca.mahya",
+      "metin": "Gable ridge",
+      "bitis": 4
+     }
+    ]
+   }
+  },
+  {
+   "ad": "blender-sokak",
+   "tip": "blender",
+   "id": "tur-sokak",
+   "p": {
+    "sahne": {
+     "ortam": "studyo",
+     "parcalar": [
+      {
+       "id": "parca",
+       "parca": "sokak"
+      }
+     ]
+    },
+    "kamera": [
+     {
+      "t": 0,
+      "p": [
+       29,
+       35,
+       24
+      ],
+      "h": [
+       0,
+       -4,
+       2.7
+      ],
+      "lens": 32
+     },
+     {
+      "t": 5,
+      "p": [
+       27.259999999999998,
+       32.9,
+       24
+      ],
+      "h": [
+       0,
+       -4,
+       2.7
+      ],
+      "lens": 32
+     }
+    ],
+    "etiketler": [
+     {
+      "t": 1,
+      "n": "parca.yol",
+      "metin": "Street",
+      "bitis": 4
+     }
+    ]
+   }
+  },
+  {
+   "ad": "blender-parsel",
+   "tip": "blender",
+   "id": "tur-parsel",
+   "p": {
+    "sahne": {
+     "ortam": "studyo",
+     "parcalar": [
+      {
+       "id": "parca",
+       "parca": "parsel"
+      }
+     ]
+    },
+    "kamera": [
+     {
+      "t": 0,
+      "p": [
+       0,
+       7,
+       32
+      ],
+      "h": [
+       0,
+       3,
+       0
+      ],
+      "lens": 32
+     },
+     {
+      "t": 5,
+      "p": [
+       0,
+       6.58,
+       32
+      ],
+      "h": [
+       0,
+       3,
+       0
+      ],
+      "lens": 32
+     }
+    ],
+    "etiketler": [
+     {
+      "t": 1,
+      "n": "parca.yanMesafe",
+      "metin": "Side setback",
+      "bitis": 4
+     }
+    ]
+   }
+  },
+  {
+   "ad": "blender-yan_bahce_bantlari",
+   "tip": "blender",
+   "id": "tur-yan_bahce_bantlari",
+   "p": {
+    "sahne": {
+     "ortam": "studyo",
+     "parcalar": [
+      {
+       "id": "parca",
+       "parca": "yan_bahce_bantlari"
+      }
+     ]
+    },
+    "kamera": [
+     {
+      "t": 0,
+      "p": [
+       6,
+       11,
+       13
+      ],
+      "h": [
+       -0.3,
+       0,
+       0
+      ],
+      "lens": 32
+     },
+     {
+      "t": 5,
+      "p": [
+       5.64,
+       10.34,
+       13
+      ],
+      "h": [
+       -0.3,
+       0,
+       0
+      ],
+      "lens": 32
+     }
+    ],
+    "etiketler": [
+     {
+      "t": 1,
+      "n": "parca.bant03",
+      "metin": "Illustrative band",
+      "bitis": 4
+     }
+    ]
+   }
   }
  ]
 }

@@ -7,6 +7,7 @@
 import * as log from "../lib/log.js";
 import * as artifact from "../lib/artifact.js";
 import * as stepRuntime from "../lib/step-runtime.js";
+import * as uretici from "../adapters/uretici.js";
 import { renderImzasi, videoOnayEngeli, yayinDosyalari } from "../lib/yayin.js";
 
 export async function onayla(job, runtime) {
@@ -19,6 +20,10 @@ export async function onayla(job, runtime) {
   if (engel) throw new Error("URETICI_ENGEL: VIDEO_ONAY: " + engel);
 
   if (profil === "taslak") {
+    if(job.kod_plan?.taslak?.sahneler?.some(s=>s.tip==="blender")){
+      if(!job.blender_kilit?.imza||t.ok!==true)throw Error("URETICI_ENGEL: temiz Blender taslak ve güncel kilit gerekli");
+      await uretici.blenderTaslakOnayla(job,job.channelId,renderImzasi(job),t.revizyon);
+    }
     job.kod_taslak_onayi = { girdiImzasi: renderImzasi(job), revizyon: t.revizyon, video: t.video, tarih: new Date().toISOString() };
     job.taslak_video = t.video || null;
     delete job.kod_render;

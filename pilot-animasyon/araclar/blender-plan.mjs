@@ -1,0 +1,62 @@
+import fs from 'node:fs';
+const PARCALAR=JSON.parse(fs.readFileSync(new URL('../../blender/parca-sozlesmesi.json',import.meta.url),'utf8'));
+const idOk=id=>typeof id==='string'&&/^[A-Za-z0-9_-]{1,64}$/.test(id)&&!['__proto__','constructor','prototype'].includes(id);
+export {idOk as blenderIdGecerli};
+export function blenderPlanDogrula(s,{yol,birim,iddia,fps,sure,hatalar,kitIhtiyaclari}){
+  const hata=(alan,m)=>hatalar.push(yol+'.p.'+alan+': '+m);
+  const ihtiyac=(eksik,onerilen)=>{kitIhtiyaclari.push({birim,iddia:iddia||'Blender scene',eksik,onerilen,kabul:['validated reusable part or capability']});hata('sahne',eksik);};
+  const p=s.p||{},ids=new Set(),capalar=new Set();
+  const ps=p.sahne?.parcalar||[];
+  for(const [i,x] of ps.entries()){
+    if(!x)continue;
+    const a='sahne.parcalar['+i+']';
+    if(!idOk(x.id)||ids.has(x.id))hata(a+'.id','invalid or duplicate part id');
+    ids.add(x.id);
+    if(!Object.hasOwn(PARCALAR,x.parca)){ihtiyac('blender parçası yok: '+x.parca,'add reusable Blender part '+x.parca);continue;}
+    const kat=PARCALAR[x.parca],prm=x.prm??{};
+    if(!prm||typeof prm!=='object'||Array.isArray(prm)){hata(a+'.prm','expected parameter object');continue;}
+    for(const k of Object.keys(prm))if(!Object.hasOwn(kat.SEMA,k))hata(a+'.prm.'+k,'unknown parameter');
+    const temiz={};
+    for(const [k,v] of Object.entries(kat.SEMA)){
+      const n=Object.hasOwn(prm,k)?prm[k]:v.varsayilan;
+      if(v.tur==='sayi'&&(!Number.isFinite(n)||n<v.enAz||n>v.enCok))hata(a+'.prm.'+k,'expected number '+v.enAz+'..'+v.enCok);
+      else if(v.tur==='secenek'&&!v.secenek.includes(n))hata(a+'.prm.'+k,'allowed: '+v.secenek.join(', '));
+      else temiz[k]=n;
+    }
+    x.prm=temiz;
+    for(const c of kat.CAPALAR)capalar.add(x.id+'.'+c);
+    x.k=x.k??[0,0,0];x.don=x.don??0;
+    if(x.k.some(v=>Math.abs(v)>10000))hata(a+'.k','position outside supported range');
+  }
+  if(p.sahne)p.sahne.ortam=p.sahne.ortam??'bodrum';
+  let once=-1;
+  for(const [i,k] of (p.kamera||[]).entries()){
+    if(!k)continue;
+    const f=Math.round(k.t*fps),a='kamera['+i+']';
+    if(!Number.isFinite(k.t)||f<=once||(i===0&&k.t!==0)||f>=Math.round(sure*fps))hata(a+'.t','camera keys must start at 0 and occupy distinct source frames inside scene');
+    once=f;
+    // Ortak kare ızgarası: Python/JS yarım kare yuvarlaması farklı olmasın.
+    if(Number.isFinite(k.t)) k.t=f/fps;
+    if(k.p&&k.h&&k.p.every((v,j)=>v===k.h[j]))hata(a,'camera position equals target');
+    for(const v of [...(k.p||[]),...(k.h||[])])if(Math.abs(v)>10000)hata(a,'camera outside supported range');
+    k.lens=k.lens??30;
+  }
+  for(const [i,e] of (p.etiketler||[]).entries()){
+    if(!e)continue;
+    if(!capalar.has(e.n))hata('etiketler['+i+'].n','unknown anchor '+e.n);
+    if(!Number.isFinite(e.t)||e.t<0||e.t>=sure||e.bitis!==undefined&&e.bitis<=e.t)hata('etiketler['+i+']','invalid label time interval');
+  }
+}
+export function parametrikPlan(s,fps){
+  if(s.tip!=='blender'||!s.p?.sahne||!Array.isArray(s.p.kamera))throw Error('compiled Blender scene required');
+  return {...s.p.sahne,kamera:s.p.kamera,fps,kareSayisi:Math.round(s.sure*fps)};
+}
+
+const DOLGU=new Set(['blok_duvar','beton_zemin']);
+// Engine type is not a visual mechanism. Ordered first non-background part.
+export function gorselAile(s){
+  if(s.tip!=='blender')return s.tip;
+  const p=s.p?.sahne?.parcalar||[];
+  return 'blender:'+(p.find(x=>x&&!DOLGU.has(x.parca))?.parca??p[0]?.parca??'unknown');
+}
+export const BLENDER_2D_TIPLER=new Set(['blender','kapak','pafta','asBuilt','detayPafta','revizyonNotu','veriIzgara','noktaHarita','belge','oranCubugu','grafikLevha','zamanRayi','sayac']);

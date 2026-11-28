@@ -1,0 +1,73 @@
+{
+  "ortam": "bodrum",
+  "fps": 30,
+  "kareSayisi": 30,
+  "parcalar": [
+    {
+      "id": "isitici",
+      "parca": "water_heater",
+      "k": [
+        0,
+        -0.25,
+        0
+      ],
+      "prm": {
+        "galon": 40,
+        "yakit": "gaz"
+      }
+    },
+    {
+      "id": "duvarA",
+      "parca": "blok_duvar",
+      "k": [
+        0,
+        -0.85,
+        0
+      ]
+    },
+    {
+      "id": "duvarB",
+      "parca": "blok_duvar",
+      "k": [
+        -1.05,
+        1,
+        0
+      ],
+      "don": -90
+    },
+    {
+      "id": "zemin",
+      "parca": "beton_zemin"
+    }
+  ],
+  "kamera": [
+    {
+      "t": 0,
+      "p": [
+        2.05,
+        2.95,
+        1.55
+      ],
+      "h": [
+        -0.2,
+        -0.35,
+        1.05
+      ],
+      "lens": 30
+    },
+    {
+      "t": 0.9666666666666667,
+      "p": [
+        1.35,
+        2.25,
+        1.45
+      ],
+      "h": [
+        0,
+        -0.25,
+        1
+      ],
+      "lens": 30
+    }
+  ]
+}

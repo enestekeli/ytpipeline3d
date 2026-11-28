@@ -4,6 +4,8 @@
  * ve sahnenin kendi DENETIM2D / DENETIM3D kayıtlarını raporlar.
  */
 import {bundle} from '@remotion/bundler';
+import {blenderPreflight} from './blender-preflight.mjs';
+import {blenderMedyaHazirla} from './blender-medya.mjs';
 import {openBrowser, renderStill, selectComposition} from '@remotion/renderer';
 import {createHash} from 'node:crypto';
 import fs from 'node:fs';
@@ -23,7 +25,7 @@ if (!planYol || !cikti || !fs.existsSync(planYol)) {
 	process.exit(2);
 }
 const oku = (y, yoksa = {}) => y && fs.existsSync(y) ? JSON.parse(fs.readFileSync(y, 'utf8').replace(/^\uFEFF/, '')) : yoksa;
-const plan = oku(planYol);
+let plan = oku(planYol);
 const ayar = oku(ayarYol, {});
 const oranlar = Array.isArray(ayar.ornekler) && ayar.ornekler.length ? ayar.ornekler : [0.15, 0.5, 0.85];
 const kurallar = new Set(Array.isArray(ayar.kurallar) && ayar.kurallar.length
@@ -46,9 +48,17 @@ const bulgular = [];
 const hatalar = [];
 const uyarilar = [...ornekUyarilari];
 
-let tarayici = null;
+let tarayici = null, medya = null, blenderRapor = null, blenderBundle = null;
 try {
-	const serveUrl = await bundle({entryPoint: path.join(KOK, 'src/index.tsx')});
+	if(plan.sahneler.some(s=>s.tip==='blender')) {
+		blenderRapor=await blenderPreflight(plan,{haritaYolu:arg('blender-manifestler'),blender:arg('blender'),guvenliAlanlar:guvenli});
+		uyarilar.push(...blenderRapor.uyarilar);
+		if(!blenderRapor.ok)throw Error(blenderRapor.hatalar.join(' · '));
+		medya=await blenderMedyaHazirla(plan,{profil:'taslak',haritaYolu:arg('blender-onizlemeler'),publicKok:path.join(KOK,'public')});
+		plan=medya.plan;
+	}
+	const serveUrl = await bundle({entryPoint: path.join(KOK, 'src/index.tsx'),...(medya?.publicDir?{publicDir:medya.publicDir}:{})});
+	if(medya?.publicDir)blenderBundle=serveUrl;
 	const inputProps = {plan: {...plan, _render: {profil: 'taslak', ao: 'medium'}}, denetim: true};
 	tarayici = await openBrowser('chrome', {chromiumOptions: {gl}, logLevel: 'error'});
 	const composition = await selectComposition({serveUrl, id: 'KanalVideo', inputProps, puppeteerInstance: tarayici, chromiumOptions: {gl}, timeoutInMilliseconds});
@@ -141,9 +151,11 @@ try {
 	hatalar.push(`preflight render failed: ${e.message}`);
 } finally {
 	if (tarayici) await Promise.race([tarayici.close({silent: true}).catch(() => {}), new Promise(r => setTimeout(r, 5000))]);
+	if(blenderBundle)fs.rmSync(blenderBundle,{recursive:true,force:true});
+	if(medya)await medya.temizle();
 }
 
-const manifest = {surum: 2, plan: path.resolve(planYol), oranlar, kurallar: [...kurallar], guvenliAlanlar: guvenli, sahneler, kareler: bulgular, hatalar: [...new Set([...hatalar, ...(bulgular.length !== kareler.length || !kareler.length ? ['preflight kare kapsamı eksik'] : [])])], uyarilar: [...new Set(uyarilar)]};
+const manifest = {surum: 2, ...(blenderRapor?{blender:blenderRapor}:{}), plan: path.resolve(planYol), oranlar, kurallar: [...kurallar], guvenliAlanlar: guvenli, sahneler, kareler: bulgular, hatalar: [...new Set([...hatalar, ...(bulgular.length !== kareler.length || !kareler.length ? ['preflight kare kapsamı eksik'] : [])])], uyarilar: [...new Set(uyarilar)]};
 const manifestYol = path.join(cikti, 'manifest.json');
 fs.writeFileSync(manifestYol, JSON.stringify(manifest, null, 1));
 console.log(`SONUC ${JSON.stringify({ok: manifest.hatalar.length === 0, hatalar: manifest.hatalar, uyarilar: manifest.uyarilar, ozet: {manifest: manifestYol, klasor: path.resolve(cikti), kare: bulgular.length, sahne: sahneler.length}})}`);

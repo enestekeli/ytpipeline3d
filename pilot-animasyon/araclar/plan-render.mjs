@@ -11,6 +11,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {tipSurumleri} from './kaynak-surum.mjs';
 import {globalGorselGirdi} from './render-cache-girdi.mjs';
+import {blenderMedyaHazirla} from './blender-medya.mjs';
 
 const KOK = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CLI = path.join(KOK, 'node_modules', '@remotion', 'cli', 'remotion-cli.js');
@@ -52,13 +53,16 @@ const olcek = genislik / 1920;
 const ao = arg('ao') || (profil === 'taslak' ? 'medium' : 'ultra');
 const crf = Math.min(40, Math.max(0, Math.round(sayi('crf', profil === 'taslak' ? 25 : 18))));
 const es = Math.max(0, Math.round(Number(arg('es')) || 0));
-const plan = {...kaynakPlan, fps, _render: {profil, ao}};
+let plan = {...kaynakPlan, fps, _render: {profil, ao}};
+let blenderMedya = null;
+let blenderBundle = null;
+let acikTarayici = null;
 const gl = process.env.YT_RENDER_GL || 'angle';
 const timeoutInMilliseconds = Math.max(30000, Number(process.env.YT_RENDER_TIMEOUT_MS) || 30000);
 
 fs.mkdirSync(path.dirname(path.resolve(cikti)), {recursive: true});
 const propsYol = `${path.resolve(cikti)}.props.json`;
-fs.writeFileSync(propsYol, JSON.stringify({plan}));
+
 
 function kaynakSurumu() {
 	const h = createHash('sha256');
@@ -82,7 +86,7 @@ function kaynakSurumu() {
 	return h.digest('hex');
 }
 
-const tipSurumu = (tip) => tipSurumleri(KOK, ['araclar/plan-render.mjs']).tip(tip);
+const tipSurumu = (tip) => tipSurumleri(KOK, ['araclar/plan-render.mjs', 'araclar/blender-medya.mjs']).tip(tip);
 
 function calistir(exe, args, ilerleme = null) {
 	return new Promise((resolve) => {
@@ -105,6 +109,11 @@ const remotionArgs = (hedef, ek = []) => {
 
 async function tekKare() {
 	const hedef = path.resolve(cikti);
+	if (blenderMedya?.publicDir) {
+		const m = await motor();
+		await m.renderStill({composition:m.composition,serveUrl:m.serveUrl,inputProps:m.inputProps,output:hedef,frame:Math.max(0,Math.min(m.composition.durationInFrames-1,Math.round(Number(kare)*fps))),scale:olcek,puppeteerInstance:m.tarayici,chromiumOptions:{gl},timeoutInMilliseconds});
+		return {kod:0,stderr:''};
+	}
 	const a = [...ortak];
 	a[2] = hedef;
 	return calistir(process.execPath, [CLI, 'still', ...a, `--frame=${Math.max(0, Math.round(Number(kare) * fps))}`, '--log=error']);
@@ -135,17 +144,19 @@ let motorSoz = null;
 const motor = () => {
 	if (!motorSoz) motorSoz = (async () => {
 		const [{bundle}, renderer] = await Promise.all([import('@remotion/bundler'), import('@remotion/renderer')]);
-		const serveUrl = await bundle({entryPoint: path.join(KOK, 'src', 'index.tsx')});
+		const serveUrl = await bundle({entryPoint: path.join(KOK, 'src', 'index.tsx'), ...(blenderMedya?.publicDir ? {publicDir:blenderMedya.publicDir} : {})});
+		if (blenderMedya?.publicDir) blenderBundle = serveUrl;
 		const tarayici = await renderer.openBrowser('chrome', {chromiumOptions: {gl}, logLevel: 'error'});
+		acikTarayici = tarayici;
 		const inputProps = {plan};
 		const composition = await renderer.selectComposition({serveUrl, id: KOMPOZISYON, inputProps, puppeteerInstance: tarayici, chromiumOptions: {gl}, timeoutInMilliseconds, logLevel: 'error'});
-		return {serveUrl, composition, inputProps, tarayici, renderMedia: renderer.renderMedia};
+		return {serveUrl, composition, inputProps, tarayici, renderMedia: renderer.renderMedia, renderStill: renderer.renderStill};
 	})();
 	return motorSoz;
 };
 const motorKapat = async () => {
-	if (!motorSoz) return;
-	try { const m = await motorSoz; await m.tarayici.close({silent: true}); } catch {}
+	if (motorSoz) try { await motorSoz; } catch {}
+	if (acikTarayici) try { await acikTarayici.close({silent:true}); } catch {}
 };
 
 async function videoRender() {
@@ -210,9 +221,20 @@ async function videoRender() {
 
 let sonuc;
 try {
+	if (plan.sahneler.some(s=>s.tip==='blender')) {
+		if(kare!==undefined&&profil!=='taslak') throw new Error('Blender tek kare için taslak/viewport kullan; final tam sahne renderı başlatılmaz');
+		blenderMedya = await blenderMedyaHazirla(plan,{profil,haritaYolu:arg(profil==='taslak'?'blender-onizlemeler':'blender-manifestler'),publicKok:path.join(KOK,'public'),blender:arg('blender'),genislik,yukseklik,log:s=>process.stderr.write(s)});
+		plan = blenderMedya.plan;
+		console.log('BLENDER_CACHE hit='+blenderMedya.hit+' miss='+blenderMedya.miss);
+	}
+	fs.writeFileSync(propsYol, JSON.stringify({plan}));
 	sonuc = kare !== undefined ? await tekKare() : await videoRender();
+} catch(e) {
+	sonuc={kod:1,stderr:String(e?.stack||e)};
 } finally {
 	await motorKapat();
+	if(blenderBundle) fs.rmSync(blenderBundle,{recursive:true,force:true});
+	if(blenderMedya) await blenderMedya.temizle();
 	fs.rmSync(propsYol, {force: true});
 }
 if (sonuc.kod !== 0) console.error(sonuc.stderr.trim() || `render ${sonuc.kod} koduyla çıktı`);

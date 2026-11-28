@@ -1,0 +1,1 @@
+"""Sürümlü parametrik parça kütüphanesi."""

@@ -40,9 +40,15 @@ const dogrudan = process.argv[1] && path.resolve(process.argv[1]) === fileURLToP
 if (dogrudan) {
 	const tum = oku('araclar/kit-tur.json').sahneler;
 	const tipler = arg('tip') ? new Set(String(arg('tip')).split(',').map((x) => x.trim()).filter(Boolean)) : null;
-	const sahneler = tipler ? tum.filter((s) => tipler.has(s.tip)) : tum;
+	const secilen = tipler ? tum.filter((s) => tipler.has(s.tip)) : tum;
+	const manifestler = arg('blender-manifestler'), onizlemeler = arg('blender-onizlemeler');
+	const blenderHazir = !!manifestler && !!onizlemeler;
+	const blenderBekleyen = blenderHazir ? [] : secilen.filter(s=>s.tip==='blender');
+	// Liste ve derleme kapsamı tamdır; eski kitin görsel turu yerel Blender
+	// dosyaları olmadan da çalışır. Eksik Blender görsel testi açık raporlanır.
+	const sahneler = blenderHazir || process.argv.includes('--liste') ? secilen : secilen.filter(s=>s.tip!=='blender');
 	const sayim = {};
-	for (const s of sahneler) sayim[s.tip] = (sayim[s.tip] || 0) + 1;
+	for (const s of secilen) sayim[s.tip] = (sayim[s.tip] || 0) + 1;
 	const semaTipleri = Object.keys(oku('src/bina-kit/katalog.sema.json').tipler);
 	const eksikTip = tipler ? [] : semaTipleri.filter((t) => !sayim[t]);
 	if (process.argv.includes('--liste')) {
@@ -51,6 +57,7 @@ if (dogrudan) {
 		process.exit(0);
 	}
 	const bitir = (sonuc, kod) => { console.log('SONUC ' + JSON.stringify(sonuc)); process.exit(kod); };
+	if (blenderBekleyen.length && tipler?.has('blender')) bitir({ok:false, hatalar:['Blender görsel turu için --blender-manifestler ve --blender-onizlemeler gerekli'], uyarilar:[], ozet:{blenderBekleyen:blenderBekleyen.map(s=>s.id)}},2);
 	if (!sahneler.length) bitir({ok: false, hatalar: ['turda sahne yok' + (tipler ? ` (tip: ${[...tipler].join(', ')})` : '')], uyarilar: []}, 2);
 
 	const d = turPlani(sahneler);
@@ -70,7 +77,7 @@ if (dogrudan) {
 	const ayarYol = path.join(klasor, 'ayar.json');
 	fs.writeFileSync(ayarYol, JSON.stringify({...qc, scale: 0.5}));
 	const t0 = Date.now();
-	const r = spawnSync(process.execPath, [path.join(KOK, 'araclar', 'plan-preflight.mjs'), '--plan', planYol, '--cikti', klasor, '--ayar', ayarYol],
+	const r = spawnSync(process.execPath, [path.join(KOK, 'araclar', 'plan-preflight.mjs'), '--plan', planYol, '--cikti', klasor, '--ayar', ayarYol, ...(blenderHazir ? ['--blender-manifestler',path.resolve(manifestler),'--blender-onizlemeler',path.resolve(onizlemeler),...(arg('blender')?['--blender',arg('blender')]:[])] : [])],
 		{cwd: KOK, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, windowsHide: true});
 	const satir = String(r.stdout || '').split(/\r?\n/).reverse().find((s) => s.startsWith('SONUC '));
 	let s = null;
@@ -82,12 +89,13 @@ if (dogrudan) {
 		return `${sahneler[i]?.ad ?? tip} (sahne ${n}, ${(Number(t) - i * BIRIM).toFixed(1)} sn, kare s${String(n).padStart(3, '0')}-o*.png)`;
 	});
 	const hatalar = (s.hatalar || []).map(adla), uyarilar = (s.uyarilar || []).map(adla);
+	if(blenderBekleyen.length){const u='Blender görsel turu bekliyor: '+blenderBekleyen.map(s=>s.id).join(', ')+' (yerel manifest/viewport gerekli)';uyarilar.push(u);console.warn(u);}
 	const kusurlu = [...new Set(hatalar.map((h) => h.split(' (')[0]))];
 	const onb = String(r.stderr || '').match(/PREFLIGHT_ONBELLEK hit=(\d+) miss=(\d+)/);
 	console.log(`kit turu: ${sahneler.length} sahne, ${s.ozet?.kare ?? '?'} kare, ${Math.round((Date.now() - t0) / 1000)} sn`
 		+ (onb ? ` (önbellekten ${onb[1]}, çizilen ${onb[2]})` : ''));
 	if (eksikTip.length) console.log('turda örneği olmayan tipler: ' + eksikTip.join(' '));
 	if (hatalar.length) { console.log(`${hatalar.length} bulgu, ${kusurlu.length} sahnede:`); for (const h of hatalar) console.log('  ' + h); }
-	else console.log('temiz: çarpışma, etiket çakışması, örtülü çapa, altyazı bandına inen ya da taşan yazı yok');
-	bitir({ok: hatalar.length === 0, hatalar, uyarilar, ozet: {sahne: sahneler.length, kare: s.ozet?.kare, klasor, kusurluSahne: kusurlu, eksikTip}}, hatalar.length ? 1 : 0);
+	else console.log('çizilen sahnelerin mevcut denetimleri temiz'+(blenderBekleyen.length?'; Blender görsel turu henüz doğrulanmadı':''));
+	bitir({ok: hatalar.length === 0, hatalar, uyarilar, ozet: {sahne: sahneler.length, kare: s.ozet?.kare, klasor, kusurluSahne: kusurlu, eksikTip, blenderBekleyen:blenderBekleyen.map(s=>s.id)}}, hatalar.length ? 1 : 0);
 }

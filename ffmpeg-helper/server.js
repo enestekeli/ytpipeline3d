@@ -15,7 +15,10 @@ const mcpKopruModul = require("./mcp-kopru.js");
 // .gitignore'da; repo boru hattıdır, kanal anlık görüntüsü değil.
 const REPO_KOK = path.join(__dirname, "..");
 
-const PORT = parseInt(process.env.PORT || "8765", 10);
+// Yazılabilir kökler (yükleme / çıktı / Blender cache): bkz. ortam.js. YT_TEST_KOK test helper profilidir.
+const ORTAM = require("./ortam.js").ortamAyari(process.env, { homedir: os.homedir(), platform: process.platform, tmpdir: os.tmpdir(), dirname: __dirname, varMi: fs.existsSync });
+if (ORTAM.blenderCache) process.env.YT_BLENDER_CACHE = ORTAM.blenderCache;
+const PORT = ORTAM.port;
 const FFMPEG = process.env.FFMPEG || "ffmpeg";
 const FFPROBE = process.env.FFPROBE || "ffprobe";
 const TOKEN = crypto.randomBytes(32).toString("hex");
@@ -42,10 +45,8 @@ let originsizOturum = 0;
 const IZINLI_HOSTLAR = new Set(["127.0.0.1", "localhost", "[::1]", "::1"]);
 const MAKS_DOSYA = 64 * 1024 * 1024;
 const MAKS_JSON = 2 * 1024 * 1024;
-const INDIR = path.join(os.homedir(), "Downloads");
-const CIKTI_DIR = fs.existsSync(INDIR) ? path.join(INDIR, "yt-pipeline") : path.join(__dirname, "cikti");
-const VARSAYILAN_YUKLEME_DIR = process.platform === "win32" ? "C:\\ytp" : path.join(os.tmpdir(), "yt-pipeline");
-const YUKLEME_DIR = process.env.YUKLEME_DIR || VARSAYILAN_YUKLEME_DIR;
+const CIKTI_DIR = ORTAM.ciktiDir;
+const YUKLEME_DIR = ORTAM.yuklemeDir;
 // Kod tabanlı video üreticileri (Remotion / three.js / Blender paketleri): bkz. uretici.js
 const uretici = require("./uretici.js").olustur({ repoKok: REPO_KOK, yuklemeDir: YUKLEME_DIR, ciktiDir: CIKTI_DIR, ffmpeg: FFMPEG, ffprobe: FFPROBE });
 // Yerel TTS (bu makinedeki Chatterbox kurulumu; kanal ayarı yerelTts.etkin): bkz. yerel-tts.js
@@ -653,6 +654,7 @@ if (require.main === module) {
     console.log("YT Pipeline FFmpeg yardımcısı → http://127.0.0.1:" + PORT);
     console.log("Güvenlik: " + (bagliOrigin || "ilk chrome-extension origin'ine kilitlenecek") + " + geçici Bearer token");
     console.log("Çıktı klasörü: " + CIKTI_DIR);
+    if (ORTAM.test) console.log("TEST profili: kök " + ORTAM.testKok + " · Blender cache " + ORTAM.blenderCache);
     console.log(surum ? ("FFmpeg: " + surum) : "⚠️ FFmpeg BULUNAMADI — winget install Gyan.FFmpeg");
     try {
       const dosya = mcpKopruModul.anahtarDosyasiYaz(REPO_KOK, PORT, MCP_ANAHTAR);

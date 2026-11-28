@@ -51,6 +51,18 @@ export async function calistir(job, runtime) {
   let { zamanlama, derleme } = await hazirla(job, kanalAd, taslak);
   let hatalar = derleme && !derleme.ok ? derleme.hatalar || [] : [];
 
+  // Derleyiciden gelen kit açığı da modelin kendi raporu gibi durdurulur.
+  const kitEngeli = async (sonuc, plan, planElle) => {
+    const ihtiyaclar = kitIhtiyaci.temizle(sonuc);
+    if (!ihtiyaclar.length) return;
+    job.kod_plan = { uretici: paket.ad || "", motor: paket.motor || "", taslak: plan, elle: planElle,
+      birimMetin: zamanlama.birimler.map(b => b.metin), kitIhtiyaclari: ihtiyaclar,
+      ozet: null, uyarilar: sonuc.uyarilar || [], hatalar: sonuc.hatalar || [], birim: zamanlama.birimler.length, tarih: new Date().toISOString() };
+    await state.kaydet(job);
+    throw new Error("URETICI_ENGEL: KIT_EKSIK: " + kitIhtiyaci.hataOzeti(ihtiyaclar));
+  };
+  await kitEngeli(derleme, taslak, elle);
+
   // SES YENİDEN ALINDIYSA önceki plan (elle düzeltilmiş ya da modelin yazdığı) yeni birimlere taşınır;
   // derlenirse model hiç çağrılmaz. Derlenmezse taşınmış taslak ve hataları modele "önceki taslak" olarak gider.
   let tasindi = false;
@@ -60,6 +72,7 @@ export async function calistir(job, runtime) {
     if (t.ok) {
       const d = await uretici.derle(job, kanalAd, t.taslak, zamanlama);
       taslak = t.taslak;
+      await kitEngeli(d, taslak, !!onceki.elle);
       if (d.ok) {
         derleme = d; tasindi = true; hatalar = [];
         await log.basari(DURUM, `önceki sahne planı yeni sese taşındı (anlatımın %${Math.round(t.oran * 100)}'i aynı`
@@ -104,6 +117,7 @@ export async function calistir(job, runtime) {
           + " (is_detay alanlar:[\"sahne_plani\"] → kit_ihtiyaclari; kiti geliştirip yeniden_dene)");
       }
       derleme = await uretici.derle(job, kanalAd, taslak, zamanlama);
+      await kitEngeli(derleme, taslak, false);
       if (derleme.ok) break;
       hatalar = derleme.hatalar || [];
       await log.uyari(DURUM, `sahne planı derlenmedi (deneme ${deneme}/${DENEME}, ${hatalar.length} hata): ` + hatalar.slice(0, 3).join(" · "), { jobId: job.id });
@@ -132,5 +146,8 @@ export async function calistir(job, runtime) {
   await log.basari(DURUM, `sahne planı hazır: ${o.sahne || "?"} sahne, ${o.tipSayisi || "?"} tip, ${Math.round(o.sure || 0)} sn`
     + (job.kod_plan.uyarilar.length ? ` · ${job.kod_plan.uyarilar.length} uyarı` : ""), { jobId: job.id });
   job.onayIstendi = false;
-  job.durum = sonrakiDurum(job, "KOD_RENDER");
+  delete job.blender_kilit;
+  delete job.kod_taslak_onayi;
+  const hedef = sonrakiDurum(job, "KOD_RENDER");
+  job.durum = hedef === "KOD_RENDER" && taslak.sahneler.some(s=>s.tip==="blender") ? "BLENDER_KURULUM" : hedef;
 }

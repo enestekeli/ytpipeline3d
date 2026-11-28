@@ -2,6 +2,7 @@
   "_aciklama": "Sahne tiplerinin makine şeması (plan-derle.mjs doğrular). tur: sayi | metin | mantik | zaman | nokta | renk | secenek | dizi | nesne | herhangi. zaman: sahne içi saniye ya da \"bN\" / \"bN+1.5\" (N. birimin başı) ya da \"son\" / \"son-1\". nokta: [x,y,z] ya da çapa adı.",
   "evTipleri": ["kutu", "egimli", "kirma", "besik"],
   "sahne": {
+    "id": { "tur": "metin", "enFazla": 64 },
     "birim": { "tur": "sayi", "zorunlu": true },
     "tip": { "tur": "metin", "zorunlu": true },
     "varlik": { "tur": "metin", "enFazla": 32 },
@@ -25,6 +26,7 @@
       "t": { "tur": "zaman", "zorunlu": true }, "p": { "tur": "nokta", "zorunlu": true }, "h": { "tur": "nokta", "zorunlu": true }, "fov": { "tur": "sayi", "enAz": 10, "enCok": 60 } } } }
   },
   "tipler": {
+    "blender": {"enAzSure":2,"p":{"sahne":{"tur":"nesne","alanlar":{"ortam":{"tur":"secenek","secenek":["bodrum","studyo"]},"parcalar":{"tur":"dizi","oge":{"tur":"nesne","alanlar":{"id":{"tur":"metin","enFazla":64,"zorunlu":true},"parca":{"tur":"metin","enFazla":64,"zorunlu":true},"k":{"tur":"nokta"},"don":{"tur":"sayi","enAz":-360,"enCok":360},"prm":{"tur":"herhangi"}}},"enAzOge":1,"enFazlaOge":100,"zorunlu":true}},"zorunlu":true},"kamera":{"tur":"dizi","oge":{"tur":"nesne","alanlar":{"t":{"tur":"zaman","zorunlu":true},"p":{"tur":"nokta","zorunlu":true},"h":{"tur":"nokta","zorunlu":true},"lens":{"tur":"sayi","enAz":12,"enCok":200}}},"enAzOge":1,"enFazlaOge":100,"zorunlu":true},"etiketler":{"tur":"dizi","oge":{"tur":"nesne","alanlar":{"t":{"tur":"zaman","zorunlu":true},"n":{"tur":"metin","enFazla":129,"zorunlu":true},"metin":{"tur":"metin","enFazla":40,"zorunlu":true},"bitis":{"tur":"zaman"},"yon":{"tur":"secenek","secenek":["sol","sag","ust"]},"boy":{"tur":"sayi","enAz":28,"enCok":96},"uzak":{"tur":"sayi","enAz":0,"enCok":500}}},"enAzOge":0,"enFazlaOge":12}}},
     "kapak": { "enAzSure": 6, "kart": true, "p": {
       "baslik": { "tur": "metin", "enFazla": 70 }, "seri": { "tur": "metin", "enFazla": 24 } } },
     "pafta": { "enAzSure": 4.2, "kart": true, "p": {

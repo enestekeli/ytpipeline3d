@@ -2,7 +2,15 @@
   "mcpServers": {
     "yt-pipeline": {
       "command": "node",
-      "args": ["ffmpeg-helper/mcp/sunucu.js"]
+      "args": [
+        "ffmpeg-helper/mcp/sunucu.js"
+      ]
+    },
+    "blender": {
+      "command": "uvx",
+      "args": [
+        "mcp-for-blender==2.3.3"
+      ]
     }
   }
 }

@@ -15,6 +15,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {blenderIdGecerli, blenderPlanDogrula, gorselAile, BLENDER_2D_TIPLER} from './blender-plan.mjs';
 import {planDenetle, sozlukOku} from './gorsel-denetim.mjs';
 import {hedefDenetle, odaKur} from '../src/bina-kit/nesneler/yerlesim.mjs';
 import {detayDenetle} from '../src/bina-kit/detay/geometri.mjs';
@@ -195,6 +196,7 @@ function altyaziBol(c, enFazla = 68) {
 export function derle(taslak, zamanlama, secenekler = {}) {
 	const hatalar = [];
 	const uyarilar = [];
+	const kitIhtiyaclari = [];
 	const fps = secenekler.fps ?? 30;
 	const kimlik = secenekler.kimlik ?? 'pafta';
 	const altyaziAcik = secenekler.altyazi !== false;
@@ -208,7 +210,7 @@ export function derle(taslak, zamanlama, secenekler = {}) {
 		sakinTipler: new Set(Array.isArray(secenekler.ritim?.sakinTipler) ? secenekler.ritim.sakinTipler : SAKIN_TIPLER),
 	};
 	const ritimBildir = (seviye, metin) => (seviye === 'hata' ? hatalar : uyarilar).push(metin);
-	const son = (ok, plan, ozet) => ({ok, hatalar, uyarilar, plan: ok ? plan : null, ozet: ozet ?? null});
+	const son = (ok, plan, ozet) => ({ok, hatalar, uyarilar, kitIhtiyaclari, plan: ok ? plan : null, ozet: ozet ?? null});
 
 	const birimler = Array.isArray(zamanlama?.birimler) ? zamanlama.birimler : [];
 	if (!birimler.length || typeof zamanlama.sure !== 'number') {
@@ -236,9 +238,14 @@ export function derle(taslak, zamanlama, secenekler = {}) {
 	const N = birimler.length;
 
 	// ---- 1. sahne başlıkları: tip, birim, geçiş
+	const sahneIds = new Set();
 	sahneler.forEach((s, i) => {
 		const yol = `sahneler[${i}]`;
 		if (!s || typeof s !== 'object') return hatalar.push(`${yol}: expected an object`);
+		if (secenekler.blender3D === true && !BLENDER_2D_TIPLER.has(s.tip)) hatalar.push(`${yol}.tip: Blender-first mode requires blender for physical 3D scenes`);
+		if (s.tip === 'blender' && !blenderIdGecerli(s.id)) hatalar.push(`${yol}.id: stable Blender scene id required`);
+		if (s.id !== undefined) { if (!blenderIdGecerli(s.id) || sahneIds.has(s.id)) hatalar.push(`${yol}.id: invalid or duplicate scene id`); sahneIds.add(s.id); }
+		if (s.tip === 'blender' && s.kamera !== undefined) hatalar.push(`${yol}.kamera: use p.kamera for Blender camera keys`);
 		if (!SEMA.tipler[s.tip]) hatalar.push(`${yol}.tip: unknown scene type ${JSON.stringify(s.tip)}; available: ${Object.keys(SEMA.tipler).join(', ')}`);
 		if (!Number.isInteger(s.birim) || s.birim < 0 || s.birim >= N) hatalar.push(`${yol}.birim: must be a unit index 0..${N - 1}, got ${JSON.stringify(s.birim)}`);
 		else if (i === 0 && s.birim !== 0) hatalar.push(`${yol}.birim: the first scene must start at unit 0`);
@@ -326,11 +333,12 @@ export function derle(taslak, zamanlama, secenekler = {}) {
 		}
 		const o = {tip: s.tip, sure: yuvarla(sure, 5), gecis: gecis[i]};
 		if (Object.keys(p).length) o.p = p;
-		for (const a of ['varlik', 'ortam', 'rol', 'bolum', 'sfx', 'kase', 'kamera']) {
+		for (const a of ['id', 'varlik', 'ortam', 'rol', 'bolum', 'sfx', 'kase', 'kamera']) {
 			if (s[a] === undefined || s[a] === null) continue;
 			const d = dogrula(s[a], SEMA.sahne[a], `${yol}.${a}`, b, hatalar);
 			if (d !== undefined) o[a] = d;
 		}
+		if (s.tip === 'blender') blenderPlanDogrula(o,{yol,birim:s.birim,iddia:birimler[s.birim]?.metin,fps,sure,hatalar,kitIhtiyaclari});
 		if (o.kamera) {
 			for (let k = 1; k < o.kamera.length; k++) if (o.kamera[k]?.t <= o.kamera[k - 1]?.t) hatalar.push(`${yol}.kamera[${k}].t: camera keys must be in increasing time order`);
 			if (tipSema.kart) hatalar.push(`${yol}.kamera: card scenes (${s.tip}) have no camera`);
@@ -574,7 +582,7 @@ export function derle(taslak, zamanlama, secenekler = {}) {
 		const ilkEsik = Math.min(15, ilkPlan?._gorunur ?? 15);
 		const ilkVurus = new Set(ilkOlaylar.filter((t) => t >= 0.4 && t <= ilkEsik).map((t) => Math.round(t * 5) / 5));
 		if (ilkVurus.size < 2) hatalar.push(`structure: the cold open has only ${ilkVurus.size} visual beat in its first ${yuvarla(ilkEsik, 1)} s; use at least two timed reveals or camera moves (odd detail → wider cause)`);
-		const kahramanTipleri = new Set(kahramanlar.map((i) => sahneler[i].tip));
+		const kahramanTipleri = new Set(kahramanlar.map((i) => gorselAile(cikti[i])));
 		if (kahramanlar.length >= 2 && kahramanTipleri.size < 2) hatalar.push('structure: hero moments use the same scene type; choose at least two different visual mechanisms');
 		for (const i of kahramanlar) if (SEMA.tipler[sahneler[i].tip].kart) hatalar.push(`sahneler[${i}].rol: a card cannot be a hero scene; the memorable moment must explain something visually`);
 		const sfxSayisi = cikti.reduce((n, s) => n + (s.sfx?.length ?? 0), 0);
@@ -582,9 +590,10 @@ export function derle(taslak, zamanlama, secenekler = {}) {
 		if (sfxSayisi > sfxEnCok) hatalar.push(`sound: ${sfxSayisi} effects in ${Math.round(zamanlama.sure)} s is too busy (limit ${sfxEnCok}); reserve pencil and tick sounds for structural reveals, measurements and stamps`);
 	}
 	if (taslak.kalip !== undefined && !KALIPLAR.includes(taslak.kalip)) hatalar.push(`kalip: ${JSON.stringify(taslak.kalip)} is not one of ${KALIPLAR.join(' | ')}`);
-	const serbest = tipler.filter((t) => !SEMA.tipler[t].kart);
+	const aileler = cikti.map(gorselAile);
+	const serbest = aileler.filter((_,i) => !SEMA.tipler[tipler[i]].kart);
 	tipler.forEach((t, i) => {
-		if (i > 0 && t === tipler[i - 1] && !SEMA.tipler[t].kart) uyarilar.push(`sahneler[${i}]: same scene type "${t}" twice in a row; vary the picture`);
+		if (i > 0 && aileler[i] === aileler[i - 1] && !SEMA.tipler[t].kart) uyarilar.push(`sahneler[${i}]: same scene type "${aileler[i]}" twice in a row; vary the picture`);
 	});
 	if (serbest.length >= 8) {
 		const say = {};
@@ -669,7 +678,7 @@ export function derle(taslak, zamanlama, secenekler = {}) {
 		sesGecikme: gecikme,
 		sesBosluklari: bosluklar,
 		sesSure: zamanlama.sure,
-		tipSayisi: new Set(tipler).size,
+		tipSayisi: new Set(aileler).size,
 		sinirlar,
 	};
 	// Kit turu (araclar/kit-tur.mjs): her sahne tipinden bir örnek art arda çizilir. Videonun KURGU kuralları
@@ -710,5 +719,5 @@ if (dogrudan) {
 	const secenekler = secYol && fs.existsSync(secYol) ? oku(secYol, 'options') : {};
 	const r = derle(oku(taslakYol, 'draft'), oku(zamanYol, 'timing'), secenekler);
 	if (r.ok) fs.writeFileSync(ciktiYol, JSON.stringify(r.plan, null, 1));
-	console.log(`SONUC ${JSON.stringify({ok: r.ok, hatalar: r.hatalar, uyarilar: r.uyarilar, ozet: r.ozet})}`);
+	console.log(`SONUC ${JSON.stringify({ok: r.ok, hatalar: r.hatalar, uyarilar: r.uyarilar, kitIhtiyaclari: r.kitIhtiyaclari, ozet: r.ozet})}`);
 }
