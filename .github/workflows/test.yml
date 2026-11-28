@@ -34,7 +34,7 @@ jobs:
           node pilot-animasyon/araclar/blender-katalog.mjs --kontrol
 
       - name: Blender cache sözleşmesi (sahte koşucu)
-        run: node --test pilot-animasyon/araclar/blender-render.test.mjs pilot-animasyon/araclar/blender-medya.test.mjs pilot-animasyon/araclar/blender-plan.test.mjs pilot-animasyon/araclar/blender-preflight.test.mjs ffmpeg-helper/blender-is.test.cjs
+        run: node --test pilot-animasyon/araclar/blender-render.test.mjs pilot-animasyon/araclar/blender-medya.test.mjs pilot-animasyon/araclar/blender-plan.test.mjs pilot-animasyon/araclar/blender-preflight.test.mjs ffmpeg-helper/blender-is.test.cjs ffmpeg-helper/uretici-politika.test.cjs
 
       - name: Remotion bağımlılıkları
         run: npm ci --prefix pilot-animasyon

@@ -41,6 +41,7 @@ const { spawn } = require("child_process");
 const { AsyncLocalStorage } = require("async_hooks");
 const { randomUUID, createHash } = require("crypto");
 const kanal = require("./kanal.js");
+const politika = require("./uretici-politika.cjs");
 
 const IS_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{2,80}$/;
 const KANAL_AD = /^[a-z0-9][a-z0-9._-]{0,64}$/;
@@ -391,7 +392,7 @@ function olustur({ repoKok, yuklemeDir, ciktiDir, ffmpeg = "ffmpeg", ffprobe = "
     for (const [ad, k] of Object.entries(tanim.komutlar)) {
       if (!Array.isArray(k) || !k.length || k.some((x) => typeof x !== "string")) throw new Error(`uretici.json: komutlar.${ad} metin dizisi olmalı`);
     }
-    return { kanal: kanalAd, proje, tanim, secenekler: u.secenekler || {}, ayar };
+    return { kanal: kanalAd, proje, tanim, secenekler: politika.secenekleriBirlestir(tanim, u.secenekler || {}), ayar };
   }
 
   function katalogOku(paket) {
@@ -399,7 +400,8 @@ function olustur({ repoKok, yuklemeDir, ciktiDir, ffmpeg = "ffmpeg", ffprobe = "
     const yol = path.resolve(paket.proje, paket.tanim.katalog);
     if (!yol.startsWith(path.resolve(paket.proje))) throw new Error("katalog proje klasörünün dışında");
     const metin = fs.existsSync(yol) ? fs.readFileSync(yol, "utf8") : "";
-    return metin + sozlukBolumu(paket);
+    const zorunlu = politika.katalogTalimat(paket.tanim);
+    return zorunlu ? zorunlu + "\n" + metin + "\n" + zorunlu : metin + sozlukBolumu(paket);
   }
 
   // Paket bir anlatım–görsel sözlüğü tanımlıyorsa (uretici.json → gorselSozluk) sahne planını yazan modele
@@ -644,6 +646,7 @@ function olustur({ repoKok, yuklemeDir, ciktiDir, ffmpeg = "ffmpeg", ffprobe = "
     const d = dizin(isId);
     const planAsil = path.join(d, "plan.json");
     if (!fs.existsSync(planAsil)) return { basladi: false, sebep: "plan yok" };
+    planPolitikasiDogrula(isId,paket);
     if (blenderIs.sahneler(jsonOkuDosya(planAsil)).length) return {basladi:false,sebep:"Blender finali yalnız taslak onayından sonra"};
     const anahtar = sessizRenderCacheAnahtari(planAsil, paket, profil);
     const cacheVideo = path.join(renderCacheDizini, anahtar + ".mp4");
@@ -700,10 +703,18 @@ function olustur({ repoKok, yuklemeDir, ciktiDir, ffmpeg = "ffmpeg", ffprobe = "
     const yol = (ad) => path.join(d, ad);
     fs.writeFileSync(yol("taslak.json"), JSON.stringify(taslak, null, 1));
     fs.writeFileSync(yol("zamanlama.json"), JSON.stringify(zamanlama || {}, null, 1));
-    fs.writeFileSync(yol("secenekler.json"), JSON.stringify(Object.assign({}, paket.secenekler, secenekler || {}), null, 1));
+    const etkinSecenekler = politika.secenekleriBirlestir(paket.tanim, paket.secenekler, secenekler || {});
+    fs.writeFileSync(yol("secenekler.json"), JSON.stringify(etkinSecenekler, null, 1));
     fs.writeFileSync(yol("paket.json"), JSON.stringify({ kanal: paket.kanal, proje: paket.proje, tanim: paket.tanim,
-      secenekler: Object.assign({}, paket.secenekler, secenekler || {}), ...(isKlasor?{blenderIsKlasor:isKlasor}:{}) }, null, 1));
+      secenekler: etkinSecenekler, ...(isKlasor?{blenderIsKlasor:isKlasor}:{}) }, null, 1));
     try { fs.rmSync(yol("plan.json"), { force: true }); } catch (e) {}
+    const politikaHatalari = politika.planHatalari(paket.tanim, taslak);
+    if (politikaHatalari.length) {
+      const red = {ok:false, derlemeId:randomUUID(), hatalar:politikaHatalari, uyarilar:[], ozet:null};
+      fs.writeFileSync(yol("derleme.json"), JSON.stringify(red, null, 1));
+      onIsitmaDurdur(isId);
+      return red;
+    }
     if (!paket.tanim.komutlar.derle) {
       // Derleme adımı olmayan paket: taslak doğrudan plandır.
       fs.writeFileSync(yol("plan.json"), JSON.stringify(taslak, null, 1));
@@ -717,6 +728,10 @@ function olustur({ repoKok, yuklemeDir, ciktiDir, ffmpeg = "ffmpeg", ffprobe = "
     const sonuc = { ok: r.kod === 0 && !!s.ok && fs.existsSync(yol("plan.json")), derlemeId: randomUUID(), hatalar: s.hatalar || [], uyarilar: s.uyarilar || [], ozet: s.ozet || null };
     if (Array.isArray(s.kitIhtiyaclari) && s.kitIhtiyaclari.length) sonuc.kitIhtiyaclari = s.kitIhtiyaclari;
     if (s.ok && !sonuc.ok) sonuc.hatalar.push("derleme ok dedi ama plan dosyası yazılmadı");
+    if (sonuc.ok) {
+      const h = politika.planHatalari(paket.tanim, jsonOkuDosya(yol("plan.json")));
+      if (h.length) { sonuc.ok = false; sonuc.hatalar.push(...h); fs.rmSync(yol("plan.json"), {force:true}); }
+    }
     fs.writeFileSync(yol("derleme.json"), JSON.stringify(sonuc, null, 1));
     // Plan değiştiyse eski planın ön ısıtması boşa çalışır (aynı plan yeniden derlendiyse sürer).
     const on = onIsitma.get(isId);
@@ -725,10 +740,19 @@ function olustur({ repoKok, yuklemeDir, ciktiDir, ffmpeg = "ffmpeg", ffprobe = "
   }
 
   const blenderPlanVar=isId=>blenderIs.sahneler(jsonOkuDosya(path.join(dizin(isId),"plan.json"))).length>0;
+  function planPolitikasiDogrula(isId,paket) {
+    // Read current package policy too: old job snapshots cannot bypass a cutover.
+    const guncel = paketCoz(paket.kanal);
+    const plan = jsonOkuDosya(path.join(dizin(isId),"plan.json"));
+    const h = [...politika.planHatalari(paket.tanim,plan), ...politika.planHatalari(guncel.tanim,plan)];
+    if (guncel.tanim.sahnePolitikasi && path.resolve(guncel.proje) !== path.resolve(paket.proje)) h.push("Üretici değişti; sahne planını yeniden derle");
+    if (h.length) throw Object.assign(new Error("BLENDER_POLITIKA: " + [...new Set(h)].join(" · ")), {kod:409});
+  }
   function blenderKok(isId,paket) {
     return path.join(path.dirname(kontrolDizini(isId,paket,paket.blenderIsKlasor)),"blender");
   }
   async function blenderKilit(isId,paket,imza) {
+    planPolitikasiDogrula(isId,paket);
     if(!blenderPlanVar(isId))return null;
     return blenderIs.kilitDogrula(dizin(isId),blenderKok(isId,paket),paket,imza);
   }
@@ -739,7 +763,9 @@ function olustur({ repoKok, yuklemeDir, ciktiDir, ffmpeg = "ffmpeg", ffprobe = "
     if (!fs.existsSync(plan)) return { ok: false, planYok: true, hatalar: ["plan yok"], uyarilar: [] };
     const profil = renderProfili(paket, profilAdi);
     const ayar = storyboardQcAyari(profil.tarama?.storyboardQc);
-    const bKilit=await blenderKilit(isId,paket,blenderImza);
+    let bKilit;
+    try { bKilit=await blenderKilit(isId,paket,blenderImza); }
+    catch(e) { if (e.kod===409) return {ok:false,hatalar:[e.message],uyarilar:[]}; throw e; }
     if (!ayar.etkin && !bKilit) return { ok: true, atlandi: true, hatalar: [], uyarilar: [], ozet: null };
     if (!paket.tanim.komutlar.preflight) return { ok: false, hatalar: ["storyboard QC açık fakat üretici paketinde komutlar.preflight yok"], uyarilar: [] };
     const klasor = path.join(dizin(isId), "preflight");
@@ -1071,7 +1097,11 @@ function olustur({ repoKok, yuklemeDir, ciktiDir, ffmpeg = "ffmpeg", ffprobe = "
         if (a.iptal || a.revizyon !== revizyon || a.girdiImzasi !== veri.girdiImzasi || a.profil !== profil) { cevap(res, 409, { ok: false, hata: "başka render revizyonu/profili sürüyor; önce durdur" }); return true; }
         cevap(res, 200, { ok: true, zatenCalisiyor: true, revizyon, profil, girdiImzasi: a.girdiImzasi }); return true;
       }
-      // Validate before completed-render shortcut as well.
+      // Validate before completed-render shortcut as well, including legacy-only plans.
+      if (fs.existsSync(path.join(dizin(isId),"plan.json"))) {
+        try { planPolitikasiDogrula(isId,paket); }
+        catch(e) { cevap(res,blenderHataKodu(e),{ok:false,hata:e.message}); return true; }
+      }
       const bVar=blenderPlanVar(isId);
       if(bVar){
         if(!revizyon||!veri.girdiImzasi||!veri.derlemeId){cevap(res,409,{ok:false,hata:"Blender render revizyon/girdi/derleme kimliği gerekli"});return true;}
