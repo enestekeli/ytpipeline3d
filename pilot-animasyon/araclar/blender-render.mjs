@@ -2,7 +2,7 @@
 // Blender'ın ham görüntü cache'i; Remotion planı/etiket/altyazı burada hash'lenmez.
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import {createHash} from 'node:crypto';
+import {createHash,randomUUID} from 'node:crypto';
 import {createReadStream} from 'node:fs';
 import {spawn} from 'node:child_process';
 import {fileURLToPath, pathToFileURL} from 'node:url';
@@ -190,14 +190,47 @@ async function gecerli(dizin,girdi){
     return hash(m.dosyalar)===hash(dosyalar)?dosyalar:null;
   } catch {return null;}
 }
+// Publish a nonempty owner directory atomically; never reclaim a live PID.
+// A dead Node runner cannot publish its private temporary render directory.
+function pidCanli(pid){
+  try{process.kill(pid,0);return true;}
+  catch(e){return e.code!=='ESRCH';}
+}
+async function kilitBirak(yol,ad){
+  try{await fs.unlink(path.join(yol,ad));}
+  catch(e){if(e.code==='ENOENT')return;throw e;}
+  // Nonrecursive removal cannot delete a new owner's nonempty directory.
+  try{await fs.rmdir(yol);}
+  catch(e){if(!['ENOENT','ENOTEMPTY','EEXIST'].includes(e.code))throw e;}
+}
 async function kilitAl(yol,timeoutMs){
-  const bas=Date.now();
-  while(true){
-    try{await fs.mkdir(yol);return;}
-    catch(e){if(e.code!=='EEXIST')throw e;}
-    if(Date.now()-bas>=timeoutMs) throw new Error('Blender cache kilidi zaman aşımı: '+yol+' (aktif işlem yoksa elle temizle)');
-    await bekle(250);
-  }
+  const bas=Date.now(),ad='pid-'+process.pid+'-'+randomUUID();
+  const aday=await fs.mkdtemp(yol+'.aday-');
+  try{
+    await fs.writeFile(path.join(aday,ad),'');
+    while(true){
+      try{
+        // Old empty lock directories have no owner information. Leave them alone;
+        // an older runner might still own one. The new format is recoverable.
+        try{
+          const adlar=await fs.readdir(yol);
+          const eski=adlar.length===1&&/^pid-(\d+)-[a-f0-9-]{36}$/.exec(adlar[0]);
+          if(eski&&!pidCanli(Number(eski[1])))await kilitBirak(yol,adlar[0]);
+          else {
+            if(Date.now()-bas>=timeoutMs)throw Error('Blender cache kilidi zaman aşımı: '+yol+' (aktif işlem yoksa elle temizle)');
+            await bekle(250);continue;
+          }
+        }catch(e){if(e.code!=='ENOENT')throw e;}
+        await fs.rename(aday,yol);
+        return ()=>kilitBirak(yol,ad);
+      }catch(e){
+        if(!['EEXIST','ENOTEMPTY','EPERM','EACCES','EBUSY','ENOENT'].includes(e.code))throw e;
+        if(!await varMi(yol)&&!['ENOENT'].includes(e.code))throw e;
+      }
+      if(Date.now()-bas>=timeoutMs)throw Error('Blender cache kilidi zaman aşımı: '+yol);
+      await bekle(250);
+    }
+  }finally{await fs.rm(aday,{recursive:true,force:true});}
 }
 
 // A long, actively rendering shot must not hit the fixed 30-minute ceiling.
@@ -218,7 +251,7 @@ export async function blenderSahneRender(secenekler) {
   const kilit=dizin+'.lock';
   const sonuc=(hit,dosyalar)=>({hit,anahtar:girdi.anahtar,dizin,capalar:path.join(dizin,'capalar.json'),dosyalar,...girdi.ayar});
   const sureSiniri=timeoutMs??sahneSureSiniri(girdi.ayar);
-  await kilitAl(kilit,kilitTimeoutMs??sureSiniri);
+  const kilitKapat=await kilitAl(kilit,kilitTimeoutMs??sureSiniri);
   let tmp;
   try{
     if((await cacheGirdisi(opts)).anahtar!==girdi.anahtar) throw new Error('cache kilidi beklenirken kaynak değişti');
@@ -258,7 +291,7 @@ export async function blenderSahneRender(secenekler) {
     return sonuc(false,dosyalar);
   }finally{
     try{if(tmp)await fs.rm(tmp,{recursive:true,force:true});}
-    finally{await fs.rm(kilit,{recursive:true,force:true});}
+    finally{await kilitKapat();}
   }
 }
 

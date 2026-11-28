@@ -8,7 +8,7 @@ import {cacheGirdisi,blenderSahneRender,blenderSahneleriniHazirla,blenderKimligi
 
 const hash=b=>createHash('sha256').update(b).digest('hex');
 // Gerçek SOF0 başlıklı en küçük JPEG (boyut doğrulaması gerçek ayrıştırıcıdan geçer).
-import {execFileSync} from 'node:child_process';
+import {execFileSync,spawn} from 'node:child_process';
 // Gerçek JPEG fixture: boyut başına bir kez FFmpeg ile üretilir (piksel verisi çözülebilir).
 // ek baytlar geçerli bir COM segmentine yazılır: içerik/hash benzersiz olur, görüntü çözülebilir kalır.
 const _jpgTaban=new Map();
@@ -225,4 +225,20 @@ test('long final scenes get more time; frame progress is monotone and cache hit 
   await blenderSahneRender({...f.opts,run,onProgress:x=>p.push(x)});
   assert.equal(p.length,3);assert.ok(p[0]<p[1]&&p[1]<p[2]);assert.equal(p[2],1);
   p.length=0;await blenderSahneRender({...f.opts,run,onProgress:x=>p.push(x)});assert.deepEqual(p,[1]);
+});
+
+test('abruptly exited runner lock is recovered; a live owner is not removed',async t=>{
+  const f=await fixture(t),g=await cacheGirdisi(f.opts);
+  const lock=path.join(f.cacheKok,g.anahtar+'.lock');
+  await fs.mkdir(lock,{recursive:true});
+  const child=spawn(process.execPath,['-e',''],{stdio:'ignore'});
+  await new Promise((resolve,reject)=>{child.once('error',reject);child.once('exit',resolve);});
+  const dead='pid-'+child.pid+'-12345678-1234-1234-1234-123456789abc';
+  const live='pid-'+process.pid+'-12345678-1234-1234-1234-123456789abc';
+  await fs.writeFile(path.join(lock,live),'');
+  await assert.rejects(blenderSahneRender({...f.opts,kilitTimeoutMs:10}),/kilidi zaman aşımı/);
+  assert.deepEqual(await fs.readdir(lock),[live]);
+  await fs.unlink(path.join(lock,live));await fs.writeFile(path.join(lock,dead),'');
+  assert.equal((await blenderSahneRender({...f.opts,kilitTimeoutMs:2000})).hit,false);
+  await assert.rejects(fs.access(lock));
 });
