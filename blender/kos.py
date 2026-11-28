@@ -126,7 +126,14 @@ def calistir(a, sc, blend=None, capalar=None):
         sc.render.use_persistent_data = True
         sc.render.filepath = str(cikti / "k_")
         sc.frame_set(bas)
-        bpy.ops.render.render(animation=True)
+        # Report completed frame writes, not sample/tile messages. Do not change visual settings.
+        def kare_yazildi(scene, *_):
+            print(f"BLENDER_KARE {scene.frame_current}", flush=True)
+        bpy.app.handlers.render_write.append(kare_yazildi)
+        try:
+            bpy.ops.render.render(animation=True)
+        finally:
+            bpy.app.handlers.render_write.remove(kare_yazildi)
         for k in aralik:
             yol = cikti / f"k_{k:04d}.jpg"
             if not yol.is_file() or yol.stat().st_size == 0:

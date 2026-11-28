@@ -200,9 +200,16 @@ async function kilitAl(yol,timeoutMs){
   }
 }
 
+// A long, actively rendering shot must not hit the fixed 30-minute ceiling.
+// Override in milliseconds for unusually heavy scenes; short proofs retain 30 min.
+export function sahneSureSiniri(ayar,override=process.env.YT_BLENDER_SCENE_TIMEOUT_MS){
+  const n=Number(override);
+  if(Number.isFinite(n)&&n>0)return Math.max(1000,Math.min(n,2_147_000_000));
+  return ayar.profil==='final'?Math.max(30*60_000,Math.min(6*60*60_000,(ayar.son-ayar.bas+1)*10_000)):30*60_000;
+}
 export async function blenderSahneRender(secenekler) {
   const {blender=process.env.YT_BLENDER_EXE||'blender',cacheKok=varsayilanCache(),kaynakKok=BLENDER,
-    run=calistir,timeoutMs=30*60_000,kilitTimeoutMs=30*60_000,log=()=>{}}=secenekler;
+    run=calistir,timeoutMs,kilitTimeoutMs,log=()=>{},onProgress=()=>{}}=secenekler;
   const kimlik=secenekler.kimlik||await blenderKimligi(blender,run);
   const opts={...secenekler,kimlik,kaynakKok};
   const girdi=await cacheGirdisi(opts);
@@ -210,13 +217,15 @@ export async function blenderSahneRender(secenekler) {
   const dizin=path.resolve(cacheKok,girdi.anahtar);
   const kilit=dizin+'.lock';
   const sonuc=(hit,dosyalar)=>({hit,anahtar:girdi.anahtar,dizin,capalar:path.join(dizin,'capalar.json'),dosyalar,...girdi.ayar});
-  await kilitAl(kilit,kilitTimeoutMs);
+  const sureSiniri=timeoutMs??sahneSureSiniri(girdi.ayar);
+  await kilitAl(kilit,kilitTimeoutMs??sureSiniri);
   let tmp;
   try{
     if((await cacheGirdisi(opts)).anahtar!==girdi.anahtar) throw new Error('cache kilidi beklenirken kaynak değişti');
     const gecerliDosyalar=await gecerli(dizin,girdi);
     if(gecerliDosyalar) {
       if((await cacheGirdisi(opts)).anahtar!==girdi.anahtar) throw new Error('cache okunurken kaynak değişti');
+      onProgress(1);
       return sonuc(true,gecerliDosyalar);
     }
     if(await varMi(dizin)) await fs.rm(dizin,{recursive:true,force:true});
@@ -227,7 +236,17 @@ export async function blenderSahneRender(secenekler) {
       girdi.mod==='kilitli'?'--manifest':'--sahne',girdi.dosya,'--profil',a.profil,'--cikti',tmp,
       '--bas',String(a.bas),'--son',String(a.son),'--genislik',String(a.genislik),
       '--yukseklik',String(a.yukseklik),'--ornek',String(a.ornek)];
-    const out=await run(blender,args,{timeoutMs,log});
+    let yarim='',sonKare=a.bas-1;
+    const ilerlemeLog=s=>{
+      log(s);
+      const satirlar=(yarim+s).split(/\r?\n/);yarim=satirlar.pop().slice(-8192);
+      for(const satir of satirlar){
+        const m=/^BLENDER_KARE\s+(\d+)\s*$/.exec(satir);
+        const k=Number(m?.[1]);
+        if(k>sonKare&&k>=a.bas&&k<=a.son){sonKare=k;onProgress(0.95*(k-a.bas+1)/(a.son-a.bas+1));}
+      }
+    };
+    const out=await run(blender,args,{timeoutMs:sureSiniri,log:ilerlemeLog});
     const satir=out.split(/\r?\n/).filter(s=>s.startsWith('SONUC:')).at(-1);
     const rapor=satir?JSON.parse(satir.slice(6)):null;
     if(!rapor?.ok||rapor.kare!==a.son-a.bas+1||rapor.profil!==a.profil) throw new Error('Blender SONUC doğrulanamadı');
@@ -235,6 +254,7 @@ export async function blenderSahneRender(secenekler) {
     if((await cacheGirdisi(opts)).anahtar!==girdi.anahtar) throw new Error('render sırasında kaynak değişti');
     await fs.writeFile(path.join(tmp,'cache.json'),JSON.stringify({surum:SURUM,anahtar:girdi.anahtar,dosyalar}));
     await fs.rename(tmp,dizin);tmp=null;
+    onProgress(1);
     return sonuc(false,dosyalar);
   }finally{
     try{if(tmp)await fs.rm(tmp,{recursive:true,force:true});}

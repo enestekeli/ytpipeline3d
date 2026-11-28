@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
-import {cacheGirdisi,blenderSahneRender,blenderSahneleriniHazirla,blenderKimligi} from './blender-render.mjs';
+import {cacheGirdisi,blenderSahneRender,blenderSahneleriniHazirla,blenderKimligi,sahneSureSiniri} from './blender-render.mjs';
 
 const hash=b=>createHash('sha256').update(b).digest('hex');
 // Gerçek SOF0 başlıklı en küçük JPEG (boyut doğrulaması gerçek ayrıştırıcıdan geçer).
@@ -214,4 +214,15 @@ test('YT_BLENDER_CACHE yalnız açıkça verilince ayrı köke yazar',async t=>{
   process.env.YT_BLENDER_CACHE=ayri;t.after(()=>{delete process.env.YT_BLENDER_CACHE;});
   const r=await blenderSahneRender(opts);
   assert.equal(path.dirname(r.dizin),path.resolve(ayri));
+});
+
+test('long final scenes get more time; frame progress is monotone and cache hit finishes immediately',async t=>{
+  assert.equal(sahneSureSiniri({profil:'final',bas:1,son:300},0),3_000_000);
+  assert.equal(sahneSureSiniri({profil:'metadata',bas:1,son:300},0),1_800_000);
+  assert.equal(sahneSureSiniri({profil:'final',bas:1,son:300},12345),12345);
+  const f=await fixture(t),p=[];
+  const run=async(exe,args,opts)=>{opts.log('BLENDER_KA');opts.log('RE 1\nBLENDER_KARE 2\nBLENDER_KARE 1\n');return f.run(exe,args,opts);};
+  await blenderSahneRender({...f.opts,run,onProgress:x=>p.push(x)});
+  assert.equal(p.length,3);assert.ok(p[0]<p[1]&&p[1]<p[2]);assert.equal(p[2],1);
+  p.length=0;await blenderSahneRender({...f.opts,run,onProgress:x=>p.push(x)});assert.deepEqual(p,[1]);
 });

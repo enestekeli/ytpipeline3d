@@ -169,7 +169,7 @@ async function videoRender() {
 	fs.mkdirSync(cacheDizin, {recursive: true});
 	const cacheDosyalari = fs.readdirSync(cacheDizin).map((ad) => {
 		const yol = path.join(cacheDizin, ad);
-		try { const s = fs.statSync(yol); return s.isFile() ? {yol, boyut: s.size, tarih: s.mtimeMs} : null; } catch { return null; }
+		try { const s = fs.statSync(yol); return s.isFile() && /^[a-f0-9]{64}\.mp4$/.test(ad) ? {yol, boyut: s.size, tarih: s.mtimeMs} : null; } catch { return null; }
 	}).filter(Boolean).sort((a, b) => a.tarih - b.tarih);
 	let cacheBoyutu = cacheDosyalari.reduce((s, x) => s + x.boyut, 0);
 	for (const x of cacheDosyalari) if (Date.now() - x.tarih > 45 * 86400000 || cacheBoyutu > 20 * 1024 ** 3) {
@@ -201,6 +201,7 @@ async function videoRender() {
 					},
 				});
 			} catch (e) {
+				try { fs.rmSync(gecici,{force:true}); } catch {}
 				return {kod: 1, stderr: `sahne ${a.i + 1} render edilemedi: ${String((e && e.stack) || e).slice(0, 4000)}`};
 			}
 			if (!fs.existsSync(gecici)) return {kod: 1, stderr: `sahne ${a.i + 1} render edilemedi`};
@@ -209,7 +210,7 @@ async function videoRender() {
 				if (!fs.existsSync(cache)) throw e;
 				fs.rmSync(gecici, {force: true});
 			}
-		} else { cacheHit++; console.log(`ILERLEME ${montajIlerleme((n + 1) / araliklar.length).toFixed(2)}`); }
+		} else { cacheHit++; try { const now=new Date(); fs.utimesSync(cache,now,now); } catch {} console.log(`ILERLEME ${montajIlerleme((n + 1) / araliklar.length).toFixed(2)}`); }
 		parcalar.push(cache);
 	}
 	console.log(`CACHE_SAHNE hit=${cacheHit} miss=${araliklar.length - cacheHit} toplam=${araliklar.length}`);
@@ -222,10 +223,11 @@ async function videoRender() {
 }
 
 let sonuc;
+let sonBlenderYuzde=-1,sonBlenderId;
 try {
 	if (plan.sahneler.some(s=>s.tip==='blender')) {
 		if(kare!==undefined&&profil!=='taslak') throw new Error('Blender tek kare için taslak/viewport kullan; final tam sahne renderı başlatılmaz');
-		blenderMedya = await blenderMedyaHazirla(plan,{profil,haritaYolu:arg(profil==='taslak'?'blender-onizlemeler':'blender-manifestler'),publicKok:path.join(KOK,'public'),blender:arg('blender'),genislik,yukseklik,log:s=>process.stderr.write(s),onProgress:(p,id)=>{console.log('BLENDER_SAHNE '+id);console.log(`ILERLEME ${(p*blenderPayi).toFixed(2)}`);}});
+		blenderMedya = await blenderMedyaHazirla(plan,{profil,haritaYolu:arg(profil==='taslak'?'blender-onizlemeler':'blender-manifestler'),publicKok:path.join(KOK,'public'),blender:arg('blender'),genislik,yukseklik,log:s=>process.stderr.write(s),onProgress:(p,id)=>{if(id!==sonBlenderId){console.log('BLENDER_SAHNE '+id);sonBlenderId=id;} const yuzde=Math.floor(p*blenderPayi*100);if(yuzde>sonBlenderYuzde){sonBlenderYuzde=yuzde;console.log(`ILERLEME ${(yuzde/100).toFixed(2)}`);}}});
 		plan = blenderMedya.plan;
 		console.log('BLENDER_CACHE hit='+blenderMedya.hit+' miss='+blenderMedya.miss);
 	}

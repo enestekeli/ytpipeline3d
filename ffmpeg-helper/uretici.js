@@ -809,8 +809,10 @@ function olustur({ repoKok, yuklemeDir, ciktiDir, ffmpeg = "ffmpeg", ffprobe = "
       durumYaz(isId, { asama: "render", profil: profil.ad, ilerleme: 0, hata: null, video: null, videoSha: null, rapor: null, baslangic: Date.now(), kanal: paket.kanal });
       const ham = yol("video-ham.mp4");
       try { fs.rmSync(ham, { force: true }); } catch (e) {}
-      const sinirMs = Math.max(30, Number(tanim.sinirDk) || Math.ceil(((ozet.sure || 600) / 60) * 12) + 20) * 60 * 1000;
       const bKilit=await blenderKilit(isId,paket,blenderImza);
+      // Blender full-length renders can exceed the old Remotion-oriented ceiling.
+      const dk = Number(paket.secenekler?.sinirDk) || Number(tanim.sinirDk) || Math.ceil(((ozet.sure || 600) / 60) * (bKilit&&profil.ad==='final'?60:12)) + 20;
+      const sinirMs = Math.min(2_147_000_000,Math.max(30,dk)*60_000);
       if(bKilit&&profil.ad==="final")await blenderIs.finalDogrula(d,{imza:blenderImza,girdiImzasi:kayit.girdiImzasi});
       // Blender own media/segment caches are authoritative; never reuse whole helper MP4.
       const cacheAnahtari = bKilit ? null : sessizRenderCacheAnahtari(yol("plan.json"), paket, profil);

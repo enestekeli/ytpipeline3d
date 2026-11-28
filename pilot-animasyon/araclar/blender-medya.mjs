@@ -119,7 +119,8 @@ export async function blenderMedyaHazirla(plan,{profil='final',haritaYolu,public
         if(!tam(m.fps,1,120)||m.fps!==plan.fps||!tam(m.bas,1,999999)||!tam(m.son,m.bas,999999)||
           m.son-m.bas+1!==Math.round(s.sure*m.fps))throw Error('Blender kilit süresi/FPS planla eşleşmiyor: '+s.id);
         etiketDogrula(s,Object.keys(m.capalar||{}));
-        const r=await run({manifest:yol,profil:'final',blender,kimlik,genislik,yukseklik,log,...(cacheKok?{cacheKok}:{})});
+        const r=await run({manifest:yol,profil:'final',blender,kimlik,genislik,yukseklik,log,
+          onProgress:p=>onProgress(Math.min(1,(tamamlananSure+s.sure*0.9*p)/toplamSure),s.id),...(cacheKok?{cacheKok}:{})});
         if(r.hit)hit++;else miss++;
         const c=await oku(r.capalar);
         v={...c,bas:r.bas,son:r.son};kok=await fs.realpath(r.dizin);cacheAnahtari=r.anahtar;
