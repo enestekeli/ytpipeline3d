@@ -1,6 +1,7 @@
 """Kilitli .blend için ilk dikey dilim. Geometriyi yeniden kurmaz."""
 import argparse
 import json
+import shutil
 import sys
 import time
 from pathlib import Path
@@ -49,6 +50,19 @@ def fps_oku(sc):
     if abs(sc.render.fps_base - 1.0) > 1e-6:
         raise ValueError("v1 kesirli FPS desteklemez")
     return sc.render.fps
+
+def kare_imzasi(sc):
+    """Görüntüyü belirleyen durum: kamera (konum, lens) ve görünen her nesnenin dünya matrisi."""
+    dg = bpy.context.evaluated_depsgraph_get()
+    cam = sc.camera.evaluated_get(dg)
+    parcalar = [round(cam.data.lens, 5)] + [round(x, 6) for r in cam.matrix_world for x in r]
+    for o in sc.objects:
+        if o.hide_render:
+            continue
+        e = o.evaluated_get(dg)
+        parcalar.append(o.name)
+        parcalar.extend(round(x, 6) for r in e.matrix_world for x in r)
+    return tuple(parcalar)
 
 def gorunum(sc):
     """Eevee görünüm ayarları (render anında; kilitli .blend değişmez): ışın izleme + hızlı GI,
@@ -132,12 +146,14 @@ def calistir(a, sc, blend=None, capalar=None):
     sc.render.use_border = False
     sc.frame_start, sc.frame_end, sc.frame_step = bas, son, 1
     kayit = []
+    imzalar = []
     for k in aralik:
         sc.frame_set(k)
         bpy.context.view_layer.update()
         if sc.camera is None or sc.camera.name != m["kamera"]:
             raise ValueError("v1 sahne içi kamera değişimini desteklemez")
         kayit.append(dict(k=k, capalar=izdusus(sc, m["capalar"])))
+        imzalar.append(kare_imzasi(sc))
     if a.profil != "metadata":
         if a.profil == "taslak":
             sc.render.engine = "BLENDER_WORKBENCH"
@@ -163,10 +179,27 @@ def calistir(a, sc, blend=None, capalar=None):
         def kare_yazildi(scene, *_):
             print(f"BLENDER_KARE {scene.frame_current}", flush=True)
         bpy.app.handlers.render_write.append(kare_yazildi)
+        # Bir önceki kareyle birebir aynı kareler (duran kamera, duran nesneler) yeniden çizilmez:
+        # değişen kare dizileri ayrı ayrı render edilir, tekrarlar kaynağın kopyasıdır (bayt bayt aynı).
+        diziler, tekrar = [], {}
+        for i, k in enumerate(aralik):
+            if i and imzalar[i] == imzalar[i - 1]:
+                tekrar[k] = tekrar.get(aralik[i - 1], aralik[i - 1])
+            elif diziler and diziler[-1][1] == k - 1:
+                diziler[-1][1] = k
+            else:
+                diziler.append([k, k])
         try:
-            bpy.ops.render.render(animation=True)
+            for d0, d1 in diziler:
+                sc.frame_start, sc.frame_end = d0, d1
+                sc.frame_set(d0)
+                bpy.ops.render.render(animation=True)
         finally:
             bpy.app.handlers.render_write.remove(kare_yazildi)
+            sc.frame_start, sc.frame_end = bas, son
+        for k, kaynak in tekrar.items():
+            shutil.copyfile(cikti / f"k_{kaynak:04d}.jpg", cikti / f"k_{k:04d}.jpg")
+            print(f"BLENDER_KARE {k}", flush=True)
         for k in aralik:
             yol = cikti / f"k_{k:04d}.jpg"
             if not yol.is_file() or yol.stat().st_size == 0:

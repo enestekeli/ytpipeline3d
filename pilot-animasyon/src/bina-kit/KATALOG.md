@@ -286,6 +286,10 @@ geçişi sıçratır (pencere düzeni değişimi gibi). Kare 1'deki taban durum 
 Boş alandaki yazı/halka için görünmez `isaret` parçası (`nokta` çapası) kullan; önünde katı nesne
 varsa çapa örtülü sayılır. Ev pencereleri için `onPencere` / `sagPencere` çapaları cam bölmesindedir.
 Örnek: `{"tip":"blender","id":"s01","birim":0,"p":{"sahne":{"ortam":"aksam","parcalar":[{"id":"ev","parca":"ev_besik","prm":{"sag":"az"}},{"id":"komsu","parca":"ev_besik","k":[7.8,0,0],"anim":[{"t":0,"k":[24,0,0]},{"t":"b0+2","k":[7.8,0,0]}]}]},"kamera":[{"t":0,"p":[13,13,5],"h":[2.4,0,2.7],"lens":30},{"t":"son-0.4","p":[5.3,15,3.1],"h":[3.5,0,2.8],"lens":34}],"etiketler":[{"t":"b0+1.2","n":"ev.sagPencere","metin":"Almost no windows","halka":60}]}}`.
+Hız: Blender karesi çözünürlükten bağımsız ~0,65 sn sürer (yarısı grafit kontur). Önceki kareyle
+birebir aynı kare (duran kamera ve nesneler) yeniden çizilmez, kopyalanır. Kamerayı sahne boyunca
+sürünerek değil, kısa bir hareketle (1–3 sn) götür ve sonraki anahtara kadar bekle; nesne animasyonları da
+kısa olsun. Bekleyen saniyeler neredeyse bedavadır, sürekli kayan kamera her kareyi yeniden çizdirir.
 Parça listesi aşağıdaki otomatik tablodadır. Kesit kamerası ve olay simülasyonu yoktur; eksik parça
 kitIhtiyaclari olarak döner, uydurma.
 
