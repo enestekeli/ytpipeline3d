@@ -5,7 +5,7 @@ from pathlib import Path
 HDRI_ROOT = Path(__file__).resolve().parents[1] / "local" / "hdri"
 HDRI_FILES = ("courtyard.exr", "studio.exr", "interior.exr")
 
-OUTDOOR = {"ev_kirma", "ev_besik", "sokak", "sira_evler", "bahce_ogesi", "yangin_duvari", "cati_numune", "kiremit", "makas", "carport", "insan", "duvar_iskeleti", "kamyon", "makasli_cati", "cetvel"}
+OUTDOOR = {"ev_kirma", "ev_besik", "sokak", "sira_evler", "bahce_ogesi", "yangin_duvari", "cati_numune", "kiremit", "makas", "carport", "insan", "duvar_iskeleti", "kamyon", "makasli_cati", "cetvel", "saz_kesit"}
 DIAGRAM = {"parsel", "yan_bahce_bantlari"}
 
 

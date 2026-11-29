@@ -1,0 +1,4 @@
+{"ortam":"studyo","fps":30,"kareSayisi":90,"parcalar":[
+ {"id":"dik","parca":"saz_kesit","k":[-0.45,0,0],"prm":{"egim":50}},
+ {"id":"yatik","parca":"saz_kesit","k":[0.45,0,0],"prm":{"egim":30}}],
+ "kamera":[{"t":0,"p":[0.9,1.4,0.9],"h":[0,-0.3,0.3],"lens":30}]}

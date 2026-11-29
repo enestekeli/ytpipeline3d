@@ -768,6 +768,37 @@
       "yanMesafe"
     ]
   },
+  "saz_kesit": {
+    "ACIKLAMA": "Close-up thatch cutaway: five overlapping courses of individual straw stems lying down a slope of egim degrees (eaves at Y=0 facing +Y, slope rising toward -Y), each course's tips over the course below. su=var: drops run along a straw, drop to the next straw tip downhill and so on; the run speed follows the pitch (sin of the angle) and below 45 degrees drops slow, stall and soak in, darkening the straw. Illustrative, not a flow simulation.",
+    "SEMA": {
+      "egim": {
+        "tur": "sayi",
+        "enAz": 20,
+        "enCok": 60,
+        "varsayilan": 50
+      },
+      "genislik": {
+        "tur": "sayi",
+        "enAz": 0.3,
+        "enCok": 1.2,
+        "varsayilan": 0.6
+      },
+      "su": {
+        "tur": "secenek",
+        "secenek": [
+          "var",
+          "yok"
+        ],
+        "varsayilan": "var"
+      }
+    },
+    "CAPALAR": [
+      "sap",
+      "uc",
+      "su",
+      "islak"
+    ]
+  },
   "sira_evler": {
     "ACIKLAMA": "Row of attached two-storey terrace houses (adet units, birim metres wide each), shared side walls, one continuous gable roof with ridge along X, chimney stacks on the party walls; front +Y. Static exterior.",
     "SEMA": {

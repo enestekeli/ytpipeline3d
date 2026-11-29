@@ -87,6 +87,7 @@ class Mimari(unittest.TestCase):
         self.build("carport")
         for e in (9.5,45):
             self.build("makasli_cati",{"egim":e,"adet":7,"altlik":"cift"})
+        self.build("saz_kesit",{"su":"yok"}); self.build("saz_kesit",{"egim":30,"su":"yok"})
         self.build("cetvel"); self.build("cetvel",{"yukselti":0,"masa":"yok"})
         for p in (("insan",{"poz":"kaldiriyor"}),("duvar_iskeleti",{}),("kamyon",{}),("kamyon",{"yuk":"bos"})):
             self.build(*p)
