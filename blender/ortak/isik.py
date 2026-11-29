@@ -112,6 +112,27 @@ def kur(ortam, parcalar=()):
     camera_bg = nodes.new("ShaderNodeBackground")
     # Kamera arka planı kanalın krem paftasına yakın (Remotion sahneleriyle aynı dil); aydınlatma HDRI'dan.
     camera_bg.inputs["Color"].default_value = (.80, .72, .62, 1) if ortam == "aksam" else (.80, .78, .72, 1)
+    # Hafif gökyüzü geçişi (yalnız kamera ışını): ufukta krem, yukarı doğru açık mavi; ufkun altı kâğıt zemin.
+    # Aydınlatma değişmez (HDRI); çizim dili düz renk ve kontur olarak kalır.
+    if ortam != "bodrum":
+        yon = nodes.new("ShaderNodeTexCoord")
+        ayir = nodes.new("ShaderNodeSeparateXYZ")
+        links.new(yon.outputs["Window"], ayir.inputs[0])
+        rampa = nodes.new("ShaderNodeValToRGB")
+        el = rampa.color_ramp.elements
+        if ortam == "aksam":
+            zemin, ufuk, tepe = (.80, .72, .62, 1), (.93, .82, .68, 1), (.66, .70, .80, 1)
+        else:
+            zemin, ufuk, tepe = (.80, .78, .72, 1), (.90, .89, .84, 1), (.52, .68, .88, 1)
+        # Ekran koordinatı (Window Y: 0 alt, 1 üst): alt yarı kâğıt zemin, ortada krem ufuk, üstte açık mavi
+        esle = nodes.new("ShaderNodeMapRange")
+        esle.inputs["From Min"].default_value, esle.inputs["From Max"].default_value = 0, 1
+        links.new(ayir.outputs["Y"], esle.inputs["Value"])
+        el[0].position, el[0].color = .30, zemin
+        el[1].position, el[1].color = .98, tepe
+        orta = el.new(.52); orta.color = ufuk
+        links.new(esle.outputs["Result"], rampa.inputs["Fac"])
+        links.new(rampa.outputs["Color"], camera_bg.inputs["Color"])
     camera_bg.inputs["Strength"].default_value = 1.0
 
     light_path = nodes.new("ShaderNodeLightPath")
