@@ -36,12 +36,11 @@ def kur(ctx, prm):
                             (q1[0], .04, .22, .12), (q3[0], .04, .22, .12), (u1[0], u1[1], .18, .16), (u3[0], u3[1], .18, .16)):
             for s in (-1, 1):
                 plakalar.append(y.kutu("disliPlaka", (w, .002, hh), (x, yy + s * .02, z), m["celikPlaka"], 0))
-        if ilk is None:
-            ilk = (ust, alt, plakalar[8], d)
+        ilk = (ust, alt, plakalar[9], d)    # anchors on the front-most (+Y) truss, +Y face   # q3 plate on the +Y face
     ust, alt, pl, d = ilk
-    yy0 = -(prm["adet"] - 1) / 2 * .6
+    yy0 = (prm["adet"] - 1) / 2 * .6
     return {"kok": y.grup_bitir("makas", once), "capalar": {
-        "ust": y.capa(ust, (-S/8, yy0 - .02, h/4 + .05)),
-        "alt": y.capa(alt, (S/3, yy0 - .02, 0)),
-        "plaka": y.capa(pl, (0, -.0015, 0)),
-        "dikme": y.capa(d, ((q3[0] + u3[0]) / 2, yy0 - .02, h / 4))}, "alt": {}}
+        "ust": y.capa(ust, (-S/8, yy0 + .02, h*.75)),
+        "alt": y.capa(alt, (S/3, yy0 + .02, 0)),
+        "plaka": y.capa(pl, (0, .0015, 0)),
+        "dikme": y.capa(d, ((q3[0] + u3[0]) / 2, yy0 + .02, h / 4))}, "alt": {}}

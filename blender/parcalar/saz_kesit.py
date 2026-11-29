@@ -72,5 +72,5 @@ def kur(ctx, prm):
                 if j == 1:
                     isC = y.capa(isl, (0, 0, .002))
     return {"kok": y.grup_bitir("saz_kesit", once), "capalar": {
-        "sap": y.capa(sap0, (0, 0, .004)), "uc": y.capa(uc0, (0, -uz/2 + .01, .004)),
+        "sap": y.capa(sap0, (0, 0, .004)), "uc": y.capa(uc0, (0, uz/2 - .01, .008)),   # local +Y is the downhill (eaves) end
         "su": suC, "islak": isC}, "alt": {}}

@@ -11,7 +11,7 @@ def kur(ctx, prm):
     m = ctx["malzeme"]; once = y.grup_baslat()
     W, D, H = prm["genislik"], prm["derinlik"], prm["yukseklik"]
     cati = y.kutu("carportCati", (W + .3, D + .3, .12), (0, 0, H + .06), m["cati"], .005)
-    y.kutu("carportAlin", (W + .34, .05, .2), (0, (D + .3)/2, H + .02), m["evTrim"], .003)
+    alin = y.kutu("carportAlin", (W + .34, .05, .2), (0, (D + .3)/2, H + .02), m["evTrim"], .003)
     direk = None
     ys = (-D/2 + .15, D/2 - .15) if D < 6.5 else (-D/2 + .15, 0, D/2 - .15)
     for sx in (-1, 1):
@@ -20,4 +20,4 @@ def kur(ctx, prm):
             direk = direk or o
     y.kutu("carportZemin", (W, D, .04), (0, 0, .02), m["beton"], 0)
     return {"kok": y.grup_bitir("carport", once), "capalar": {
-        "cati": y.capa(cati, (0, (D + .3)/2 + .002, 0)), "direk": y.capa(direk, (0, .051, 0))}, "alt": {}}
+        "cati": y.capa(alin, (0, .026, 0)), "direk": y.capa(direk, (0, .051, 0))}, "alt": {}}

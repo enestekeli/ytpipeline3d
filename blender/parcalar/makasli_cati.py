@@ -64,7 +64,7 @@ def kur(ctx, prm):
             if ad == "kaplama" and sx > 0:
                 q = nk(ex/2, (ez + rz)/2, t1 + .002)
                 kapC = y.capa(o, (q[0], yson - .15, q[1]))
-    egimC = y.capa(on, (S/4, ys[0] - .025, h/2))
+    egimC = y.capa(on, (-S/4, ys[0] + .025, h/2))   # on = left top chord, front (+Y) face
     return {"kok": y.grup_bitir("makasli_cati", once), "capalar": {
-        "kaplama": kapC, "makas": y.capa(on, (-S/8, ys[0] - .025, h*.75)),
+        "kaplama": kapC, "makas": y.capa(on, (-S/8, ys[0] + .025, h*.75)),
         "plaka": y.capa(plaka, (0, .0015, 0)), "egim": egimC, "altlik": altC or kapC}, "alt": {}}

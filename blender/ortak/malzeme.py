@@ -158,9 +158,29 @@ class Malzemeler:
             "islakSaz": ((.42,.33,.20),0,.5,0),
             "insan": ((.33,.40,.52),0,.9,0),
             "ten": ((.72,.58,.47),0,.8,0),
-            "celikPlaka": ((.70,.72,.74),.9,.35,0),
             "cita": ((.55,.43,.30),0,.9,0),
         }
+        if ad == "celikPlaka":
+            # punched tooth plate: grey steel with rows of dark slots (object coordinates, metres)
+            m = _mat(ad, (.70,.72,.74), .9, .35)
+            nt = m.node_tree; bs = nt.nodes.get("Principled BSDF")
+            tc = nt.nodes.new("ShaderNodeTexCoord"); ay = nt.nodes.new("ShaderNodeSeparateXYZ")
+            nt.links.new(tc.outputs["Object"], ay.inputs[0])
+            bir = nt.nodes.new("ShaderNodeCombineXYZ")
+            nt.links.new(ay.outputs["X"], bir.inputs["X"]); nt.links.new(ay.outputs["Z"], bir.inputs["Y"])
+            br = nt.nodes.new("ShaderNodeTexBrick")
+            br.inputs["Scale"].default_value = 1
+            br.inputs["Brick Width"].default_value = .012; br.inputs["Row Height"].default_value = .02
+            br.inputs["Mortar Size"].default_value = .003
+            br.inputs["Color1"].default_value = (.70,.72,.74,1); br.inputs["Color2"].default_value = (.66,.68,.70,1)
+            br.inputs["Mortar"].default_value = (.70,.72,.74,1)
+            # invert roles: slots are the bricks' dark centre band -> use Fac to mix a dark slot colour
+            mix = nt.nodes.new("ShaderNodeMix"); mix.data_type = "RGBA"
+            mix.inputs["A"].default_value = (.22,.23,.25,1); mix.inputs["B"].default_value = (.72,.74,.76,1)
+            nt.links.new(br.outputs["Fac"], mix.inputs["Factor"])
+            nt.links.new(bir.outputs[0], br.inputs["Vector"])
+            nt.links.new(mix.outputs["Result"], bs.inputs["Base Color"])
+            return m
         if ad == "ates":
             return _isik(ad, (1.0,.36,.08), 1.4)
         if ad in duz:
