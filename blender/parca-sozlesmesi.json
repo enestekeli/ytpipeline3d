@@ -653,6 +653,56 @@
       "dikme"
     ]
   },
+  "makasli_cati": {
+    "ACIKLAMA": "Cutaway roof: adet identical Fink trusses (span aciklik m, pitch egim degrees, steel tooth plates) 0.6 m apart along Y on two wall plates; roof deck and covering laid on both slopes over the back part only (fraction kesit of the length, at -Y), so the bare trusses show in front (+Y). Put two side by side with different kaplama and egim to compare coverings on the same frame.",
+    "SEMA": {
+      "aciklik": {
+        "tur": "sayi",
+        "enAz": 4,
+        "enCok": 10,
+        "varsayilan": 6
+      },
+      "egim": {
+        "tur": "sayi",
+        "enAz": 8,
+        "enCok": 45,
+        "varsayilan": 18.4
+      },
+      "kaplama": {
+        "tur": "secenek",
+        "secenek": [
+          "kiremit",
+          "kenetli",
+          "oluklu",
+          "arduvaz",
+          "sindira"
+        ],
+        "varsayilan": "sindira"
+      },
+      "adet": {
+        "tur": "secenek",
+        "secenek": [
+          4,
+          5,
+          6,
+          7
+        ],
+        "varsayilan": 6
+      },
+      "kesit": {
+        "tur": "sayi",
+        "enAz": 0.2,
+        "enCok": 0.8,
+        "varsayilan": 0.5
+      }
+    },
+    "CAPALAR": [
+      "kaplama",
+      "makas",
+      "plaka",
+      "egim"
+    ]
+  },
   "parsel": {
     "ACIKLAMA": "Static parcel diagram: dashed legal boundary, blue building footprint (6.2 x 6.8 m default), frontage road and centreline. Setback/area illustration, not a code-compliance calculation.",
     "SEMA": {
