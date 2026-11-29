@@ -23,6 +23,8 @@ def _duzen(t,L,H,front):
     # Normal defaults follow the previous 6.6 x 6.2 exterior's proportions.
     if t=="yok":return []
     if t=="camDuvar":return [(0,H*.55,L*.66,H*.48)]
+    # one large fixed picture window plus a small one (one-storey ranch front)
+    if t=="resim":return [(L*.12,H*.52,min(3.2,L*.3),H*.36),(L*.38,H*.6,min(.9,L*.08),H*.24)]
     if t=="az":return [(L*.20,H*.72,min(.8,L*.18),H*.18)]
     if t=="cok":return [(sx*L*.23,z,L*.27,H*.24) for sx in (-1,1) for z in (H*.29,H*.74)]
     if front:return [(-L*.24,H*.75,L*.25,H*.18),(L*.24,H*.75,L*.25,H*.18),(L*.18,H*.29,L*.34,H*.29)]

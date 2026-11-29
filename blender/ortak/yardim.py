@@ -137,3 +137,33 @@ def isik_nokta(ad, k, guc, renk, yaricap=.5):
     o.location = k
     bpy.context.scene.collection.objects.link(o)
     return o
+
+def egriler(o):
+    """Nesnenin F-eğrileri (Blender 5 katmanlı eylem ya da eski düz eylem)."""
+    ad = o.animation_data
+    if not ad or not ad.action:
+        return []
+    eg = list(getattr(ad.action, "fcurves", None) or [])
+    if not eg:
+        for kat in getattr(ad.action, "layers", []):
+            for st in kat.strips:
+                for cb in st.channelbags:
+                    eg += list(cb.fcurves)
+    return eg
+
+def dongu(o, a, b, sure, ofset, toplam):
+    """o'yu a'dan b'ye `sure` karede doğrusal taşı, başa sıçrayıp tekrarla (yağmur, akan su). Kareler 1 tabanlı."""
+    sure = max(2, int(sure))
+    t = 1 + ofset % sure - sure
+    while t <= toplam:
+        o.location = a; o.keyframe_insert(data_path="location", frame=t)
+        o.location = b; o.keyframe_insert(data_path="location", frame=t + sure - 1)
+        t += sure
+    for fc in egriler(o):
+        for j, kp in enumerate(fc.keyframe_points):
+            kp.interpolation = "CONSTANT" if j % 2 else "LINEAR"
+
+def buyut(o, bas, son, toplam):
+    """Ölçeği bas..son kareleri arasında ~0'dan 1'e büyüt (yosun çıkması, ıslanma yayılması)."""
+    o.scale = (1e-3,) * 3; o.keyframe_insert(data_path="scale", frame=max(1, bas))
+    o.scale = (1, 1, 1); o.keyframe_insert(data_path="scale", frame=max(bas + 1, min(son, toplam)))

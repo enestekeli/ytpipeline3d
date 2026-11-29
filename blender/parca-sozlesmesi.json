@@ -131,8 +131,35 @@
       "yuz"
     ]
   },
+  "carport": {
+    "ACIKLAMA": "Open carport: thin flat roof with fascia on slim posts, open on all sides; front +Y. Place it against a house side; static.",
+    "SEMA": {
+      "genislik": {
+        "tur": "sayi",
+        "enAz": 3,
+        "enCok": 7,
+        "varsayilan": 3.6
+      },
+      "derinlik": {
+        "tur": "sayi",
+        "enAz": 4,
+        "enCok": 8,
+        "varsayilan": 6
+      },
+      "yukseklik": {
+        "tur": "sayi",
+        "enAz": 2.2,
+        "enCok": 3.2,
+        "varsayilan": 2.6
+      }
+    },
+    "CAPALAR": [
+      "cati",
+      "direk"
+    ]
+  },
   "cati_numune": {
-    "ACIKLAMA": "Close-up roof sample: one roof plane of genislik x uzunluk metres at egim degrees on rafters, covering as on the houses; eaves edge at Y=0 facing +Y, slope rising toward -Y. su=var animates water streaks running down the slope, faster on steeper roofs (sin of the pitch); yosun adds moss patches. Static otherwise.",
+    "ACIKLAMA": "Close-up roof sample: one roof plane of genislik x uzunluk metres at egim degrees on rafters, covering as on the houses; eaves edge at Y=0 facing +Y, slope rising toward -Y. su=var animates water streaks running down the slope, faster on steeper roofs (sin of the pitch); yosun adds moss patches; islanma=var adds dark wet patches soaking into the covering; zamanla=evet makes moss and wet patches grow in over the scene.",
     "SEMA": {
       "egim": {
         "tur": "sayi",
@@ -180,6 +207,22 @@
           "cok"
         ],
         "varsayilan": "yok"
+      },
+      "islanma": {
+        "tur": "secenek",
+        "secenek": [
+          "yok",
+          "var"
+        ],
+        "varsayilan": "yok"
+      },
+      "zamanla": {
+        "tur": "secenek",
+        "secenek": [
+          "hayir",
+          "evet"
+        ],
+        "varsayilan": "hayir"
       }
     },
     "CAPALAR": [
@@ -238,7 +281,8 @@
           "az",
           "yok",
           "cok",
-          "camDuvar"
+          "camDuvar",
+          "resim"
         ],
         "varsayilan": "normal"
       },
@@ -249,7 +293,8 @@
           "az",
           "yok",
           "cok",
-          "camDuvar"
+          "camDuvar",
+          "resim"
         ],
         "varsayilan": "normal"
       },
@@ -260,7 +305,8 @@
           "az",
           "yok",
           "cok",
-          "camDuvar"
+          "camDuvar",
+          "resim"
         ],
         "varsayilan": "az"
       },
@@ -271,7 +317,8 @@
           "az",
           "yok",
           "cok",
-          "camDuvar"
+          "camDuvar",
+          "resim"
         ],
         "varsayilan": "yok"
       },
@@ -371,7 +418,8 @@
           "az",
           "yok",
           "cok",
-          "camDuvar"
+          "camDuvar",
+          "resim"
         ],
         "varsayilan": "normal"
       },
@@ -382,7 +430,8 @@
           "az",
           "yok",
           "cok",
-          "camDuvar"
+          "camDuvar",
+          "resim"
         ],
         "varsayilan": "normal"
       },
@@ -393,7 +442,8 @@
           "az",
           "yok",
           "cok",
-          "camDuvar"
+          "camDuvar",
+          "resim"
         ],
         "varsayilan": "az"
       },
@@ -404,7 +454,8 @@
           "az",
           "yok",
           "cok",
-          "camDuvar"
+          "camDuvar",
+          "resim"
         ],
         "varsayilan": "yok"
       },
@@ -735,6 +786,50 @@
       "oluk",
       "drenaj",
       "taban"
+    ]
+  },
+  "yagmur": {
+    "ACIKLAMA": "Animated rain. alan: falling drop streaks over genislik x derinlik metres from yukseklik down to Z=0. sacak: a row of fast thin water lines along X (genislik) dropping yukseklik metres from Z=0 down to -yukseklik; place k at a roof eave. Loops for the whole scene; illustrative speed.",
+    "SEMA": {
+      "tur": {
+        "tur": "secenek",
+        "secenek": [
+          "alan",
+          "sacak"
+        ],
+        "varsayilan": "alan"
+      },
+      "genislik": {
+        "tur": "sayi",
+        "enAz": 0.5,
+        "enCok": 30,
+        "varsayilan": 8
+      },
+      "derinlik": {
+        "tur": "sayi",
+        "enAz": 0.2,
+        "enCok": 30,
+        "varsayilan": 8
+      },
+      "yukseklik": {
+        "tur": "sayi",
+        "enAz": 0.5,
+        "enCok": 20,
+        "varsayilan": 9
+      },
+      "yogunluk": {
+        "tur": "secenek",
+        "secenek": [
+          "az",
+          "orta",
+          "cok"
+        ],
+        "varsayilan": "orta"
+      }
+    },
+    "CAPALAR": [
+      "yagmur",
+      "dusme"
     ]
   },
   "yan_bahce_bantlari": {

@@ -1,0 +1,8 @@
+{"ortam":"studyo","fps":30,"kareSayisi":60,"parcalar":[
+ {"id":"ranch","parca":"ev_kirma","prm":{"genislik":15,"duvarYuksekligi":3.2,"egim":12,"catiKaplama":"sindira","on":"resim"}},
+ {"id":"cp","parca":"carport","k":[10.2,0.5,0]},
+ {"id":"yag","parca":"yagmur","k":[0,4,0],"prm":{"genislik":26,"derinlik":10}},
+ {"id":"sacak","parca":"yagmur","k":[0,4.0,2.75],"prm":{"tur":"sacak","genislik":14,"yukseklik":2.7}},
+ {"id":"n","parca":"cati_numune","k":[-13,6,0],"prm":{"egim":30,"kaplama":"saz","islanma":"var","yosun":"cok","zamanla":"evet"}},
+ {"id":"z","parca":"beton_zemin","prm":{"genislik":20,"derinlik":20}},{"id":"z2","parca":"beton_zemin","k":[-12,0,0],"prm":{"genislik":20,"derinlik":20}}],
+ "kamera":[{"t":0,"p":[-4,22,8],"h":[-1,0,2],"lens":30}]}

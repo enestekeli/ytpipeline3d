@@ -7,8 +7,10 @@ SEMA = {"egim":{"tur":"sayi","enAz":8,"enCok":60,"varsayilan":45},
         "genislik":{"tur":"sayi","enAz":1,"enCok":4,"varsayilan":2},
         "uzunluk":{"tur":"sayi","enAz":1,"enCok":4,"varsayilan":2.4},
         "su":{"tur":"secenek","secenek":["yok","var"],"varsayilan":"yok"},
-        "yosun":{"tur":"secenek","secenek":["yok","az","cok"],"varsayilan":"yok"}}
-ACIKLAMA = "Close-up roof sample: one roof plane of genislik x uzunluk metres at egim degrees on rafters, covering as on the houses; eaves edge at Y=0 facing +Y, slope rising toward -Y. su=var animates water streaks running down the slope, faster on steeper roofs (sin of the pitch); yosun adds moss patches. Static otherwise."
+        "yosun":{"tur":"secenek","secenek":["yok","az","cok"],"varsayilan":"yok"},
+        "islanma":{"tur":"secenek","secenek":["yok","var"],"varsayilan":"yok"},
+        "zamanla":{"tur":"secenek","secenek":["hayir","evet"],"varsayilan":"hayir"}}
+ACIKLAMA = "Close-up roof sample: one roof plane of genislik x uzunluk metres at egim degrees on rafters, covering as on the houses; eaves edge at Y=0 facing +Y, slope rising toward -Y. su=var animates water streaks running down the slope, faster on steeper roofs (sin of the pitch); yosun adds moss patches; islanma=var adds dark wet patches soaking into the covering; zamanla=evet makes moss and wet patches grow in over the scene."
 CAPALAR = ["yuz","sacak","mahya","su","yosun"]
 
 def kur(ctx, prm):
@@ -77,8 +79,28 @@ def kur(ctx, prm):
             mv = [nokta(u-r,s0-r*.7,kal+.003),nokta(u+r,s0-r*.7,kal+.003),nokta(u+r,s0+r*.7,kal+.003),nokta(u-r,s0+r*.7,kal+.003)]
             mv += [nokta(q[0], s0 + (-r*.7 if j < 2 else r*.7), kal+.02) for j, q in enumerate(mv)]
             o = y.ag("yosun", mv, f, m["yosun"])
+            yerel = nokta(u, s0, kal + .022)
+            if prm["zamanla"] == "evet":
+                c = nokta(u, s0, kal + .01)
+                for vv in o.data.vertices:
+                    vv.co = (vv.co[0] - c[0], vv.co[1] - c[1], vv.co[2] - c[2])
+                o.location = c
+                yerel = (yerel[0] - c[0], yerel[1] - c[1], yerel[2] - c[2])
+                bas = int(kare * (.25 + .5 * ((i * .37) % 1)))
+                y.buyut(o, bas, bas + int(fps * 1.2), kare)
             if i == 0:
-                yC = y.capa(o, nokta(u, s0, kal + .022))
+                yC = y.capa(o, yerel)
+    if prm["islanma"] == "var":
+        for i in range(5):
+            u = -W/2 + .3 + ((i * .53) % 1) * (W - .6); s0 = .25 + ((i * .29) % 1) * L * .5; r = .18 + (i % 2) * .08
+            c = nokta(u, s0, kal + .002)
+            wv = [(-r, -r*.8*ce, r*.8*se), (r, -r*.8*ce, r*.8*se), (r, r*.8*ce, -r*.8*se), (-r, r*.8*ce, -r*.8*se)]
+            wv = wv + [(a, b + .004*se, cc + .004*ce) for a, b, cc in wv]
+            o = y.ag("islakLeke", wv, [(0,3,2,1),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)], m["islak"])
+            o.location = c
+            if prm["zamanla"] == "evet":
+                bas = int(kare * (.1 + .4 * ((i * .41) % 1)))
+                y.buyut(o, bas, bas + int(fps * 2), kare)
     return {"kok": y.grup_bitir("cati_numune", once), "capalar": {
         "yuz": y.capa(yuz, nokta(0, L*.55, kal + .005)),
         "sacak": y.capa(yuz, nokta(0, .02, kal*.5)),
