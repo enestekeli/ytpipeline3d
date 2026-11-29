@@ -74,3 +74,16 @@ class Mimari(unittest.TestCase):
         self.build("isaret")
         c,_=self.build("ev_besik",{"yanKapi":"var","sag":"yok"})
         self.assertTrue(any(x[0]=="yanKapi" for x in c))
+
+    def test_roof_parts(self):
+        for t in ("duz","kenetli"):
+            c,_=self.build("kiremit",{"tur":t,"adet":3})
+            self.assertEqual(sum(x[0]=="kiremit" for x in c),3)
+        for n in (1,5):
+            _,meshes=self.build("makas",{"adet":n})
+            self.assertEqual(sum(x[0]=="dikme" for x in meshes),4*n)
+        for k in ("kiremit","saz","sindira"):
+            self.build("cati_numune",{"kaplama":k,"yosun":"cok"})
+        for e in (8,55):
+            self.build("ev_besik",{"egim":e,"catiKaplama":"saz"})
+            self.build("ev_kirma",{"egim":e,"genislik":18})

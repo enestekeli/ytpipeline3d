@@ -66,7 +66,7 @@ def kur(ham):
     sc.unit_settings.system="METRIC"
     sc.render.fps,sc.render.fps_base=p["fps"],1
     sc.frame_start,sc.frame_end=1,p["kareSayisi"]
-    ctx={"malzeme":Malzemeler()}
+    ctx={"malzeme":Malzemeler(),"fps":p["fps"],"kare":p["kareSayisi"]}
     capalar={}
     for x in p["parcalar"]:
         parca=PARCALAR[x["parca"]]

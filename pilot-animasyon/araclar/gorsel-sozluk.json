@@ -31,7 +31,13 @@
     { "ad": "earth path", "kelimeler": ["to earth", "to ground", "earthed", "grounded", "earth wire", "ground wire"], "gosteren": ["kacakDetay:kacak", "detayPafta:tur=toprak"] },
     { "ad": "live and neutral", "kelimeler": ["live wire", "neutral wire", "hot wire", "the neutral", "live and neutral"], "gosteren": ["kacakDetay", "detayPafta:renk=notr"] },
     { "ad": "cam", "kelimeler": ["cam", "ratchet"], "gosteren": ["dugmeDetay", "detayPafta:dis"] },
-    { "ad": "dimension", "kelimeler": ["dimension line", "measured from", "millimetres from", "mm from", "inches from"], "gosteren": ["detayPafta:tur=olcu", "temelKesit:olcu"] }
+    { "ad": "dimension", "kelimeler": ["dimension line", "measured from", "millimetres from", "mm from", "inches from"], "gosteren": ["detayPafta:tur=olcu", "temelKesit:olcu"] },
+    { "ad": "thatch", "kelimeler": ["thatch", "thatched", "straw roof"], "gosteren": ["blender:catiKaplama=saz", "blender:kaplama=saz"] },
+    { "ad": "roof tile", "kelimeler": ["plain tile", "plain tiles", "interlocking tile", "interlocking tiles", "pantile", "pantiles", "roof tile", "roof tiles"], "gosteren": ["blender:parca=kiremit", "blender:catiKaplama=kiremit", "blender:catiKaplama=kenetli"] },
+    { "ad": "slate", "kelimeler": ["slate"], "gosteren": ["blender:catiKaplama=arduvaz", "blender:kaplama=arduvaz"] },
+    { "ad": "asphalt shingles", "kelimeler": ["shingle", "shingles"], "gosteren": ["blender:catiKaplama=sindira", "blender:kaplama=sindira"] },
+    { "ad": "roof truss", "kelimeler": ["truss", "trusses"], "gosteren": ["blender:parca=makas"] },
+    { "ad": "moss", "kelimeler": ["moss"], "gosteren": ["blender:yosun=az", "blender:yosun=cok"] }
   ],
   "cizilemez": [
     { "ad": "hand / body", "kelimeler": ["wet hand", "wet hands", "your hand", "a hand", "fingers", "your arm", "a wet arm", "bather"], "not": "kit insan ve el çizmez (yalnız icMekan'da duran manken). Anlatımı nesneye bağla: ipin ucu, düğme, erişim yayı." },

@@ -48,9 +48,71 @@ def _doku(ad, a, b, olcek, puruz, bump=0, ahsap=False):
         nt.links.new(bp.outputs["Normal"], bs.inputs["Normal"])
     return m
 
+# Çatı kaplamaları: (ana renk, ikinci renk, derz rengi, birim genişlik m, sıra aralığı m eğim boyunca, derz kalınlığı)
+KAPLAMALAR = {
+    "kiremit": ((.62,.33,.24), (.55,.28,.20), (.30,.17,.13), .165, .10, .010),
+    "kenetli": ((.50,.30,.25), (.46,.27,.22), (.26,.15,.12), .30, .31, .014),
+    "oluklu":  ((.66,.38,.24), (.60,.33,.21), (.33,.19,.13), .24, .28, .012),
+    "arduvaz": ((.30,.32,.36), (.26,.28,.32), (.15,.16,.18), .30, .20, .008),
+    "sindira": ((.28,.27,.26), (.24,.235,.23), (.12,.12,.12), .33, .14, .010),
+}
+
+def _kaplama(ad, tur, egim):
+    """Sıralı çatı kaplaması: dokusu dünya koordinatından; sıralar yatay (sabit Z), eğim boyunca aralık doğru."""
+    import math
+    m = _mat(ad, (.55,.5,.45), 0, .9)
+    nt = m.node_tree
+    bs = nt.nodes.get("Principled BSDF")
+    if tur == "saz":
+        bs.inputs["Base Color"].default_value = (.66,.55,.34,1)
+        w = nt.nodes.new("ShaderNodeTexWave"); w.wave_type = "BANDS"; w.bands_direction = "X"
+        w.inputs["Scale"].default_value = 60; w.inputs["Distortion"].default_value = 6
+        w.inputs["Detail"].default_value = 4
+        cr = nt.nodes.new("ShaderNodeValToRGB")
+        cr.color_ramp.elements[0].color = (.58,.47,.28,1); cr.color_ramp.elements[1].color = (.72,.61,.39,1)
+        nt.links.new(w.outputs["Fac"], cr.inputs["Fac"]); nt.links.new(cr.outputs["Color"], bs.inputs["Base Color"])
+        return m
+    a, b, derz, gen, sira, dk = KAPLAMALAR[tur]
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    ay = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(tc.outputs["Object"], ay.inputs[0])
+    # u = x + y (ön/arka ve yan düzlemlerde yatay), v = z / sin(eğim) (eğim boyunca mesafe)
+    top = nt.nodes.new("ShaderNodeMath"); top.operation = "ADD"
+    nt.links.new(ay.outputs["X"], top.inputs[0]); nt.links.new(ay.outputs["Y"], top.inputs[1])
+    bol = nt.nodes.new("ShaderNodeMath"); bol.operation = "DIVIDE"
+    nt.links.new(ay.outputs["Z"], bol.inputs[0]); bol.inputs[1].default_value = max(.12, math.sin(math.radians(egim)))
+    bir = nt.nodes.new("ShaderNodeCombineXYZ")
+    nt.links.new(top.outputs[0], bir.inputs["X"]); nt.links.new(bol.outputs[0], bir.inputs["Y"])
+    br = nt.nodes.new("ShaderNodeTexBrick")
+    br.offset, br.offset_frequency = .5, 2
+    br.inputs["Scale"].default_value = 1
+    br.inputs["Brick Width"].default_value = gen
+    br.inputs["Row Height"].default_value = sira
+    br.inputs["Mortar Size"].default_value = dk
+    br.inputs["Mortar Smooth"].default_value = .2
+    br.inputs["Color1"].default_value = (*a, 1); br.inputs["Color2"].default_value = (*b, 1)
+    br.inputs["Mortar"].default_value = (*derz, 1)
+    nt.links.new(bir.outputs[0], br.inputs["Vector"])
+    nt.links.new(br.outputs["Color"], bs.inputs["Base Color"])
+    if tur == "oluklu":
+        # pantile dalgası: genişlik boyunca açık-koyu bant
+        w = nt.nodes.new("ShaderNodeTexWave"); w.wave_type = "BANDS"; w.bands_direction = "X"
+        w.inputs["Scale"].default_value = 1 / gen / 6.283; w.inputs["Distortion"].default_value = 0
+        nt.links.new(bir.outputs[0], w.inputs["Vector"])
+        mix = nt.nodes.new("ShaderNodeMix"); mix.data_type = "RGBA"; mix.blend_type = "MULTIPLY"
+        mix.inputs["Factor"].default_value = .35
+        nt.links.new(br.outputs["Color"], mix.inputs["A"]); nt.links.new(w.outputs["Color"], mix.inputs["B"])
+        nt.links.new(mix.outputs["Result"], bs.inputs["Base Color"])
+    return m
+
 class Malzemeler:
     def __init__(self):
         self._cache = {}
+    def kaplama(self, tur, egim):
+        ad = "kaplama_%s_%d" % (tur, round(egim))
+        if ad not in self._cache:
+            self._cache[ad] = _kaplama(ad, tur, egim)
+        return self._cache[ad]
     def __getitem__(self, ad):
         if ad not in self._cache:
             self._cache[ad] = self._uret(ad)
@@ -86,6 +148,12 @@ class Malzemeler:
             "oturak": ((.22,.40,.55),0,.7,0),
             "tasYol": ((.74,.72,.68),0,.95,0),
             "cim": ((.78,.80,.66),0,.95,0),
+            "su": ((.30,.58,.92),0,.05,0),
+            "kilKiremit": ((.64,.34,.24),0,.85,0),
+            "betonKiremit": ((.48,.29,.24),0,.9,0),
+            "yosun": ((.36,.50,.24),0,1,0),
+            "celikPlaka": ((.70,.72,.74),.9,.35,0),
+            "cita": ((.55,.43,.30),0,.9,0),
         }
         if ad == "ates":
             return _isik(ad, (1.0,.36,.08), 1.4)

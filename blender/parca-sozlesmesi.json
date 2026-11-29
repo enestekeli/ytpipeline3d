@@ -131,13 +131,72 @@
       "yuz"
     ]
   },
+  "cati_numune": {
+    "ACIKLAMA": "Close-up roof sample: one roof plane of genislik x uzunluk metres at egim degrees on rafters, covering as on the houses; eaves edge at Y=0 facing +Y, slope rising toward -Y. su=var animates water streaks running down the slope, faster on steeper roofs (sin of the pitch); yosun adds moss patches. Static otherwise.",
+    "SEMA": {
+      "egim": {
+        "tur": "sayi",
+        "enAz": 8,
+        "enCok": 60,
+        "varsayilan": 45
+      },
+      "kaplama": {
+        "tur": "secenek",
+        "secenek": [
+          "kiremit",
+          "kenetli",
+          "oluklu",
+          "saz",
+          "arduvaz",
+          "sindira"
+        ],
+        "varsayilan": "kiremit"
+      },
+      "genislik": {
+        "tur": "sayi",
+        "enAz": 1,
+        "enCok": 4,
+        "varsayilan": 2
+      },
+      "uzunluk": {
+        "tur": "sayi",
+        "enAz": 1,
+        "enCok": 4,
+        "varsayilan": 2.4
+      },
+      "su": {
+        "tur": "secenek",
+        "secenek": [
+          "yok",
+          "var"
+        ],
+        "varsayilan": "yok"
+      },
+      "yosun": {
+        "tur": "secenek",
+        "secenek": [
+          "yok",
+          "az",
+          "cok"
+        ],
+        "varsayilan": "yok"
+      }
+    },
+    "CAPALAR": [
+      "yuz",
+      "sacak",
+      "mahya",
+      "su",
+      "yosun"
+    ]
+  },
   "ev_besik": {
-    "ACIKLAMA": "Gable-roof house, default 6.6 x 6.2 m, front +Y, ridge along X; facade window layouts, independent gable overhang and optional chimney and optional right-side door. Static exterior.",
+    "ACIKLAMA": "Gable-roof house, default 6.6 x 6.2 m, front +Y, ridge along X; facade window layouts, independent gable overhang and optional chimney optional right-side door and roof covering (catiKaplama: plain tile, interlocking tile, pantile, thatch, slate, asphalt shingle). Static exterior.",
     "SEMA": {
       "genislik": {
         "tur": "sayi",
         "enAz": 4,
-        "enCok": 12,
+        "enCok": 18,
         "varsayilan": 6.6
       },
       "derinlik": {
@@ -154,8 +213,8 @@
       },
       "egim": {
         "tur": "sayi",
-        "enAz": 15,
-        "enCok": 45,
+        "enAz": 8,
+        "enCok": 55,
         "varsayilan": 24
       },
       "sacak": {
@@ -231,6 +290,19 @@
           "var"
         ],
         "varsayilan": "yok"
+      },
+      "catiKaplama": {
+        "tur": "secenek",
+        "secenek": [
+          "duz",
+          "kiremit",
+          "kenetli",
+          "oluklu",
+          "saz",
+          "arduvaz",
+          "sindira"
+        ],
+        "varsayilan": "duz"
       },
       "kalkanSacak": {
         "tur": "sayi",
@@ -252,12 +324,12 @@
     ]
   },
   "ev_kirma": {
-    "ACIKLAMA": "Hip-roof house, default 6.6 x 6.2 m, front +Y; facade window layouts, siding or brick and optional chimney and optional right-side door. Static exterior; no interior or moving cutaway.",
+    "ACIKLAMA": "Hip-roof house, default 6.6 x 6.2 m, front +Y; facade window layouts, siding or brick and optional chimney optional right-side door and roof covering (catiKaplama: plain tile, interlocking tile, pantile, thatch, slate, asphalt shingle). Static exterior; no interior or moving cutaway.",
     "SEMA": {
       "genislik": {
         "tur": "sayi",
         "enAz": 4,
-        "enCok": 12,
+        "enCok": 18,
         "varsayilan": 6.6
       },
       "derinlik": {
@@ -274,8 +346,8 @@
       },
       "egim": {
         "tur": "sayi",
-        "enAz": 15,
-        "enCok": 45,
+        "enAz": 8,
+        "enCok": 55,
         "varsayilan": 24
       },
       "sacak": {
@@ -351,6 +423,19 @@
           "var"
         ],
         "varsayilan": "yok"
+      },
+      "catiKaplama": {
+        "tur": "secenek",
+        "secenek": [
+          "duz",
+          "kiremit",
+          "kenetli",
+          "oluklu",
+          "saz",
+          "arduvaz",
+          "sindira"
+        ],
+        "varsayilan": "duz"
       }
     },
     "CAPALAR": [
@@ -370,6 +455,66 @@
     "SEMA": {},
     "CAPALAR": [
       "nokta"
+    ]
+  },
+  "kiremit": {
+    "ACIKLAMA": "Close-up roof tiles lying side by side on a batten, X across, Y down the slope, Z up: duz = plain clay tile 265 x 165 mm with an open straight side joint; kenetli = interlocking concrete tile 420 x 330 mm whose rolled side hook laps over its neighbour and covers the joint. Real dimensions, shown at real scale.",
+    "SEMA": {
+      "tur": {
+        "tur": "secenek",
+        "secenek": [
+          "duz",
+          "kenetli"
+        ],
+        "varsayilan": "duz"
+      },
+      "adet": {
+        "tur": "secenek",
+        "secenek": [
+          1,
+          2,
+          3
+        ],
+        "varsayilan": 2
+      }
+    },
+    "CAPALAR": [
+      "kiremit",
+      "ek",
+      "kanca",
+      "cita"
+    ]
+  },
+  "makas": {
+    "ACIKLAMA": "Light timber roof truss (Fink W web) of 38 x 89 mm lumber, span aciklik metres, top chords at egim degrees, steel tooth plates at every joint; adet trusses stand 0.6 m apart along Y. Truss plane is XZ, bottom chord at Z=0.",
+    "SEMA": {
+      "aciklik": {
+        "tur": "sayi",
+        "enAz": 5,
+        "enCok": 12,
+        "varsayilan": 8
+      },
+      "egim": {
+        "tur": "sayi",
+        "enAz": 8,
+        "enCok": 45,
+        "varsayilan": 18
+      },
+      "adet": {
+        "tur": "secenek",
+        "secenek": [
+          1,
+          3,
+          5
+        ],
+        "varsayilan": 1
+      }
+    },
+    "CAPALAR": [
+      "ust",
+      "alt",
+      "plaka",
+      "dikme"
     ]
   },
   "parsel": {
