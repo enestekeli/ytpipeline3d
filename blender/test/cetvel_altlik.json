@@ -1,0 +1,5 @@
+{"ortam":"studyo","fps":30,"kareSayisi":2,"parcalar":[
+ {"id":"a","parca":"makasli_cati","k":[-3.5,0,0],"prm":{"egim":9.5,"kaplama":"sindira","altlik":"cift"}},
+ {"id":"b","parca":"makasli_cati","k":[3.5,0,0],"prm":{"egim":18.4,"kaplama":"sindira","altlik":"tek"}},
+ {"id":"c","parca":"cetvel","k":[0,4,1]}],
+ "kamera":[{"t":0,"p":[1.5,8,3],"h":[0,1,0.9],"lens":30}]}

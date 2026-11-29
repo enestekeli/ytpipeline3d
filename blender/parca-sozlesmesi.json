@@ -233,6 +233,31 @@
       "yosun"
     ]
   },
+  "cetvel": {
+    "ACIKLAMA": "12 inch (304.8 mm) wooden ruler with inch and half-inch ticks lying on a table top along X, its +X end lifted yukselti metres (default 2 in = 0.0508 m, i.e. a 2 in 12 slope) on a small block; masa=var adds the table top. Real scale; frame it close.",
+    "SEMA": {
+      "yukselti": {
+        "tur": "sayi",
+        "enAz": 0,
+        "enCok": 0.15,
+        "varsayilan": 0.0508
+      },
+      "masa": {
+        "tur": "secenek",
+        "secenek": [
+          "var",
+          "yok"
+        ],
+        "varsayilan": "var"
+      }
+    },
+    "CAPALAR": [
+      "uc",
+      "dip",
+      "yukselti",
+      "cetvel"
+    ]
+  },
   "duvar_iskeleti": {
     "ACIKLAMA": "Open timber wall frame along X: 38 x 89 mm studs at 406 mm (16 in) centres, bottom plate and doubled top plate, no sheathing; wall plane XZ at Y=0. Static.",
     "SEMA": {
@@ -654,7 +679,7 @@
     ]
   },
   "makasli_cati": {
-    "ACIKLAMA": "Cutaway roof: adet identical Fink trusses (span aciklik m, pitch egim degrees, steel tooth plates) 0.6 m apart along Y on two wall plates; roof deck and covering laid on both slopes over the back part only (fraction kesit of the length, at -Y), so the bare trusses show in front (+Y). Put two side by side with different kaplama and egim to compare coverings on the same frame.",
+    "ACIKLAMA": "Cutaway roof: adet identical Fink trusses (span aciklik m, pitch egim degrees, steel tooth plates) 0.6 m apart along Y on two wall plates; roof deck and covering laid on both slopes over the back part only (fraction kesit of the length, at -Y), so the bare trusses show in front (+Y). altlik tek/cift lays one or two dark underlayment sheets between deck and covering, each cut back 0.12 m at the front edge so every layer shows. Put two side by side with different kaplama and egim to compare coverings on the same frame.",
     "SEMA": {
       "aciklik": {
         "tur": "sayi",
@@ -694,13 +719,23 @@
         "enAz": 0.2,
         "enCok": 0.8,
         "varsayilan": 0.5
+      },
+      "altlik": {
+        "tur": "secenek",
+        "secenek": [
+          "yok",
+          "tek",
+          "cift"
+        ],
+        "varsayilan": "yok"
       }
     },
     "CAPALAR": [
       "kaplama",
       "makas",
       "plaka",
-      "egim"
+      "egim",
+      "altlik"
     ]
   },
   "parsel": {
