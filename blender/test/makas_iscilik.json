@@ -1,0 +1,10 @@
+{"ortam":"studyo","fps":30,"kareSayisi":2,"parcalar":[
+ {"id":"duvar","parca":"duvar_iskeleti","k":[0,-2,0],"prm":{"uzunluk":8}},
+ {"id":"duvar2","parca":"duvar_iskeleti","k":[0,2,0],"prm":{"uzunluk":8}},
+ {"id":"makas","parca":"makas","k":[0,0,2.44],"don":90},
+ {"id":"i1","parca":"insan","k":[-1.2,0,0],"prm":{"poz":"kaldiriyor"}},
+ {"id":"i2","parca":"insan","k":[1.2,0,0],"prm":{"poz":"kaldiriyor"}},
+ {"id":"kamyon","parca":"kamyon","k":[-2,8,0]},
+ {"id":"k1","parca":"kiremit","k":[6,6,0],"prm":{"tur":"kenetli","adet":3,"sira":3}},
+ {"id":"z","parca":"beton_zemin","k":[0,3,0],"prm":{"genislik":20,"derinlik":20}}],
+ "kamera":[{"t":0,"p":[12,18,9],"h":[1,2,1.5],"lens":30}]}

@@ -39,7 +39,7 @@ class Mimari(unittest.TestCase):
             self.assertTrue(r>0 and len(pts)>=2)
             return obj(n)
         with patch.multiple(y,kutu=cube,ag=mesh,boru=boru,bos=lambda n,k=(0,0,0):obj(n),isik_nokta=lambda n,*a,**k:obj(n),
-                            dongu=lambda *a,**k:None,buyut=lambda *a,**k:None,grup_baslat=lambda:None,grup_bitir=lambda n,o:obj(n)):
+                            dongu=lambda *a,**k:None,silindir=lambda n,*a,**k:obj(n),buyut=lambda *a,**k:None,grup_baslat=lambda:None,grup_bitir=lambda n,o:obj(n)):
             r=mod.kur({"malzeme":collections.defaultdict(object)},parametreler(mod,params or {}))
         self.assertEqual(set(r["capalar"]),set(mod.CAPALAR))
         self.assertTrue(all(c["nesne"] in [o.name for o in obs] and len(c["yerel"])==3 for c in r["capalar"].values()))
@@ -85,6 +85,10 @@ class Mimari(unittest.TestCase):
         for k in ("kiremit","saz","sindira"):
             self.build("cati_numune",{"kaplama":k,"yosun":"cok"})
         self.build("carport")
+        for p in (("insan",{"poz":"kaldiriyor"}),("duvar_iskeleti",{}),("kamyon",{}),("kamyon",{"yuk":"bos"})):
+            self.build(*p)
+        c,_=self.build("kiremit",{"tur":"kenetli","adet":3,"sira":3,"bindirme":.1})
+        self.assertEqual(sum(x[0]=="kiremit" for x in c),9)
         self.build("cati_numune",{"islanma":"var"})
         self.build("ev_kirma",{"on":"resim","genislik":15,"duvarYuksekligi":3.2})
         for e in (8,55):

@@ -233,6 +233,28 @@
       "yosun"
     ]
   },
+  "duvar_iskeleti": {
+    "ACIKLAMA": "Open timber wall frame along X: 38 x 89 mm studs at 406 mm (16 in) centres, bottom plate and doubled top plate, no sheathing; wall plane XZ at Y=0. Static.",
+    "SEMA": {
+      "uzunluk": {
+        "tur": "sayi",
+        "enAz": 1.5,
+        "enCok": 14,
+        "varsayilan": 6
+      },
+      "yukseklik": {
+        "tur": "sayi",
+        "enAz": 2.2,
+        "enCok": 3,
+        "varsayilan": 2.44
+      }
+    },
+    "CAPALAR": [
+      "ustBaslik",
+      "dikme",
+      "altBaslik"
+    ]
+  },
   "ev_besik": {
     "ACIKLAMA": "Gable-roof house, default 6.6 x 6.2 m, front +Y, ridge along X; facade window layouts, independent gable overhang and optional chimney optional right-side door and roof covering (catiKaplama: plain tile, interlocking tile, pantile, thatch, slate, asphalt shingle). Static exterior.",
     "SEMA": {
@@ -501,6 +523,29 @@
       "sagPencere"
     ]
   },
+  "insan": {
+    "ACIKLAMA": "Faceless simplified person, boy metres tall, facing +Y, feet at Z=0: ayakta stands; kaldiriyor raises both hands above the head (hands at about boy + 0.35 m) as if lifting something overhead. Hard hat colour. Static.",
+    "SEMA": {
+      "poz": {
+        "tur": "secenek",
+        "secenek": [
+          "ayakta",
+          "kaldiriyor"
+        ],
+        "varsayilan": "ayakta"
+      },
+      "boy": {
+        "tur": "sayi",
+        "enAz": 1.5,
+        "enCok": 1.95,
+        "varsayilan": 1.78
+      }
+    },
+    "CAPALAR": [
+      "bas",
+      "el"
+    ]
+  },
   "isaret": {
     "ACIKLAMA": "Invisible anchor point with no geometry, for a label or ring in open space (for example the gap between two houses); place it with k. It counts as hidden whenever a solid object stands in front of it.",
     "SEMA": {},
@@ -508,8 +553,32 @@
       "nokta"
     ]
   },
+  "kamyon": {
+    "ACIKLAMA": "Flatbed delivery truck along X (cab at +X), about 9 m long; yuk=makas stacks ten flat-packed timber roof trusses (span aciklik metres) on the bed, tied down. Static; animate it with part anim k to drive in.",
+    "SEMA": {
+      "yuk": {
+        "tur": "secenek",
+        "secenek": [
+          "makas",
+          "bos"
+        ],
+        "varsayilan": "makas"
+      },
+      "aciklik": {
+        "tur": "sayi",
+        "enAz": 5,
+        "enCok": 10,
+        "varsayilan": 8
+      }
+    },
+    "CAPALAR": [
+      "kabin",
+      "yuk",
+      "teker"
+    ]
+  },
   "kiremit": {
-    "ACIKLAMA": "Close-up roof tiles lying side by side on a batten, X across, Y down the slope, Z up: duz = plain clay tile 265 x 165 mm with an open straight side joint; kenetli = interlocking concrete tile 420 x 330 mm whose rolled side hook laps over its neighbour and covers the joint. Real dimensions, shown at real scale.",
+    "ACIKLAMA": "Close-up roof tiles in sira courses of adet tiles on battens; X across, Y down the slope (course 1 nearest +Y), Z up; each upper course laps bindirme metres (the headlap) over the course below. duz = plain clay tile 265 x 165 mm, open straight side joint, courses staggered half a tile; kenetli = interlocking concrete tile 420 x 330 mm whose rolled side hook laps over its neighbour and covers the joint. Real dimensions.",
     "SEMA": {
       "tur": {
         "tur": "secenek",
@@ -527,13 +596,29 @@
           3
         ],
         "varsayilan": 2
+      },
+      "sira": {
+        "tur": "secenek",
+        "secenek": [
+          1,
+          2,
+          3
+        ],
+        "varsayilan": 1
+      },
+      "bindirme": {
+        "tur": "sayi",
+        "enAz": 0.03,
+        "enCok": 0.15,
+        "varsayilan": 0.1
       }
     },
     "CAPALAR": [
       "kiremit",
       "ek",
       "kanca",
-      "cita"
+      "cita",
+      "bindirme"
     ]
   },
   "makas": {
