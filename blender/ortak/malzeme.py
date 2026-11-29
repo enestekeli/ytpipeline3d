@@ -19,6 +19,14 @@ def _mat(ad, renk, metal=0, puruz=.5, kaplama=0):
         b.inputs["Coat Weight"].default_value = kaplama
     return m
 
+def _isik(ad, renk, guc):
+    """Kendinden ışıklı yüzey (ısı/ateş parıltısı); gölge düşürmez."""
+    m = _mat(ad, renk, puruz=1)
+    b = m.node_tree.nodes.get("Principled BSDF")
+    b.inputs["Emission Color"].default_value = (*renk, 1)
+    b.inputs["Emission Strength"].default_value = guc
+    return m
+
 def _doku(ad, a, b, olcek, puruz, bump=0, ahsap=False):
     m = _mat(ad, a, puruz=puruz)
     nt = m.node_tree
@@ -71,7 +79,16 @@ class Malzemeler:
             "tava": ((.70,.71,.72),.9,.5,0),
             "derz": ((.42,.41,.39),0,.95,0),
             "mavi": ((.15,.35,.75),0,.4,0),
+            "alciX": ((.74,.62,.60),0,.95,0),
+            "kagitYuz": ((.80,.70,.62),0,.95,0),
+            "yalitim": ((.93,.83,.55),0,1,0),
+            "metalBoru": ((.62,.64,.66),.9,.35,0),
+            "oturak": ((.22,.40,.55),0,.7,0),
+            "tasYol": ((.74,.72,.68),0,.95,0),
+            "cim": ((.78,.80,.66),0,.95,0),
         }
+        if ad == "ates":
+            return _isik(ad, (1.0,.36,.08), 1.4)
         if ad in duz:
             return _mat(ad, *duz[ad])
         if ad == "evSiding":

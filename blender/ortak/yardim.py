@@ -118,3 +118,22 @@ def ag(ad, vertices, faces, m, yuzMalzeme=None):
         if mat.name not in mesh.materials:mesh.materials.append(mat)
         mesh.polygons[i].material_index=mesh.materials.find(mat.name)
     return ob
+
+def bos(ad, k=(0,0,0)):
+    """Geometrisiz nokta (çapa). Işın testi onu görmez; arada katı nesne varsa çapa örtülü sayılır."""
+    import bpy
+    o = bpy.data.objects.new(ad, None)
+    o.location = k
+    o.empty_display_size = .2
+    bpy.context.scene.collection.objects.link(o)
+    return o
+
+def isik_nokta(ad, k, guc, renk, yaricap=.5):
+    """Parçaya ait yerel ışık (ör. ateş parıltısı); gruba bağlanır, parçayla taşınır."""
+    import bpy
+    veri = bpy.data.lights.new(ad, "POINT")
+    veri.energy, veri.color, veri.shadow_soft_size = guc, renk, yaricap
+    o = bpy.data.objects.new(ad, veri)
+    o.location = k
+    bpy.context.scene.collection.objects.link(o)
+    return o

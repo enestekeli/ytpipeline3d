@@ -27,6 +27,21 @@ export function blenderPlanDogrula(s,{yol,birim,iddia,fps,sure,hatalar,kitIhtiya
     for(const c of kat.CAPALAR)capalar.add(x.id+'.'+c);
     x.k=x.k??[0,0,0];x.don=x.don??0;
     if(x.k.some(v=>Math.abs(v)>10000))hata(a+'.k','position outside supported range');
+    if(x.anim!==undefined){
+      if(!Array.isArray(x.anim)||x.anim.length>40){hata(a+'.anim','expected at most 40 keys');continue;}
+      let f0=-1;
+      for(const [j,k] of x.anim.entries()){
+        const b=a+'.anim['+j+']';
+        if(!k||typeof k!=='object'){hata(b,'expected key object');continue;}
+        const f=Math.round(k.t*fps);
+        if(!Number.isFinite(k.t)||k.t<0||f<=f0||f>=Math.round(sure*fps))hata(b+'.t','animation keys must be in order, on distinct frames, inside the scene');
+        f0=f;
+        if(Number.isFinite(k.t))k.t=f/fps;
+        if(k.k===undefined&&k.olcek===undefined&&k.gorunur===undefined)hata(b,'key needs k, olcek or gorunur');
+        if(k.olcek!==undefined&&(!Number.isFinite(k.olcek)||k.olcek<0||k.olcek>20))hata(b+'.olcek','expected number 0..20');
+        if(k.k?.some?.(v=>Math.abs(v)>10000))hata(b+'.k','position outside supported range');
+      }
+    }
   }
   if(p.sahne)p.sahne.ortam=p.sahne.ortam??'bodrum';
   let once=-1;

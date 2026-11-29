@@ -270,47 +270,53 @@ A room that comes back in several scenes can be written once under `varliklar` (
 5. Every label fits its limit and says something the narration does not already say word for word.
 6. Every figure on screen is spoken in the narration.
 
-## Deneysel Blender sahnesi — `blender`
+## Üretim 3B sahnesi — `blender`
 
-Blender-first planlarda fiziksel 3B sahneleri `blender` ile kur; 2B kart,
-grafik, belge ve detay paftası Remotion'da kalır. Geçiş boyunca mevcut 3B tipler
-eski planlar için kullanılabilir; `blender3D: true` seçeneği eski 3B tipleri reddeder.
-Çeşitlilik motor adına değil, ilk ana parça türüne göre denetlenir; duvar ve
-zemin yalnız dolguysa sayılmaz. Yeni parça yoksa kitIhtiyaclari bildir, uydurma. Kararlı benzersiz `id` zorunlu. `p.sahne.parcalar` yerel metre,
-`don` derece, `p.kamera` lens mm, `t` ses birimi ifadesi veya saniye.
-`p.etiketler[].n` parçaId.çapa; etiket minimum 28 px. Dosya yolu yazma.
-Örnek: `{"tip":"blender","id":"s01","birim":0,"p":{"sahne":{"parcalar":[{"id":"isitici","parca":"water_heater","prm":{"galon":40}}]},"kamera":[{"t":0,"p":[2,3,1.6],"h":[0,0,1],"lens":30}],"etiketler":[{"t":"b0+0.5","n":"isitici.valf","metin":"Gas valve"}]}}`.
-Ortam bodrum/studyo. Parça listesi aşağıdaki otomatik tablodadır.
-Kesit, katmanlar, olaylar ve çapa ile kamera yakınlaşması henüz desteklenmez;
-derleyici bunları reddeder. Eksik parça kitIhtiyaclari olarak döner.
+Üretimde bütün fiziksel 3B sahneler `blender` tipindedir (üretici paketi `sahnePolitikasi`); 2B kart,
+grafik, belge, harita ve detay paftası Remotion'da kalır. Eski Three.js tipleri yalnız eski planlar ve
+geliştirici regresyonu içindir; üretim planı onları reddeder. Kararlı benzersiz `id` zorunlu.
+`p.sahne.parcalar` yerel metre, `don` derece, `p.kamera` lens mm, `t` ses birimi ifadesi ("bN+1.5",
+"son-0.4") veya saniye. `p.etiketler[].n` parçaId.çapa; etiket minimum 28 px; `halka` (px) çapanın
+çevresine kanalın kırmızı revizyon bulutunu çizer. Dosya yolu yazma.
+Ortam: `studyo` (gündüz; dış parçalarda alçak yumuşak güneş), `aksam` (sıcak, alçak akşam güneşi),
+`bodrum` (iç mekân).
+Parça animasyonu `parcalar[].anim`: en çok 40 anahtar `{t, k?, olcek?, gorunur?, ani?}`. `k` kök konumu,
+`olcek` tek sayı (0 = görünmez büyüme başlangıcı), `gorunur` anlık görünürlük, `ani: true` o anahtara
+geçişi sıçratır (pencere düzeni değişimi gibi). Kare 1'deki taban durum otomatik anahtarlanır.
+Boş alandaki yazı/halka için görünmez `isaret` parçası (`nokta` çapası) kullan; önünde katı nesne
+varsa çapa örtülü sayılır. Ev pencereleri için `onPencere` / `sagPencere` çapaları cam bölmesindedir.
+Örnek: `{"tip":"blender","id":"s01","birim":0,"p":{"sahne":{"ortam":"aksam","parcalar":[{"id":"ev","parca":"ev_besik","prm":{"sag":"az"}},{"id":"komsu","parca":"ev_besik","k":[7.8,0,0],"anim":[{"t":0,"k":[24,0,0]},{"t":"b0+2","k":[7.8,0,0]}]}]},"kamera":[{"t":0,"p":[13,13,5],"h":[2.4,0,2.7],"lens":30},{"t":"son-0.4","p":[5.3,15,3.1],"h":[3.5,0,2.8],"lens":34}],"etiketler":[{"t":"b0+1.2","n":"ev.sagPencere","metin":"Almost no windows","halka":60}]}}`.
+Parça listesi aşağıdaki otomatik tablodadır. Kesit kamerası ve olay simülasyonu yoktur; eksik parça
+kitIhtiyaclari olarak döner, uydurma.
 
 <!-- BLENDER-PARCALAR:BAS -->
 | Part | Description | Parameters (metres unless noted) | Anchors |
 |---|---|---|---|
+| `bahce_ogesi` | One backyard item at real scale: salincak (A-frame swing set, 3 m bar), kulube (2.4 x 1.8 m gable garden shed, door +Y) or yanYol (stepping-stone side path along Y, uzunluk metres). Static. | `tur`: salincak, kulube, yanYol (default kulube); `uzunluk`: 2..20 (default 8) | `oge` |
 | `basement_stair` | Straight educational timber basement stair: evenly spaced treads and risers, two sloping stringers and a continuous handrail; floor openings and building-code compliance are not modeled. | `yukseklik`: 1.8..3.2 (default 2.6); `genislik`: 0.65..1.3 (default 0.9); `basamak`: 9, 10, 11, 12, 13, 14, 15, 16, 17, 18 (default 14); `gidis`: 0.2..0.33 (default 0.25); `korkuluk`: sag, sol, iki (default sag) | `alt`, `ust`, `basamak`, `riht`, `tasiyici`, `korkuluk` |
 | `beton_zemin` | Concrete floor slab, upper surface at Z=0. | `genislik`: 0.5..20 (default 6); `derinlik`: 0.5..20 (default 6); `kalinlik`: 0.05..1 (default 0.1) | `yuz` |
 | `blok_duvar` | Concrete masonry wall with staggered block joints, front faces +Y. | `genislik`: 0.4..12 (default 6); `yukseklik`: 0.2..5 (default 2.6); `kalinlik`: 0.1..0.6 (default 0.2) | `ust`, `yuz` |
-| `ev_besik` | Gable-roof house, default 6.6 x 6.2 m, front +Y, ridge along X; facade window layouts, independent gable overhang and optional chimney. Static exterior. | `genislik`: 4..12 (default 6.6); `derinlik`: 4..12 (default 6.2); `duvarYuksekligi`: 3..8 (default 5.7); `egim`: 15..45 (default 24); `sacak`: 0..1.2 (default 0.9); `kaplama`: siding, tugla (default siding); `on`: normal, az, yok, cok, camDuvar (default normal); `sag`: normal, az, yok, cok, camDuvar (default normal); `sol`: normal, az, yok, cok, camDuvar (default az); `arka`: normal, az, yok, cok, camDuvar (default yok); `baca`: var, yok (default yok); `kalkanSacak`: 0..0.9 (default 0.4) | `cephe`, `sag`, `sol`, `arka`, `sacak`, `mahya`, `temel` |
-| `ev_kirma` | Hip-roof house, default 6.6 x 6.2 m, front +Y; facade window layouts, siding or brick and optional chimney. Static exterior; no interior or moving cutaway. | `genislik`: 4..12 (default 6.6); `derinlik`: 4..12 (default 6.2); `duvarYuksekligi`: 3..8 (default 5.7); `egim`: 15..45 (default 24); `sacak`: 0..1.2 (default 0.9); `kaplama`: siding, tugla (default siding); `on`: normal, az, yok, cok, camDuvar (default normal); `sag`: normal, az, yok, cok, camDuvar (default normal); `sol`: normal, az, yok, cok, camDuvar (default az); `arka`: normal, az, yok, cok, camDuvar (default yok); `baca`: var, yok (default yok) | `cephe`, `sag`, `sol`, `arka`, `sacak`, `mahya`, `temel` |
+| `ev_besik` | Gable-roof house, default 6.6 x 6.2 m, front +Y, ridge along X; facade window layouts, independent gable overhang and optional chimney and optional right-side door. Static exterior. | `genislik`: 4..12 (default 6.6); `derinlik`: 4..12 (default 6.2); `duvarYuksekligi`: 3..8 (default 5.7); `egim`: 15..45 (default 24); `sacak`: 0..1.2 (default 0.9); `kaplama`: siding, tugla (default siding); `on`: normal, az, yok, cok, camDuvar (default normal); `sag`: normal, az, yok, cok, camDuvar (default normal); `sol`: normal, az, yok, cok, camDuvar (default az); `arka`: normal, az, yok, cok, camDuvar (default yok); `baca`: var, yok (default yok); `yanKapi`: yok, var (default yok); `kalkanSacak`: 0..0.9 (default 0.4) | `cephe`, `sag`, `sol`, `arka`, `sacak`, `mahya`, `temel`, `onPencere`, `sagPencere` |
+| `ev_kirma` | Hip-roof house, default 6.6 x 6.2 m, front +Y; facade window layouts, siding or brick and optional chimney and optional right-side door. Static exterior; no interior or moving cutaway. | `genislik`: 4..12 (default 6.6); `derinlik`: 4..12 (default 6.2); `duvarYuksekligi`: 3..8 (default 5.7); `egim`: 15..45 (default 24); `sacak`: 0..1.2 (default 0.9); `kaplama`: siding, tugla (default siding); `on`: normal, az, yok, cok, camDuvar (default normal); `sag`: normal, az, yok, cok, camDuvar (default normal); `sol`: normal, az, yok, cok, camDuvar (default az); `arka`: normal, az, yok, cok, camDuvar (default yok); `baca`: var, yok (default yok); `yanKapi`: yok, var (default yok) | `cephe`, `sag`, `sol`, `arka`, `sacak`, `mahya`, `temel`, `onPencere`, `sagPencere` |
+| `isaret` | Invisible anchor point with no geometry, for a label or ring in open space (for example the gap between two houses); place it with k. It counts as hidden whenever a solid object stands in front of it. |  | `nokta` |
 | `parsel` | Static parcel diagram: dashed legal boundary, blue building footprint (6.2 x 6.8 m default), frontage road and centreline. Setback/area illustration, not a code-compliance calculation. | `genislik`: 6.6..24 (default 10); `derinlik`: 7.4..30 (default 12); `pay`: 0..1.2 (default 0) | `sinir`, `yapiAlani`, `yol`, `onMesafe`, `yanMesafe` |
+| `sira_evler` | Row of attached two-storey terrace houses (adet units, birim metres wide each), shared side walls, one continuous gable roof with ridge along X, chimney stacks on the party walls; front +Y. Static exterior. | `adet`: 3, 4, 5, 6, 7, 8 (default 5); `birim`: 3.4..7 (default 5); `derinlik`: 7..11 (default 8.5); `yukseklik`: 5.2..7 (default 5.6); `kaplama`: tugla, siding (default tugla) | `ev1`, `ortakDuvar`, `cati`, `uc` |
 | `sliding_window_rail` | Enlarged educational sliding-window sill profile with two aluminum tracks, sample lower sash, exposed guide roller and drainage opening representation; static cutaway sample, not a working window. | `uzunluk`: 0.35..1.8 (default 0.85); `genislik`: 0.09..0.22 (default 0.14); `yukseklik`: 0.035..0.09 (default 0.055) | `ray`, `kanal`, `makara`, `tahliye`, `kanat` |
-| `sokak` | Street assembly with modular hip/gable houses, 6.8 m default road, sidewalks and optional opposite row; spacing is between outer roof edges. No traffic or utility animation. | `adet`: 2, 3, 4, 5 (default 3); `ev`: kirma, besik, karisik (default karisik); `aralik`: 1.2..6 (default 2.6); `yolGenislik`: 4..10 (default 6.8); `karsi`: var, yok (default yok) | `yol`, `kaldirim`, `ev1`, `ev2`, `aralik` |
+| `sokak` | Street assembly with modular hip/gable houses, 6.8 m default road, sidewalks and optional opposite row; spacing is between outer roof edges. No traffic or utility animation. | `adet`: 2, 3, 4, 5 (default 3); `ev`: kirma, besik, karisik (default karisik); `aralik`: 1.2..6 (default 2.6); `yolGenislik`: 4..10 (default 6.8); `karsi`: var, yok (default yok) | `yol`, `kaldirim`, `ev1`, `ev2`, `aralik`, `ev1Yan`, `ev1Pencere` |
 | `water_heater` | American gas tank water heater: jacket, drain pan, burner door, gas valve, T&P valve, draft hood and supply stubs. Approximate educational proportions, not installation instructions. | `galon`: 30..80 (default 40); `yakit`: gaz (default gaz) | `ust`, `valf`, `tp`, `baca`, `soguk`, `sicak`, `dip`, `kapak`, `tahliye` |
 | `window_well` | Open rectangular galvanized basement window well with corrugated retaining sides, gravel bed and visible drain grate; no window, soil or drainage simulation included. | `genislik`: 0.6..2.4 (default 1.2); `derinlik`: 0.35..1.5 (default 0.8); `yukseklik`: 0.45..1.8 (default 0.9) | `kenar`, `oluk`, `drenaj`, `taban` |
 | `yan_bahce_bantlari` | Side-yard setback illustration with red 0-3 ft, amber 3-5 ft and green beyond 5 ft bands measured from boundary X=0 toward negative X. Distances are metres; colors illustrative, not universal legal limits. | `genislik`: 1.6..6 (default 2.4); `derinlik`: 4..12 (default 6.2); `aUzaklik`: 0.3..6 (default 1.524); `bUzaklik`: 0.3..6 (default 1.524) | `sinir`, `bant03`, `bant35`, `bant5`, `aDuvar`, `bDuvar`, `olcu` |
+| `yangin_duvari` | Exploded cutaway of a one-hour fire-rated exterior wall, exterior +Y: lap siding, fire-rated gypsum board, 2x4 studs at 16 in centres, fire-rated gypsum board; layers pulled 0.22 m apart and each cut back 0.35 m on the right (+X) so every layer shows; ates=var adds an orange glow behind the wall (fire on the far side). Layer thicknesses are real, spacing is diagrammatic. | `genislik`: 1.8..3.6 (default 2.4); `yukseklik`: 1.6..3 (default 2.4); `ates`: yok, var (default yok) | `siding`, `levha1`, `dikme`, `levha2`, `ates` |
 <!-- BLENDER-PARCALAR:SON -->
 
-### Blender-first static migration (Faz 9)
-Houses: `ev_kirma` and `ev_besik`, front +Y, Z up. `egim` is degrees,
-all distances are metres; `adet` is count. Front/side/back window
-layouts are opaque exterior representations, not open windows.
-`sokak` builds a row of modular houses with a road and optional opposite row.
-`parsel` is a ground-level footprint and setback diagram, not a building-code
-decision. `yan_bahce_bantlari` shows illustrative 0–3 / 3–5 / 5+ ft bands;
-compose with two houses positioned outside the measured bands if needed.
-For two-house comparison, place `ev_kirma` and `ev_besik` at distinct
-coordinates and label their anchors. No automatic conversion of legacy TSX
-scenes. Dynamic snow/ice, moving boundary, timed window changes, panel ratios,
-sight lines, interior cutaways, traffic and utilities remain legacy-only.
-Do not claim they are supported in Blender. Legacy catalogue/types stay until
-a real video has validated the transition; `blender3D: true` remains opt-in.
+### Blender üretim geçişi (2026-11-29)
+Evler `ev_kirma`/`ev_besik` (ön +Y, Z yukarı, isteğe bağlı sağ yan kapı), `sokak`, `sira_evler`
+(bitişik İngiliz sıra evleri), `parsel`, `yan_bahce_bantlari`, `bahce_ogesi` (salıncak, kulübe, basamak
+taşı yol), `yangin_duvari` (bir saatlik yangın duvarı patlatılmış kesiti, isteğe bağlı ateş parıltısı) ve
+`isaret`. Eski tiplerin Blender karşılıkları: isaretliEv → ev + komşu ev + `halka` etiketleri;
+yanBahce → iki ev + `yan_bahce_bantlari`; parselPlan → `parsel` + ev (daralma: iki parsel `gorunur` ile);
+sokak → `sokak`; abKiyas (teras/ev) → `sira_evler` + ev; katmanYakin (duvar) → `yangin_duvari`;
+pencereDegisim → iki ev varyantı `gorunur`+`ani`; komsu kayması → `anim.k`; bahceOgeleri → `bahce_ogesi`
+`olcek` büyümesi. Malzeme blokları ve oranlar 2B (`grafikLevha`). Su ısıtıcısı, bodrum merdiveni,
+pencere kuyusu ve sürgü rayı ayrı parçalardır. Tesisat/elektrik kesitleri, kar/buz ve araç trafiği için
+henüz Blender parçası yoktur: plan bunları kitIhtiyaclari olarak bildirir.

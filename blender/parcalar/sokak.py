@@ -4,7 +4,7 @@ from ortak import yardim as y
 from parcalar import ev_kirma, ev_besik
 SEMA = {"adet":{"tur":"secenek","secenek":[2,3,4,5],"varsayilan":3},"ev":{"tur":"secenek","secenek":["kirma","besik","karisik"],"varsayilan":"karisik"},"aralik":{"tur":"sayi","enAz":1.2,"enCok":6,"varsayilan":2.6},"yolGenislik":{"tur":"sayi","enAz":4,"enCok":10,"varsayilan":6.8},"karsi":{"tur":"secenek","secenek":["var","yok"],"varsayilan":"yok"}}
 ACIKLAMA = "Street assembly with modular hip/gable houses, 6.8 m default road, sidewalks and optional opposite row; spacing is between outer roof edges. No traffic or utility animation."
-CAPALAR = ["yol","kaldirim","ev1","ev2","aralik"]
+CAPALAR = ["yol","kaldirim","ev1","ev2","aralik","ev1Yan","ev1Pencere"]
 
 def kur(ctx, prm):
     n=prm["adet"]
@@ -36,4 +36,6 @@ def kur(ctx, prm):
         "yol":y.capa(yol,(0,road*.28,.026)),
         "kaldirim":y.capa(kaldirim,(0,0,.081)),
         "ev1":evler[0]["capalar"]["cephe"],"ev2":evler[1]["capalar"]["cephe"],
+        # first house's side wall that faces house 2 (+X) and its first front window
+        "ev1Yan":evler[0]["capalar"]["sag"],"ev1Pencere":evler[0]["capalar"]["onPencere"],
         "aralik":y.capa(lawn,(x0+adim/2,-hy,.101))},"alt":{}}

@@ -35,7 +35,11 @@ class Mimari(unittest.TestCase):
             meshes.append((n,v,f))
             return obj(n)
         mod=PARCALAR[ad]
-        with patch.multiple(y,kutu=cube,ag=mesh,grup_baslat=lambda:None,grup_bitir=lambda n,o:obj(n)):
+        def boru(n,pts,r,m,dirsek=True):
+            self.assertTrue(r>0 and len(pts)>=2)
+            return obj(n)
+        with patch.multiple(y,kutu=cube,ag=mesh,boru=boru,bos=lambda n,k=(0,0,0):obj(n),isik_nokta=lambda n,*a,**k:obj(n),
+                            grup_baslat=lambda:None,grup_bitir=lambda n,o:obj(n)):
             r=mod.kur({"malzeme":collections.defaultdict(object)},parametreler(mod,params or {}))
         self.assertEqual(set(r["capalar"]),set(mod.CAPALAR))
         self.assertTrue(all(c["nesne"] in [o.name for o in obs] and len(c["yerel"])==3 for c in r["capalar"].values()))
@@ -56,3 +60,17 @@ class Mimari(unittest.TestCase):
             self.assertEqual(sum(x[0]=="evGovde" for x in c),n*2)
         self.build("parsel",{"genislik":6.6,"derinlik":7.4,"pay":1.2})
         self.build("yan_bahce_bantlari",{"genislik":1.6,"aUzaklik":.3,"bUzaklik":6})
+
+    def test_cutover_parts(self):
+        for n in (3,8):
+            c,m=self.build("sira_evler",{"adet":n})
+            self.assertEqual(sum(x[0]=="kapi" for x in c),n)
+            self.assertEqual(sum(x[0]=="baca" for x in c),n-1)
+        for t in ("salincak","kulube","yanYol"):
+            self.build("bahce_ogesi",{"tur":t})
+        c,_=self.build("yangin_duvari",{"ates":"var"})
+        self.assertTrue(any(x[0]=="atesIsigi" for x in c))
+        self.assertTrue(sum(x[0]=="dikme" for x in c)>=4)
+        self.build("isaret")
+        c,_=self.build("ev_besik",{"yanKapi":"var","sag":"yok"})
+        self.assertTrue(any(x[0]=="yanKapi" for x in c))

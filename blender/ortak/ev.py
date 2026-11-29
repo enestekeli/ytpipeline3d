@@ -11,10 +11,13 @@ def _pencere(m, ad, u,z,w,h, yuz, W,D):
         else:k=(-W/2-of,x,z);b=(kal,gen,yuk)
         return y.kutu(ad+n,b,k,m[mat],.008)
     kutu("Cerceve",u,z,w+.12,h+.12,.035,.07,"evTrim")
-    kutu("Cam",u,z,w,h,.083,.025,"camTemsil")
+    cam=kutu("Cam",u,z,w,h,.083,.025,"camTemsil")
+    # Anchor on the upper-left pane, clear of the centre mullions (they stand in front of the glass).
+    yerel={"on":(-w*.25,.0155,h*.25),"arka":(w*.25,-.0155,h*.25),"sag":(.0155,w*.25,h*.25),"sol":(-.0155,-w*.25,h*.25)}[yuz]
     kutu("Kayit",u,z,.045,h,.107,.025,"evTrim")
     kutu("KayitYatay",u,z,w,.045,.107,.025,"evTrim")
     kutu("Denizlik",u,z-h/2-.07,w+.20,.085,.09,.16,"beton")
+    return y.capa(cam,yerel)
 
 def _duzen(t,L,H,front):
     # Normal defaults follow the previous 6.6 x 6.2 exterior's proportions.
@@ -66,9 +69,15 @@ def ev_kur(ctx,prm,tip):
     for sx in (-1,1):
         y.kutu("katKusagi",(.055,d+.08,.09),(sx*(w/2+.025),0,h*.53),m["evTrim"],.004)
         if tip=="kirma":y.kutu("alinTahtasi",(.085,2*yy,.14),(sx*x,0,z0-.065),m["evTrim"],.004)
+    camlar={}
     for yuz,L in (("on",w),("arka",w),("sag",d),("sol",d)):
         for i,(u,z,g,b) in enumerate(_duzen(prm[yuz],L,h,yuz=="on")):
-            _pencere(m,yuz+str(i),u,z,g,b,yuz,w,d)
+            camlar.setdefault(yuz,_pencere(m,yuz+str(i),u,z,g,b,yuz,w,d))
+    # Optional side door on the right (+X) wall: the opening a close side yard may forbid.
+    if prm.get("yanKapi")=="var":
+        dh=min(2.05,h*.56)
+        y.kutu("yanKapi",(.12,min(.95,d*.16),dh),(w/2+.075,-d*.24,.4+dh/2),m["ahsap"],.01)
+        y.kutu("yanKapiCerceve",(.06,min(.95,d*.16)+.14,dh+.08),(w/2+.03,-d*.24,.4+dh/2),m["evTrim"],.004)
     # Front door on the left; no door for an explicitly blank or fully glazed facade.
     if prm["on"] not in ("yok","camDuvar","cok"):
         dh=min(2.05,h*.56)
@@ -79,7 +88,13 @@ def ev_kur(ctx,prm,tip):
         y.kutu("bacaBaslik",(.82,.74,.12),(-w*.22,-d*.18,z+.06),m["beton"],.006)
     # Named anchors refer to persistent exterior surfaces, not optional windows.
     wz=h*.57-(h+.4)/2
+    zc=(h+.4)/2
+    # Window anchors sit on the first glass pane of that facade; a blank facade falls back to
+    # the wall point where the single "az" window would be.
+    onP=camlar["on"] if "on" in camlar else y.capa(wall,(0,d/2+.015,wz))
+    sagP=camlar["sag"] if "sag" in camlar else y.capa(wall,(w/2+.015,-d*.20,h*.72-zc))
     return {"kok":y.grup_bitir("ev_"+tip,once),"capalar":{
+      "onPencere":onP,"sagPencere":sagP,
       "cephe":y.capa(wall,(0,d/2+.015,wz)),"arka":y.capa(wall,(0,-d/2-.015,wz)),
       "sag":y.capa(wall,(w/2+.015,0,wz)),"sol":y.capa(wall,(-w/2-.015,0,wz)),
       "sacak":y.capa(roof,(0,yy,z0+(.168 if tip=="besik" else .008))),"mahya":y.capa(roof,(0,0,ridge_z+(.172 if tip=="besik" else .012))),

@@ -5,7 +5,7 @@ from pathlib import Path
 HDRI_ROOT = Path(__file__).resolve().parents[1] / "local" / "hdri"
 HDRI_FILES = ("courtyard.exr", "studio.exr", "interior.exr")
 
-OUTDOOR = {"ev_kirma", "ev_besik", "sokak"}
+OUTDOOR = {"ev_kirma", "ev_besik", "sokak", "sira_evler", "bahce_ogesi", "yangin_duvari"}
 DIAGRAM = {"parsel", "yan_bahce_bantlari"}
 
 
@@ -27,16 +27,17 @@ def kur(ortam, parcalar=()):
             Vector(hedef) - o.location
         ).to_track_quat("-Z", "Y").to_euler()
 
-    def gunes(guc):
+    def gunes(guc, aksam=False):
         # Alçak ve yumuşak güneş (3° disk): uzun, kenarı yumuşak gölgeler sahneye derinlik verir.
+        # Akşam: daha alçak (yerden ~22°), sıcak turuncu ışık; ön cephe aydınlık, yan duvar gölgede kalır.
         bpy.ops.object.light_add(type="SUN")
         o = bpy.context.object
         o.name = "studyoGunes"
         o.data.energy = guc
-        o.data.angle = math.radians(3)
-        o.data.color = (1.0, .95, .88)
+        o.data.angle = math.radians(4 if aksam else 3)
+        o.data.color = (1.0, .74, .50) if aksam else (1.0, .95, .88)
         o.rotation_euler = tuple(
-            math.radians(x) for x in (52, 0, -35)
+            math.radians(x) for x in ((68, 0, -28) if aksam else (52, 0, -35))
         )
 
     def bodrum_isik():
@@ -75,6 +76,10 @@ def kur(ortam, parcalar=()):
         dosya, guc = "interior.exr", .4
         bodrum_isik()
 
+    elif ortam == "aksam":
+        dosya, guc = "courtyard.exr", .45
+        gunes(4.2, aksam=True)
+
     elif adlar & OUTDOOR:
         dosya, guc = "courtyard.exr", .7
         gunes(3.0)
@@ -106,7 +111,7 @@ def kur(ortam, parcalar=()):
 
     camera_bg = nodes.new("ShaderNodeBackground")
     # Kamera arka planı kanalın krem paftasına yakın (Remotion sahneleriyle aynı dil); aydınlatma HDRI'dan.
-    camera_bg.inputs["Color"].default_value = (.80, .78, .72, 1)
+    camera_bg.inputs["Color"].default_value = (.80, .72, .62, 1) if ortam == "aksam" else (.80, .78, .72, 1)
     camera_bg.inputs["Strength"].default_value = 1.0
 
     light_path = nodes.new("ShaderNodeLightPath")

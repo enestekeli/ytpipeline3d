@@ -1,4 +1,27 @@
 {
+  "bahce_ogesi": {
+    "ACIKLAMA": "One backyard item at real scale: salincak (A-frame swing set, 3 m bar), kulube (2.4 x 1.8 m gable garden shed, door +Y) or yanYol (stepping-stone side path along Y, uzunluk metres). Static.",
+    "SEMA": {
+      "tur": {
+        "tur": "secenek",
+        "secenek": [
+          "salincak",
+          "kulube",
+          "yanYol"
+        ],
+        "varsayilan": "kulube"
+      },
+      "uzunluk": {
+        "tur": "sayi",
+        "enAz": 2,
+        "enCok": 20,
+        "varsayilan": 8
+      }
+    },
+    "CAPALAR": [
+      "oge"
+    ]
+  },
   "basement_stair": {
     "ACIKLAMA": "Straight educational timber basement stair: evenly spaced treads and risers, two sloping stringers and a continuous handrail; floor openings and building-code compliance are not modeled.",
     "SEMA": {
@@ -109,7 +132,7 @@
     ]
   },
   "ev_besik": {
-    "ACIKLAMA": "Gable-roof house, default 6.6 x 6.2 m, front +Y, ridge along X; facade window layouts, independent gable overhang and optional chimney. Static exterior.",
+    "ACIKLAMA": "Gable-roof house, default 6.6 x 6.2 m, front +Y, ridge along X; facade window layouts, independent gable overhang and optional chimney and optional right-side door. Static exterior.",
     "SEMA": {
       "genislik": {
         "tur": "sayi",
@@ -198,6 +221,14 @@
         "secenek": [
           "var",
           "yok"
+        ],
+        "varsayilan": "yok"
+      },
+      "yanKapi": {
+        "tur": "secenek",
+        "secenek": [
+          "yok",
+          "var"
         ],
         "varsayilan": "yok"
       },
@@ -215,11 +246,13 @@
       "arka",
       "sacak",
       "mahya",
-      "temel"
+      "temel",
+      "onPencere",
+      "sagPencere"
     ]
   },
   "ev_kirma": {
-    "ACIKLAMA": "Hip-roof house, default 6.6 x 6.2 m, front +Y; facade window layouts, siding or brick and optional chimney. Static exterior; no interior or moving cutaway.",
+    "ACIKLAMA": "Hip-roof house, default 6.6 x 6.2 m, front +Y; facade window layouts, siding or brick and optional chimney and optional right-side door. Static exterior; no interior or moving cutaway.",
     "SEMA": {
       "genislik": {
         "tur": "sayi",
@@ -310,6 +343,14 @@
           "yok"
         ],
         "varsayilan": "yok"
+      },
+      "yanKapi": {
+        "tur": "secenek",
+        "secenek": [
+          "yok",
+          "var"
+        ],
+        "varsayilan": "yok"
       }
     },
     "CAPALAR": [
@@ -319,7 +360,16 @@
       "arka",
       "sacak",
       "mahya",
-      "temel"
+      "temel",
+      "onPencere",
+      "sagPencere"
+    ]
+  },
+  "isaret": {
+    "ACIKLAMA": "Invisible anchor point with no geometry, for a label or ring in open space (for example the gap between two houses); place it with k. It counts as hidden whenever a solid object stands in front of it.",
+    "SEMA": {},
+    "CAPALAR": [
+      "nokta"
     ]
   },
   "parsel": {
@@ -350,6 +400,55 @@
       "yol",
       "onMesafe",
       "yanMesafe"
+    ]
+  },
+  "sira_evler": {
+    "ACIKLAMA": "Row of attached two-storey terrace houses (adet units, birim metres wide each), shared side walls, one continuous gable roof with ridge along X, chimney stacks on the party walls; front +Y. Static exterior.",
+    "SEMA": {
+      "adet": {
+        "tur": "secenek",
+        "secenek": [
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "varsayilan": 5
+      },
+      "birim": {
+        "tur": "sayi",
+        "enAz": 3.4,
+        "enCok": 7,
+        "varsayilan": 5
+      },
+      "derinlik": {
+        "tur": "sayi",
+        "enAz": 7,
+        "enCok": 11,
+        "varsayilan": 8.5
+      },
+      "yukseklik": {
+        "tur": "sayi",
+        "enAz": 5.2,
+        "enCok": 7,
+        "varsayilan": 5.6
+      },
+      "kaplama": {
+        "tur": "secenek",
+        "secenek": [
+          "tugla",
+          "siding"
+        ],
+        "varsayilan": "tugla"
+      }
+    },
+    "CAPALAR": [
+      "ev1",
+      "ortakDuvar",
+      "cati",
+      "uc"
     ]
   },
   "sliding_window_rail": {
@@ -430,7 +529,9 @@
       "kaldirim",
       "ev1",
       "ev2",
-      "aralik"
+      "aralik",
+      "ev1Yan",
+      "ev1Pencere"
     ]
   },
   "water_heater": {
@@ -527,6 +628,38 @@
       "aDuvar",
       "bDuvar",
       "olcu"
+    ]
+  },
+  "yangin_duvari": {
+    "ACIKLAMA": "Exploded cutaway of a one-hour fire-rated exterior wall, exterior +Y: lap siding, fire-rated gypsum board, 2x4 studs at 16 in centres, fire-rated gypsum board; layers pulled 0.22 m apart and each cut back 0.35 m on the right (+X) so every layer shows; ates=var adds an orange glow behind the wall (fire on the far side). Layer thicknesses are real, spacing is diagrammatic.",
+    "SEMA": {
+      "genislik": {
+        "tur": "sayi",
+        "enAz": 1.8,
+        "enCok": 3.6,
+        "varsayilan": 2.4
+      },
+      "yukseklik": {
+        "tur": "sayi",
+        "enAz": 1.6,
+        "enCok": 3,
+        "varsayilan": 2.4
+      },
+      "ates": {
+        "tur": "secenek",
+        "secenek": [
+          "yok",
+          "var"
+        ],
+        "varsayilan": "yok"
+      }
+    },
+    "CAPALAR": [
+      "siding",
+      "levha1",
+      "dikme",
+      "levha2",
+      "ates"
     ]
   }
 }

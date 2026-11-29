@@ -1,0 +1,16 @@
+{
+  "ortam": "aksam",
+  "fps": 30,
+  "kareSayisi": 60,
+  "parcalar": [
+    {"id": "sira", "parca": "sira_evler", "k": [-9, 0, 0]},
+    {"id": "ev", "parca": "ev_kirma", "k": [9, 0, 0], "prm": {"sag": "az", "yanKapi": "var"},
+     "anim": [{"t": 0.5, "k": [11, 0, 0]}, {"t": 1.5, "gorunur": false, "ani": true}]},
+    {"id": "zemin", "parca": "beton_zemin", "prm": {"genislik": 20, "derinlik": 20}},
+    {"id": "kul", "parca": "bahce_ogesi", "k": [5, -7, 0], "anim": [{"t": 0, "olcek": 0}, {"t": 0.6, "olcek": 1}]},
+    {"id": "sal", "parca": "bahce_ogesi", "k": [12, -7, 0], "prm": {"tur": "salincak"}},
+    {"id": "yol", "parca": "bahce_ogesi", "k": [14, -1, 0], "prm": {"tur": "yanYol"}},
+    {"id": "bosluk", "parca": "isaret", "k": [0, 0, 0.4]}
+  ],
+  "kamera": [{"t": 0, "p": [14, 26, 12], "h": [0, -1, 2.5], "lens": 30}]
+}

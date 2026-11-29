@@ -1,12 +1,13 @@
 import React from 'react';
 import {AbsoluteFill, Img, staticFile, delayRender, continueRender, cancelRender, useCurrentFrame} from 'remotion';
-import {Etiket, ara} from './temel';
+import {Etiket, ara, yumusat} from './temel';
+import {RevizyonBulutu} from './pafta';
 import {denetimAcik} from './denetim';
 
 type Capa = {x:number;y:number;derinlik:number;gorunur:boolean};
 type Kare = {k:number;capalar:Record<string,Capa>};
 type Meta = {fps:number;genislik:number;yukseklik:number;bas:number;son:number;kareler:Kare[]};
-type EtiketP = {n:string;metin:string;t:number;bitis?:number;yon?:'sol'|'sag'|'ust';boy?:number;uzak?:number};
+type EtiketP = {n:string;metin:string;t:number;bitis?:number;yon?:'sol'|'sag'|'ust';boy?:number;uzak?:number;halka?:number};
 type P = {_blender?:{dizin:string;ozet:string};etiketler?:EtiketP[]};
 
 // Viewport seyrek örnekliyse resim ve çapa birlikte tutulur; görüntü ile
@@ -61,9 +62,14 @@ const Medya:React.FC<{sn:number;sure:number;dizin:string;ozet:string;etiketler:E
       const c=k.capalar[e.n];
       if(!c)throw Error('Blender çapa eksik: '+e.n);
       const op=Math.min(ara(sn,[e.t,e.t+.15],[0,1]),ara(sn,[(e.bitis??sure)-.15,e.bitis??sure],[1,0]));
-      return <Etiket key={i} x={c.x/m.genislik*1920} y={c.y/m.yukseklik*1080} metin={e.metin}
-        op={op} yon={e.yon??'sol'} boy={Math.max(28,e.boy??34)} uzak={e.uzak} kutu
-        capaId={e.n} capaGorunur={c.gorunur}/>;
+      const x=c.x/m.genislik*1920,y=c.y/m.yukseklik*1080;
+      // halka: çapanın çevresine kanalın kırmızı revizyon bulutu (pafta dili); yazı halkanın dışından çıkar
+      return <React.Fragment key={i}>
+        {e.halka?<RevizyonBulutu x={x} y={y} r={e.halka} u={yumusat(ara(sn,[e.t,e.t+.6],[0,1]))} op={c.gorunur?op:0}/>:null}
+        <Etiket x={x} y={y} metin={e.metin}
+          op={op} yon={e.yon??'sol'} boy={Math.max(28,e.boy??34)} uzak={e.halka?Math.max(e.uzak??130,e.halka+40):e.uzak} kutu
+          capaId={e.n} capaGorunur={c.gorunur}/>
+      </React.Fragment>;
     })}
   </AbsoluteFill>;
 };
