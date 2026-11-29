@@ -710,7 +710,7 @@ export default async function calistir() {
     const mesgul = kodIs({ durum: "KOD_RENDER", altyazi_srt: SRT_ORNEK, kod_plan: plan });
     const y1 = sahteYardimci({ ...hazirlamaCevaplari, "/baslat": { ok: true, basladi: false, mesgul: true, mesgulIs: "baska" } });
     try { await coderenderStep.calistir(mesgul, rt); } finally { y1.kapat(); }
-    dogru(!mesgul.kod_render.baslatildi && mesgul.sonrakiKontrol > Date.now() + 20000, "başlatılmadı, yarım dakika sonra yeniden denenecek");
+    dogru(!mesgul.kod_render.baslatildi && mesgul.sonrakiKontrol > Date.now() + 1000, "başlatılmadı, iki saniye sonra yeniden denenecek");
 
     const yarim = kodIs({ durum: "KOD_RENDER", altyazi_srt: SRT_ORNEK, kod_plan: plan, kod_render: { baslatildi: 1, revizyon: "eski-render", asama: "render" } });
     const y2 = sahteYardimci({ ...hazirlamaCevaplari, "/durum": { ok: true, asama: "kesildi", hata: "yardımcı yeniden başlamış" }, "/baslat": { ok: true, basladi: true } });

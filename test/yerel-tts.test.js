@@ -314,7 +314,7 @@ export default async function calistir() {
     const mesgulIs = yerelIs({ anlatim: "A." });
     const mesgul = sahteYardimci({ "/baslat": { ok: true, basladi: false, mesgul: true, mesgulIs: "baska" } });
     try { await yerelSes.yerelSeslendir(mesgulIs, ctx, rt); } finally { mesgul.kapat(); }
-    dogru(!mesgulIs.yerel_tts.baslatildi && mesgulIs.sonrakiKontrol > Date.now() + 20000, "başlatılmadı, yarım dakika sonra denenecek");
+    dogru(!mesgulIs.yerel_tts.baslatildi && mesgulIs.sonrakiKontrol > Date.now() + 1000, "başlatılmadı, iki saniye sonra denenecek");
 
     const hatali = yerelIs({ anlatim: "A.", yerel_tts: { baslatildi: 1, asama: "uretim" } });
     const hata = sahteYardimci({ "/durum": { ok: true, asama: "hata", hata: "yerel TTS: FileNotFoundError: Ses bulunamadı: erkek_x" } });

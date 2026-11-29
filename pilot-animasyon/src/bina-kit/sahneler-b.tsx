@@ -434,10 +434,22 @@ export const BRITANYA: [number, number][] = [
 	[-4.9, 55.7], [-5.7, 55.3], [-5.5, 56.0], [-5.8, 56.5], [-6.2, 56.7], [-5.7, 57.3], [-5.8, 57.9],
 ];
 
+/** Sadeleştirilmiş genel şehir dış hattı (gerçek bir şehrin sınırı değil; birim derece benzeri). */
+export const SEHIR: [number, number][] = [
+	[0.05, 1.0], [0.42, 0.93], [0.74, 0.74], [0.97, 0.38], [1.02, -0.04], [0.9, -0.44], [0.62, -0.78], [0.22, -0.98],
+	[-0.2, -0.95], [-0.58, -0.8], [-0.88, -0.48], [-1.0, -0.06], [-0.94, 0.34], [-0.7, 0.7], [-0.36, 0.92],
+];
+/** Şehrin iç halka otoyolu (merkezi saran kapalı yol). */
+export const SEHIR_HALKA: [number, number][] = Array.from({length: 24}, (_, i) => {
+	const a = (i / 24) * Math.PI * 2;
+	const r = 0.42 + 0.035 * Math.sin(a * 3 + 0.6);
+	return [Math.cos(a) * r * 1.08, Math.sin(a) * r] as [number, number];
+});
 /** Harita tanımları: dış hat, merkez (boylam, enlem), ölçek (birim/derece), nokta aralığı (derece). */
 const HARITALAR = {
 	// kamera haritayı kadrajın ortasındaki ~%60'a sığdırır: iki yanda etiket sütunlarına yer kalır
 	abd: {pol: ABD, merkez: [-96, 37] as [number, number], k: 0.62, adim: 0.55, kamera: [{t: 0, p: [0, 41, 25] as V3, h: [0, 0, -2.6] as V3}, {t: 14, p: [0, 39, 23.5] as V3, h: [0, 0, -2.6] as V3}]},
+	sehir: {pol: SEHIR, merkez: [0, 0] as [number, number], k: 8.5, adim: 0.06, kamera: [{t: 0, p: [0, 30, 15.5] as V3, h: [0, 0, -0.6] as V3}, {t: 14, p: [0, 28.5, 14.6] as V3, h: [0, 0, -0.6] as V3}]},
 	britanya: {pol: BRITANYA, merkez: [-2.5, 54.3] as [number, number], k: 2.1, adim: 0.13, kamera: [{t: 0, p: [2.0, 38, 15.5] as V3, h: [0.5, 0, -0.9] as V3}, {t: 14, p: [1.9, 36.5, 14.8] as V3, h: [0.5, 0, -0.9] as V3}]},
 };
 
@@ -451,7 +463,7 @@ const icinde = (x: number, y: number, pol: [number, number][]) => {
 	return ic;
 };
 
-type Bolge = {lon?: [number, number]; lat?: [number, number]; poligon?: [number, number][]; t: number; etiket?: string; renk?: string};
+type Bolge = {lon?: [number, number]; lat?: [number, number]; poligon?: [number, number][]; t: number; etiket?: string; renk?: string; halka?: boolean};
 export type NoktaHaritaP = {
 	harita?: keyof typeof HARITALAR;
 	/** Boylam ve/veya enlem aralığına ya da [lon, lat] çokgenine (eyalet sınırlarını izleyen bölge) göre bölgeler; t: belirme saniyesi.
@@ -551,7 +563,30 @@ const Noktalar: React.FC<{sn: number; nokta: Nokta[]; bolgeler: Bolge[]; boy: nu
 	);
 };
 
-export const NoktaHarita: SahneBilesen<NoktaHaritaP> = ({sn, p, kamera}) => {
+/** Şehir haritasında halka otoyol ve dört radyal yol (noktaların üstünde; hacim değil işaret). */
+const SehirYollari: React.FC<{H: (typeof HARITALAR)['sehir']; y: number; op: number}> = ({H, y, op}) => {
+	const geo = useMemo(() => {
+		const nokta = SEHIR_HALKA.map(([lon, lat]) => new THREE.Vector3(lon * H.k, y, -lat * H.k));
+		const halka = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(nokta, true), 96, 0.13, 6, true);
+		const radyal = [0.35, 1.95, 3.5, 5.05].map((a) => {
+			const r0 = 0.44, r1 = 1.0;
+			const v = [new THREE.Vector3(Math.cos(a) * r0 * 1.08 * H.k, y, -Math.sin(a) * r0 * H.k), new THREE.Vector3(Math.cos(a) * r1 * H.k, y, -Math.sin(a) * r1 * H.k)];
+			return new THREE.TubeGeometry(new THREE.LineCurve3(v[0], v[1]), 8, 0.09, 6, false);
+		});
+		return {halka, radyal};
+	}, [H, y]);
+	if (op <= 0.01) return null;
+	return (
+		<group userData={{denetim: {disi: true}}}>
+			<mesh geometry={geo.halka}><meshBasicMaterial color="#d9a93a" transparent opacity={op} toneMapped={false} /></mesh>
+			{geo.radyal.map((g, i) => <mesh key={i} geometry={g}><meshBasicMaterial color="#c9b27a" transparent opacity={op * 0.85} toneMapped={false} /></mesh>)}
+		</group>
+	);
+};
+
+export const NoktaHarita: SahneBilesen<NoktaHaritaP> = ({sn, p: p0, kamera}) => {
+	// halka: true → bölge şehrin iç halka otoyolunun içi
+	const p = useMemo(() => ({...p0, bolgeler: p0.bolgeler.map((b) => (b.halka ? {...b, poligon: SEHIR_HALKA} : b))}), [p0]);
 	const H = HARITALAR[p.harita ?? 'abd'];
 	const adim = p.adim ?? H.adim;
 	const nokta = useMemo(() => {
@@ -654,6 +689,7 @@ export const NoktaHarita: SahneBilesen<NoktaHaritaP> = ({sn, p, kamera}) => {
 			}}
 		>
 			<Noktalar sn={sn} nokta={nokta} bolgeler={p.bolgeler} boy={adim * H.k * 0.42} />
+			{p.harita === 'sehir' ? <SehirYollari H={HARITALAR.sehir} y={adim * H.k * 0.42 * 0.86 + 0.06} op={yumusat(ara(sn, [0.2, 0.9], [0, 1]))} /> : null}
 		</Sahne3D>
 	);
 };
@@ -783,7 +819,7 @@ export type SokakP = {
 	/** evler[i] için pencere düzeni (kirma / besik). */
 	evPencereleri?: (EvPencereleri | null)[];
 	/** Yolun karşı yanındaki sıra (kirma / besik / kutu …), ön cepheleri yola bakar; kamera yolun ucundan bakar. */
-	karsi?: {tip: EvTip; pencereler?: EvPencereleri}[];
+	karsi?: {tip: EvTip | 'teras'; pencereler?: EvPencereleri; adet?: number}[];
 	/** Zamanlı etiketler: n = ev1-on, ev1-yan (sağ yan duvar), karsi1-on … (1'den sayılır). */
 	etiketler?: {t: number; n: string; metin: string; bitis?: number}[];
 	/** evler[ev-1]'in sağ yan duvarı boyunca zeminde şerit: duvardan genislik ft dışarı (parsel sınırına kadar olan yan bahçe). */
@@ -892,8 +928,21 @@ export const Sokak: SahneBilesen<SokakP> = ({sn, sure, p, kamera}) => {
 				const n = p.karsi!.length;
 				const pay = 6.6 + ARALIK + 1.2;
 				const x = (i - (n - 1) / 2) * pay;
+				// teras: adet kadar dar beşik ev, yan duvarları ortak (aralıksız tek sıra); derleyici teras'ı tek karşı öğesi tutar
+				if (e.tip === 'teras') {
+					const adet = Math.max(3, Math.min(8, e.adet ?? 5));
+					const w = 6.6 * 0.45;
+					return <group key={'k' + i} position={[x, 0, 15.8]} rotation={[0, Math.PI, 0]} userData={{denetim: {montaj: true, kapsayan: true}}}>
+						{Array.from({length: adet}, (_, j) => (
+							<group key={j} position={[(j - (adet - 1) / 2) * w, 0, 0]} scale={[0.45, 1, 1]}>
+								{/* dönüşümlü tuğla/ahşap cephe: bitişik ama ayrı evler okunur */}
+								<EskiEv k={[0, 0, 0]} w={6.6} d={6.2} tip="beşik" tuglaTum={j % 2 === 0} />
+							</group>
+						))}
+					</group>;
+				}
 				return <group key={'k' + i} position={[x, 0, 15.8]} rotation={[0, Math.PI, 0]}>
-					<Ev tip={e.tip} k={[0, 0, 0]} h={[5.7, 5.9, 5.6][i % 3]} pencereler={e.pencereler} />
+					<Ev tip={e.tip as EvTip} k={[0, 0, 0]} h={[5.7, 5.9, 5.6][i % 3]} pencereler={e.pencereler} />
 				</group>;
 			})}
 			{p.karsi?.length ? <Serit x0={-120} x1={120} z0={9} z1={9.6} y={0.16} renk="#e3e0da" /> : null}

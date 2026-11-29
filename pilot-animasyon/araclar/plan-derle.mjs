@@ -316,7 +316,10 @@ export function derle(taslak, zamanlama, secenekler = {}) {
 			// durgun ekran: iki olay arası (ve son olaydan sahne sonuna) DURGUN_SN'den uzun olamaz
 			const olaylar = zamanlar(p, {tur: 'nesne', alanlar: tipSema.p});
 			// kendini çizen öğeler çizim boyunca hareketlidir: bitiş anı da olay sayılır
-			if (s.tip === 'grafikLevha') olaylar.push((p.t0 ?? 0.8) + (p.sure ?? 3));
+			if (s.tip === 'grafikLevha') {
+				if (p.seriler) for (const sr of [...p.seriler, ...(p.ikinci?.seriler ?? [])]) { if (typeof sr?.t === 'number') olaylar.push(sr.t + (sr.sure ?? 2.5)); }
+				else olaylar.push((p.t0 ?? 0.8) + (p.sure ?? 3));
+			}
 			if (s.tip === 'sayac') for (const kd of p.kadranlar ?? []) if (typeof kd?.t === 'number') olaylar.push(kd.t + 2.2);
 			const ts = [0, ...olaylar, gorunur].sort((x, y) => x - y);
 			let enUzun = 0;
@@ -354,6 +357,20 @@ export function derle(taslak, zamanlama, secenekler = {}) {
 			paftaNo.add(o.bolum.ust);
 		}
 		if (s.tip === 'grafikLevha' && p.xler && p.degerler && p.xler.length !== p.degerler.length) hatalar.push(`${yol}.p: "xler" and "degerler" must have the same length`);
+		if (s.tip === 'grafikLevha') {
+			if (!p.degerler && !p.seriler) hatalar.push(`${yol}.p: give "degerler" (one series) or "seriler" (1–3 named series)`);
+			if (p.degerler && p.seriler) hatalar.push(`${yol}.p: use either "degerler" or "seriler", not both`);
+			if (p.ikinci && !p.seriler) hatalar.push(`${yol}.p.ikinci: a second panel needs "seriler" on the first panel too`);
+			for (const [ad, liste] of [['seriler', p.seriler], ['ikinci.seriler', p.ikinci?.seriler]])
+				for (const [k, sr] of (liste ?? []).entries())
+					if (p.xler && sr?.degerler && sr.degerler.length !== p.xler.length) hatalar.push(`${yol}.p.${ad}[${k}].degerler: one value per x label (${p.xler.length})`);
+			if (p.ikinci && p.seriler) {
+				const ilkSon = Math.max(...p.seriler.map((sr) => (sr?.t ?? 0) + (sr?.sure ?? 2.5)));
+				if (Number.isFinite(p.ikinci.t) && p.ikinci.t < ilkSon + 1) hatalar.push(`${yol}.p.ikinci.t: the first panel is still drawing; switch at ${yuvarla(ilkSon + 1, 1)} s or later`);
+				for (const [k, sr] of p.ikinci.seriler.entries()) if (Number.isFinite(sr?.t) && sr.t < p.ikinci.t) hatalar.push(`${yol}.p.ikinci.seriler[${k}].t: draws before its panel appears (${p.ikinci.t} s)`);
+			}
+			if (p.nitel && p.esik) hatalar.push(`${yol}.p.esik: a qualitative chart (nitel) has no values, so it cannot carry a threshold line`);
+		}
 		if (s.tip === 'zamanRayi' && p.bas !== undefined && p.son !== undefined) {
 			if (p.son <= p.bas) hatalar.push(`${yol}.p: "son" must be greater than "bas"`);
 			for (const [k, e] of (p.olaylar ?? []).entries()) if (e && (e.yil < p.bas || e.yil > p.son)) hatalar.push(`${yol}.p.olaylar[${k}].yil: ${e.yil} is outside the rail (${p.bas}..${p.son})`);
@@ -524,9 +541,59 @@ export function derle(taslak, zamanlama, secenekler = {}) {
 				if (e && (e.kar || e.buz) && !karli(e.ev)) hatalar.push(`${yol}.p.${yan}: snow and ice (kar / buz) are drawn only on "besik" (gable house) and "kulube" (small shed) roofs; "${e.ev}" has none`);
 			}
 		if (s.tip === 'isaretliEv' && (p.kar || p.buz) && (p.ev ?? 'kutu') !== 'besik') hatalar.push(`${yol}.p: snow and ice (kar / buz) are drawn only on the "besik" (gable) house; set ev: "besik"`);
+		if (s.tip === 'sokak' && (p.karsi ?? []).some((k) => k?.tip === 'teras')) {
+			if (p.karsi.length !== 1) hatalar.push(`${yol}.p.karsi: a terrace ("teras") is one joined row; make it the only entry of karsi (set its length with adet)`);
+			if ((p.etiketler ?? []).some((e) => /^karsi[2-4]-/.test(e?.n ?? ''))) hatalar.push(`${yol}.p.etiketler: a terrace row is one entry; label it as karsi1-on / karsi1-yan`);
+		}
+		if (s.tip === 'sokak' && (p.karsi ?? []).some((k) => k?.tip !== 'teras' && k?.adet !== undefined)) hatalar.push(`${yol}.p.karsi: adet is only for a terrace ("teras") row`);
+		if (s.tip === 'katmanYakin' && p.ates && p.katmanlar) {
+			const n = p.katmanlar.length;
+			const d = p.ates.durak ?? ((p.katmanlar.findIndex((l) => /fire|rated|type\s*x/i.test(l?.ad ?? '')) + 1) || 0);
+			if (!d) hatalar.push(`${yol}.p.ates: say which layer holds the fire back — name it (e.g. "Type X drywall") or set durak (1 = outer layer)`);
+			else if (d >= n) hatalar.push(`${yol}.p.ates.durak: the fire must stop before the inner face; durak ${d} is the last of ${n} layers`);
+			if (p.parcacik) hatalar.push(`${yol}.p: ates and parcacik in one scene would mix water/air flow with fire; use one`);
+		}
+		if (s.tip === 'noktaHarita' && p.bolgeler) {
+			for (const [k, b] of p.bolgeler.entries()) {
+				if (b?.halka && p.harita !== 'sehir') hatalar.push(`${yol}.p.bolgeler[${k}].halka: the ring road exists only on the city map; set harita: "sehir"`);
+				if (b?.halka && (b.lon || b.lat || b.poligon)) hatalar.push(`${yol}.p.bolgeler[${k}]: halka already is the area inside the ring road; leave lon / lat / poligon out`);
+			}
+		}
+		if (s.tip === 'parselPlan') {
+			const modlar = ['siniflar', 'ortakAlan'].filter((k) => p[k]);
+			if (modlar.length > 1) hatalar.push(`${yol}.p: use one mode — siniflar or ortakAlan, not both`);
+			const tekAlanlari = ['daralma', 'parsel', 'yerine', 'olculer', 'ortaCizgi', 'pay', 'olcu', 'etiket'].filter((k) => p[k] !== undefined);
+			if (modlar.length && tekAlanlari.length) hatalar.push(`${yol}.p: ${tekAlanlari.join(', ')} belong to the single-lot view; leave them out with ${modlar[0]}`);
+			if ((p.incel || p.bahceParsel) && !p.siniflar) hatalar.push(`${yol}.p: incel / bahceParsel need siniflar (lots side by side)`);
+			if (p.incel && p.siniflar && p.incel.parsel > p.siniflar.length) hatalar.push(`${yol}.p.incel.parsel: there are only ${p.siniflar.length} lot classes`);
+			if (p.bahceParsel && p.siniflar && p.bahceParsel > p.siniflar.length) hatalar.push(`${yol}.p.bahceParsel: there are only ${p.siniflar.length} lot classes`);
+			const dar = (g, dd) => g < 12 || dd < 20;
+			if (p.bahceOgeleri && !p.siniflar && (!p.parsel || dar(p.parsel.genislik, p.parsel.derinlik))) hatalar.push(`${yol}.p.bahceOgeleri: a yard with a swing set, shed or side path needs a real-size lot — give parsel of at least 12 × 20 m`);
+			if (p.bahceOgeleri && p.siniflar) { const b = p.siniflar[(p.bahceParsel ?? Math.ceil(p.siniflar.length / 2)) - 1]; if (b && dar(b.genislik, b.derinlik)) hatalar.push(`${yol}.p.bahceOgeleri: the yard lot is too small for them (at least 12 × 20 m)`); }
+			if (p.daralma && !p.parsel && (p.daralma.genislik > 10 || p.daralma.derinlik > 12)) hatalar.push(`${yol}.p.daralma: the default lot is 10 × 12 m; to shrink a larger lot give its real size in parsel`);
+			if (p.daralma && p.parsel && (p.daralma.genislik > p.parsel.genislik || p.daralma.derinlik > p.parsel.derinlik)) hatalar.push(`${yol}.p.daralma: the lot can only shrink (parsel is ${p.parsel.genislik} × ${p.parsel.derinlik} m)`);
+			if (p.daralma?.olcu && !p.olcu) hatalar.push(`${yol}.p.daralma.olcu: give the starting size in olcu too, so the label changes from one to the other`);
+			if (p.yerine && p.daralma && p.yerine.t < p.daralma.t + 2.5) hatalar.push(`${yol}.p.yerine.t: the townhouses rise while the lot is still shrinking; start them after ${yuvarla(p.daralma.t + 2.5, 1)} s`);
+			if (p.yerine && (p.parsel?.genislik ?? 10) < 9) hatalar.push(`${yol}.p.yerine: the lot is too narrow for attached houses (at least 9 m wide)`);
+		}
+		if (s.tip === 'yanBahce') {
+			if (p.bakis?.hedef === 'duvar' && !p.b) hatalar.push(`${yol}.p.bakis.hedef: the sight line ends on the neighbour's wall; give b (house B)`);
+			if (p.bakis?.ac !== undefined && p.bakis.ac > p.bakis.t + 0.3) hatalar.push(`${yol}.p.bakis.ac: open the window before (or as) the sight line starts at ${p.bakis.t} s`);
+			const yanVar = (tur) => tur === 'pencere' ? (p.a?.pencereler?.sag ?? 'normal') !== 'yok' : !!p.a?.yanAcikliklar?.[tur];
+			for (const [k, x] of (p.iptal ?? []).entries()) if (x?.tur && !yanVar(x.tur)) hatalar.push(`${yol}.p.iptal[${k}]: house A's side wall has no ${x.tur} to strike out (add it to a.yanAcikliklar / a.pencereler.sag)`);
+			if (new Set((p.iptal ?? []).map((x) => x?.tur)).size !== (p.iptal ?? []).length) hatalar.push(`${yol}.p.iptal: each opening type once`);
+			for (const [k, b] of (p.bantlar ?? []).entries()) if (b?.sonra && b.sonra.t < b.t + 0.8) hatalar.push(`${yol}.p.bantlar[${k}].sonra.t: the band edge moves before the band has been drawn; start after ${yuvarla(b.t + 0.8, 1)} s`);
+		}
 		if (s.tip === 'oranCubugu' && p.parcalar) {
 			const t = p.parcalar.reduce((n, x) => n + (x?.oran ?? 0), 0);
 			if (Math.abs(t - 100) > 1.5) hatalar.push(`${yol}.p.parcalar: shares add up to ${t}, they must add up to 100`);
+			if (p.sonra?.parcalar) {
+				if (p.sonra.parcalar.length !== p.parcalar.length) hatalar.push(`${yol}.p.sonra.parcalar: give one share per segment (${p.parcalar.length}), in the same order as parcalar`);
+				const t2 = p.sonra.parcalar.reduce((n, x) => n + (x?.oran ?? 0), 0);
+				if (Math.abs(t2 - 100) > 1.5) hatalar.push(`${yol}.p.sonra.parcalar: shares add up to ${t2}, they must add up to 100`);
+				const sonT = Math.max(...p.parcalar.map((x) => x?.t ?? 0));
+				if (Number.isFinite(p.sonra.t) && p.sonra.t <= sonT + 0.8) hatalar.push(`${yol}.p.sonra.t: the change starts before the first bar has finished drawing; start it after ${yuvarla(sonT + 0.8, 1)} s`);
+			}
 		}
 		o._bas = b.bas;
 		o._gorunur = gorunur;

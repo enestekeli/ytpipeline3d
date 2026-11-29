@@ -1,4 +1,8 @@
-"""Kanal malzemeleri. Materyaller ortak; nesneye özel değişiklikte copy()."""
+"""Kanal malzemeleri. Materyaller ortak; nesneye özel değişiklikte copy().
+
+Sanat yönü "pafta + maket": yapı yüzeyleri düz ve mat kanal paleti (krem duvar, açık mavi-gri çatı,
+grafit pervaz, kâğıt zemin); gürültü dokusu ve parlama yok. Biçimi kontur (kos.py Freestyle) ve
+yumuşak ışık taşır. Tesisat ve metal parçalar (tank, bakır, galvaniz…) kendi malzemesini korur."""
 def _mat(ad, renk, metal=0, puruz=.5, kaplama=0):
     import bpy
     m = bpy.data.materials.new("YT." + ad)
@@ -8,6 +12,9 @@ def _mat(ad, renk, metal=0, puruz=.5, kaplama=0):
     b.inputs["Base Color"].default_value = (*renk, 1)
     b.inputs["Metallic"].default_value = metal
     b.inputs["Roughness"].default_value = puruz
+    # mat yüzeyler: parlama kanal dilinde değil (yalnız metal/cam malzemeler kendi pürüzüyle)
+    if "Specular IOR Level" in b.inputs and metal == 0:
+        b.inputs["Specular IOR Level"].default_value = .25
     if "Coat Weight" in b.inputs:
         b.inputs["Coat Weight"].default_value = kaplama
     return m
@@ -42,15 +49,15 @@ class Malzemeler:
         return self._cache[ad]
     def _uret(self, ad):
         duz = {
-            "evTrim": ((.63,.29,.09),0,.6,0),
-            "peyzaj": ((.57,.62,.43),0,.85,0),
-            "asfalt": ((.25,.26,.27),0,.9,0),
+            "evTrim": ((.30,.28,.26),0,.92,0),
+            "peyzaj": ((.88,.86,.80),0,.95,0),
+            "asfalt": ((.58,.58,.56),0,.95,0),
             "parselMavi": ((.18,.42,.68),0,.65,0),
             "bantKirmizi": ((.73,.37,.31),0,.7,0),
             "bantSari": ((.81,.65,.28),0,.7,0),
             "bantYesil": ((.46,.66,.32),0,.7,0),
             "aluminyum": ((.73,.76,.79),.85,.26,0),
-            "camTemsil": ((.36,.55,.63),.15,.25,.2),
+            "camTemsil": ((.50,.62,.70),0,.6,0),
             "tank": ((.78,.77,.72),0,.35,.3),
             "tankKoyu": ((.62,.62,.6),0,.4,0),
             "galvaniz": ((.72,.73,.74),1,.38,0),
@@ -68,17 +75,17 @@ class Malzemeler:
         if ad in duz:
             return _mat(ad, *duz[ad])
         if ad == "evSiding":
-            return _doku(ad,(.69,.67,.61),(.87,.85,.79),6,.85,.12,ahsap=True)
+            return _mat(ad, (.91,.88,.80), 0, .92)
         if ad == "evTugla":
-            return _doku(ad,(.37,.12,.07),(.67,.31,.20),15,.9,.3)
+            return _mat(ad, (.66,.42,.33), 0, .92)
         if ad == "cati":
-            return _doku(ad,(.27,.18,.14),(.49,.34,.24),13,.8,.3)
+            return _mat(ad, (.46,.50,.55), 0, .9)
         if ad == "cakil":
             return _doku(ad,(.23,.22,.20),(.60,.57,.53),42,.92,.8)
         if ad == "beton":
-            return _doku(ad,(.33,.32,.30),(.45,.44,.41),5,.85,.2)
+            return _mat(ad, (.84,.82,.77), 0, .95)
         if ad == "blok":
-            return _doku(ad,(.46,.45,.42),(.56,.55,.51),14,.9,.25)
+            return _mat(ad, (.76,.74,.70), 0, .95)
         if ad == "ahsap":
-            return _doku(ad,(.55,.38,.22),(.78,.60,.40),3,.7,ahsap=True)
+            return _mat(ad, (.62,.50,.36), 0, .9)
         raise ValueError("bilinmeyen malzeme: " + ad)

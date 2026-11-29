@@ -13,8 +13,10 @@ import { hazirla } from "./sceneplan-step.js";
 import { renderImzasi } from "../lib/yayin.js";
 
 const DURUM = "KOD_RENDER";
-const YOKLAMA_MS = 10000;
-const MESGUL_BEKLEME_MS = 30000;
+// Yalnız yerel üretici yardımcısı (127.0.0.1) yoklanır; kredi/rate-limit tüketmez.
+// Uzun aralıklar her aşama geçişine ve sıra boşalmasına gereksiz 5–15 sn ekliyordu.
+const YOKLAMA_MS = 2000;
+const MESGUL_BEKLEME_MS = 2000;
 const AZAMI_YENIDEN_BASLATMA = 2;
 
 export async function calistir(job, runtime) {
