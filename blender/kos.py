@@ -1,6 +1,7 @@
 """Kilitli .blend için ilk dikey dilim. Geometriyi yeniden kurmaz."""
 import argparse
 import json
+import shutil
 import sys
 import time
 from pathlib import Path
@@ -50,6 +51,19 @@ def fps_oku(sc):
         raise ValueError("v1 kesirli FPS desteklemez")
     return sc.render.fps
 
+def kare_imzasi(sc):
+    """Görüntüyü belirleyen durum: kamera (konum, lens) ve görünen her nesnenin dünya matrisi."""
+    dg = bpy.context.evaluated_depsgraph_get()
+    cam = sc.camera.evaluated_get(dg)
+    parcalar = [round(cam.data.lens, 5)] + [round(x, 6) for r in cam.matrix_world for x in r]
+    for o in sc.objects:
+        if o.hide_render:
+            continue
+        e = o.evaluated_get(dg)
+        parcalar.append(o.name)
+        parcalar.extend(round(x, 6) for r in e.matrix_world for x in r)
+    return tuple(parcalar)
+
 def gorunum(sc):
     """Eevee görünüm ayarları (render anında; kilitli .blend değişmez): ışın izleme + hızlı GI,
     kontrastlı AgX ve kanalın çizim diline uyan ince grafit kontur (Freestyle)."""
@@ -81,6 +95,13 @@ def gorunum(sc):
     ls.linestyle.color = (.20, .19, .18)
     ls.linestyle.alpha = .85
     ls.linestyle.thickness = 1.0
+    # far lines thinner (illustration feel): thickness falls off with camera distance
+    if not any(md.type == "DISTANCE_FROM_CAMERA" for md in ls.linestyle.thickness_modifiers):
+        md = ls.linestyle.thickness_modifiers.new("YT.uzaklik", "DISTANCE_FROM_CAMERA")
+        md.range_min, md.range_max = 6, 60
+        md.value_min, md.value_max = 1.0, .35
+        md.mapping = "LINEAR"
+        md.blend = "MULTIPLY"
 
 def kilitle(a, sc, blend):
     if not a.capalar:
@@ -132,12 +153,14 @@ def calistir(a, sc, blend=None, capalar=None):
     sc.render.use_border = False
     sc.frame_start, sc.frame_end, sc.frame_step = bas, son, 1
     kayit = []
+    imzalar = []
     for k in aralik:
         sc.frame_set(k)
         bpy.context.view_layer.update()
         if sc.camera is None or sc.camera.name != m["kamera"]:
             raise ValueError("v1 sahne içi kamera değişimini desteklemez")
         kayit.append(dict(k=k, capalar=izdusus(sc, m["capalar"])))
+        imzalar.append(kare_imzasi(sc))
     if a.profil != "metadata":
         if a.profil == "taslak":
             sc.render.engine = "BLENDER_WORKBENCH"
@@ -159,7 +182,31 @@ def calistir(a, sc, blend=None, capalar=None):
         sc.render.use_persistent_data = True
         sc.render.filepath = str(cikti / "k_")
         sc.frame_set(bas)
-        bpy.ops.render.render(animation=True)
+        # Report completed frame writes, not sample/tile messages. Do not change visual settings.
+        def kare_yazildi(scene, *_):
+            print(f"BLENDER_KARE {scene.frame_current}", flush=True)
+        bpy.app.handlers.render_write.append(kare_yazildi)
+        # Bir önceki kareyle birebir aynı kareler (duran kamera, duran nesneler) yeniden çizilmez:
+        # değişen kare dizileri ayrı ayrı render edilir, tekrarlar kaynağın kopyasıdır (bayt bayt aynı).
+        diziler, tekrar = [], {}
+        for i, k in enumerate(aralik):
+            if i and imzalar[i] == imzalar[i - 1]:
+                tekrar[k] = tekrar.get(aralik[i - 1], aralik[i - 1])
+            elif diziler and diziler[-1][1] == k - 1:
+                diziler[-1][1] = k
+            else:
+                diziler.append([k, k])
+        try:
+            for d0, d1 in diziler:
+                sc.frame_start, sc.frame_end = d0, d1
+                sc.frame_set(d0)
+                bpy.ops.render.render(animation=True)
+        finally:
+            bpy.app.handlers.render_write.remove(kare_yazildi)
+            sc.frame_start, sc.frame_end = bas, son
+        for k, kaynak in tekrar.items():
+            shutil.copyfile(cikti / f"k_{kaynak:04d}.jpg", cikti / f"k_{k:04d}.jpg")
+            print(f"BLENDER_KARE {k}", flush=True)
         for k in aralik:
             yol = cikti / f"k_{k:04d}.jpg"
             if not yol.is_file() or yol.stat().st_size == 0:

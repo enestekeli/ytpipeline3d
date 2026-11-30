@@ -1,0 +1,8 @@
+{"ortam":"studyo","fps":30,"kareSayisi":2,"parcalar":[
+ {"id":"a","parca":"ev_besik","k":[-22,0,0],"prm":{"egim":50,"catiKaplama":"saz","duvarYuksekligi":3.4}},
+ {"id":"b","parca":"ev_besik","k":[-12,0,0],"prm":{"egim":45,"catiKaplama":"kiremit"}},
+ {"id":"c","parca":"ev_besik","k":[-2,0,0],"prm":{"egim":25,"catiKaplama":"arduvaz"}},
+ {"id":"d","parca":"ev_besik","k":[8,0,0],"prm":{"egim":18,"catiKaplama":"kenetli"}},
+ {"id":"e","parca":"ev_kirma","k":[22,0,0],"prm":{"egim":10,"catiKaplama":"sindira","genislik":15,"duvarYuksekligi":3.2}},
+ {"id":"z","parca":"beton_zemin","prm":{"genislik":20,"derinlik":20}},{"id":"z2","parca":"beton_zemin","k":[-18,0,0],"prm":{"genislik":20,"derinlik":20}},{"id":"z3","parca":"beton_zemin","k":[18,0,0],"prm":{"genislik":20,"derinlik":20}}],
+ "kamera":[{"t":0,"p":[0,40,16],"h":[0,0,3],"lens":32}]}

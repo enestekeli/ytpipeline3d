@@ -68,7 +68,8 @@ export async function onizlemeDogrula(v,kok,sure,{capalar}={}){
     if(typeof ad!=='string'||!/^[-A-Za-z0-9_.]+\.jpg$/i.test(ad)||ad.startsWith('.')||gor.has(ad))throw Error('viewport JPEG adı geçersiz');
     gor.add(ad);
     const yol=path.join(kok,ad);
-    ogeler.push({yol,ad,b:await jpegDogrula(yol,v.genislik,v.yukseklik,ad)});
+    await jpegDogrula(yol,v.genislik,v.yukseklik,ad);
+    ogeler.push({yol,ad});
   }
   // Başlık/yapı her karede; gerçek çözme bütün kareler için tek FFmpeg sürecinde.
   await jpegCozDogrula(ogeler);
@@ -85,7 +86,7 @@ async function onizlemeOku(yol){
 // Göreli yollar haritanın dizinine göre çözülür; plan dosyası keyfi dosya yolları veremez.
 export async function blenderMedyaHazirla(plan,{profil='final',haritaYolu,publicKok,
   blender=process.env.YT_BLENDER_EXE||'blender',genislik=1920,yukseklik=1080,
-  run=blenderSahneRender,kimlik,kimlikOku=blenderKimligi,cacheKok,log=()=>{}}={}){
+  run=blenderSahneRender,kimlik,kimlikOku=blenderKimligi,cacheKok,log=()=>{},onProgress=()=>{}}={}){
   const sahneler=plan.sahneler.filter(s=>s.tip==='blender');
   if(!sahneler.length)return {plan,publicDir:undefined,temizle:async()=>{},hit:0,miss:0};
   if(!['taslak','final'].includes(profil)||!haritaYolu||!publicKok)throw Error('Blender medya haritası gerekli');
@@ -108,18 +109,23 @@ export async function blenderMedyaHazirla(plan,{profil='final',haritaYolu,public
     let hit=0,miss=0;
     const map=new Map();
     if(profil==='final')kimlik=kimlik||await kimlikOku(blender);
+    const toplamSure=sahneler.reduce((n,s)=>n+s.sure,0);
+    let tamamlananSure=0;
     for(const s of sahneler){
       const yol=path.resolve(path.dirname(path.resolve(haritaYolu)),harita[s.id]);
-      let v,kok,cacheAnahtari;
+      let v,kok,cacheAnahtari,dogrulanmisDosyalar;
       if(profil==='final'){
         const m=await oku(yol);
         if(!tam(m.fps,1,120)||m.fps!==plan.fps||!tam(m.bas,1,999999)||!tam(m.son,m.bas,999999)||
           m.son-m.bas+1!==Math.round(s.sure*m.fps))throw Error('Blender kilit süresi/FPS planla eşleşmiyor: '+s.id);
         etiketDogrula(s,Object.keys(m.capalar||{}));
-        const r=await run({manifest:yol,profil:'final',blender,kimlik,genislik,yukseklik,log,...(cacheKok?{cacheKok}:{})});
+        const r=await run({manifest:yol,profil:'final',blender,kimlik,genislik,yukseklik,log,
+          onProgress:p=>onProgress(Math.min(1,(tamamlananSure+s.sure*0.9*p)/toplamSure),s.id),...(cacheKok?{cacheKok}:{})});
         if(r.hit)hit++;else miss++;
         const c=await oku(r.capalar);
         v={...c,bas:r.bas,son:r.son};kok=await fs.realpath(r.dizin);cacheAnahtari=r.anahtar;
+        // Only the built-in runner publishes decoded, hash-verified files.
+        if(run===blenderSahneRender)dogrulanmisDosyalar=r.dosyalar;
       }else{
         ({v,kok}=await onizlemeOku(yol));
       }
@@ -135,8 +141,11 @@ export async function blenderMedyaHazirla(plan,{profil='final',haritaYolu,public
         const kaynak=await fs.realpath(path.join(kok,ad));
         if(path.dirname(kaynak)!==kok)throw Error('Blender kare medya klasörü dışında');
         const hedef=path.join(d,kareAdi(k.k));
-        hashes.push(await resimKopyala(kaynak,hedef,v.genislik,v.yukseklik));
-        kopyalar.push({yol:hedef,ad});
+        const h=await resimKopyala(kaynak,hedef,v.genislik,v.yukseklik);
+        hashes.push(h);
+        if(dogrulanmisDosyalar){
+          if(dogrulanmisDosyalar[ad]!==h)throw Error('Blender cache karesi kopyalama sırasında değişti: '+ad);
+        }else kopyalar.push({yol:hedef,ad});
         kareler.push({k:k.k,capalar:k.capalar});
       }
       await jpegCozDogrula(kopyalar);
@@ -144,6 +153,8 @@ export async function blenderMedyaHazirla(plan,{profil='final',haritaYolu,public
       await fs.writeFile(path.join(d,'capalar.json'),JSON.stringify(meta));
       const ozet=hash({cacheAnahtari,meta,hashes});
       map.set(s.id,{...s,p:{...s.p,_blender:{dizin:'__yt_blender/'+s.id,ozet}}});
+      tamamlananSure+=s.sure;
+      onProgress(Math.min(1,tamamlananSure/toplamSure),s.id);
     }
     return {plan:{...plan,sahneler:plan.sahneler.map(s=>s.tip==='blender'?map.get(s.id):s)},publicDir,temizle,hit,miss};
   }catch(e){await temizle();throw e;}

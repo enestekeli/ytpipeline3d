@@ -4,11 +4,11 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
-import {cacheGirdisi,blenderSahneRender,blenderSahneleriniHazirla,blenderKimligi} from './blender-render.mjs';
+import {cacheGirdisi,blenderSahneRender,blenderSahneleriniHazirla,blenderKimligi,sahneSureSiniri} from './blender-render.mjs';
 
 const hash=b=>createHash('sha256').update(b).digest('hex');
 // Gerçek SOF0 başlıklı en küçük JPEG (boyut doğrulaması gerçek ayrıştırıcıdan geçer).
-import {execFileSync} from 'node:child_process';
+import {execFileSync,spawn} from 'node:child_process';
 // Gerçek JPEG fixture: boyut başına bir kez FFmpeg ile üretilir (piksel verisi çözülebilir).
 // ek baytlar geçerli bir COM segmentine yazılır: içerik/hash benzersiz olur, görüntü çözülebilir kalır.
 const _jpgTaban=new Map();
@@ -60,6 +60,8 @@ test('ilk miss, ikinci hit; koşucu tekrar çalışmaz',async t=>{
   const f=await fixture(t);
   const a=await blenderSahneRender(f.opts),b=await blenderSahneRender(f.opts);
   assert.equal(a.hit,false);assert.equal(b.hit,true);assert.equal(a.anahtar,b.anahtar);assert.equal(f.sayac(),1);
+  assert.deepEqual(a.dosyalar,b.dosyalar);
+  assert.equal(b.dosyalar['k_0001.jpg'],hash(await fs.readFile(path.join(b.dizin,'k_0001.jpg'))));
 });
 test('etiket ve altyazı değişikliği yalnız montajı etkiler',async t=>{
   const f=await fixture(t);
@@ -212,4 +214,31 @@ test('YT_BLENDER_CACHE yalnız açıkça verilince ayrı köke yazar',async t=>{
   process.env.YT_BLENDER_CACHE=ayri;t.after(()=>{delete process.env.YT_BLENDER_CACHE;});
   const r=await blenderSahneRender(opts);
   assert.equal(path.dirname(r.dizin),path.resolve(ayri));
+});
+
+test('long final scenes get more time; frame progress is monotone and cache hit finishes immediately',async t=>{
+  assert.equal(sahneSureSiniri({profil:'final',bas:1,son:300},0),3_000_000);
+  assert.equal(sahneSureSiniri({profil:'metadata',bas:1,son:300},0),1_800_000);
+  assert.equal(sahneSureSiniri({profil:'final',bas:1,son:300},12345),12345);
+  const f=await fixture(t),p=[];
+  const run=async(exe,args,opts)=>{opts.log('BLENDER_KA');opts.log('RE 1\nBLENDER_KARE 2\nBLENDER_KARE 1\n');return f.run(exe,args,opts);};
+  await blenderSahneRender({...f.opts,run,onProgress:x=>p.push(x)});
+  assert.equal(p.length,3);assert.ok(p[0]<p[1]&&p[1]<p[2]);assert.equal(p[2],1);
+  p.length=0;await blenderSahneRender({...f.opts,run,onProgress:x=>p.push(x)});assert.deepEqual(p,[1]);
+});
+
+test('abruptly exited runner lock is recovered; a live owner is not removed',async t=>{
+  const f=await fixture(t),g=await cacheGirdisi(f.opts);
+  const lock=path.join(f.cacheKok,g.anahtar+'.lock');
+  await fs.mkdir(lock,{recursive:true});
+  const child=spawn(process.execPath,['-e',''],{stdio:'ignore'});
+  await new Promise((resolve,reject)=>{child.once('error',reject);child.once('exit',resolve);});
+  const dead='pid-'+child.pid+'-12345678-1234-1234-1234-123456789abc';
+  const live='pid-'+process.pid+'-12345678-1234-1234-1234-123456789abc';
+  await fs.writeFile(path.join(lock,live),'');
+  await assert.rejects(blenderSahneRender({...f.opts,kilitTimeoutMs:10}),/kilidi zaman aşımı/);
+  assert.deepEqual(await fs.readdir(lock),[live]);
+  await fs.unlink(path.join(lock,live));await fs.writeFile(path.join(lock,dead),'');
+  assert.equal((await blenderSahneRender({...f.opts,kilitTimeoutMs:2000})).hit,false);
+  await assert.rejects(fs.access(lock));
 });

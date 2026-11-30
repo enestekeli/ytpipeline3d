@@ -1,0 +1,88 @@
+{
+ "ortam": "studyo",
+ "fps": 30,
+ "kareSayisi": 2,
+ "parcalar": [
+  {
+   "id": "cevre",
+   "parca": "cevre",
+   "k": [
+    4.75,
+    0,
+    0
+   ],
+   "prm": {
+    "genislik": 44,
+    "giris": 2,
+    "girisX": -6.95,
+    "aralik": 9.5,
+    "araba": 2
+   }
+  },
+  {
+   "id": "a",
+   "parca": "ev_besik",
+   "prm": {
+    "renk": "mavi",
+    "veranda": "var",
+    "catiKaplama": "sindira"
+   }
+  },
+  {
+   "id": "b",
+   "parca": "ev_kirma",
+   "k": [
+    9.5,
+    0,
+    0
+   ],
+   "prm": {
+    "renk": "beyaz",
+    "catiKaplama": "kenetli"
+   }
+  },
+  {
+   "id": "cali",
+   "parca": "agac",
+   "k": [
+    -4,
+    4.2,
+    0
+   ],
+   "prm": {
+    "tur": "cali",
+    "boy": 1.2
+   }
+  },
+  {
+   "id": "oto",
+   "parca": "araba",
+   "k": [
+    2.2,
+    6,
+    0
+   ],
+   "don": 90,
+   "prm": {
+    "tur": "suv",
+    "renk": "gri"
+   }
+  }
+ ],
+ "kamera": [
+  {
+   "t": 0,
+   "p": [
+    14,
+    24,
+    7
+   ],
+   "h": [
+    4,
+    0,
+    2.5
+   ],
+   "lens": 30
+  }
+ ]
+}

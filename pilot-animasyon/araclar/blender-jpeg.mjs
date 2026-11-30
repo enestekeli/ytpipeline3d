@@ -85,11 +85,16 @@ function calistir(exe, args, timeoutMs) {
  * ogeler: [{yol, ad?, b?}] — b verilirse SHA-256 ondan hesaplanır (zaten okunmuş baytlar).
  */
 export async function jpegCozDogrula(ogeler, {ffmpeg = ffmpegYolu(), timeoutMs = 5 * 60_000} = {}) {
-  const bekleyen = [];
+  const bekleyen = [], grupHashleri = new Set();
   for (const o of ogeler) {
     const b = o.b || await fs.readFile(o.yol);
     const h = createHash('sha256').update(b).digest('hex');
-    if (!cozulen.has(h)) bekleyen.push({...o, h});
+    // Identical static frames have identical compressed bytes. Decode once per hash,
+    // including duplicates within the same batch, without retaining JPEG buffers.
+    if (!cozulen.has(h) && !grupHashleri.has(h)) {
+      grupHashleri.add(h);
+      bekleyen.push({yol:o.yol,ad:o.ad,h});
+    }
   }
   if (!bekleyen.length) return;
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'yt-jpeg-coz-'));

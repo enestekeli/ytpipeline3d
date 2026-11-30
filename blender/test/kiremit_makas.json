@@ -1,0 +1,5 @@
+{"ortam":"studyo","fps":30,"kareSayisi":2,"parcalar":[
+ {"id":"d","parca":"kiremit","k":[-0.45,0,0]},
+ {"id":"k","parca":"kiremit","k":[0.4,0,0],"prm":{"tur":"kenetli"}},
+ {"id":"m","parca":"makas","k":[0,-3,0],"prm":{"adet":3}}],
+ "kamera":[{"t":0,"p":[0.3,2.4,1.6],"h":[0,-0.6,0.2],"lens":30}]}

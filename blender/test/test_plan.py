@@ -54,6 +54,17 @@ class PlanTest(unittest.TestCase):
             adlar.update(x["parca"] for x in r["parcalar"])
         self.assertEqual(adlar,set(PARCALAR))
 
+    def test_anim_keys(self):
+        p=copy.deepcopy(self.p)
+        p["parcalar"][0]["anim"]=[{"t":0,"olcek":0},{"t":.5,"olcek":1},{"t":.8,"gorunur":False,"ani":True}]
+        r=dogrula(p)["parcalar"][0]["anim"]
+        self.assertEqual([a["kare"] for a in r],[1,1+round(.5*p.get("fps",30)),1+round(.8*p.get("fps",30))])
+        for kotu in ([{"t":.5,"olcek":1},{"t":.4,"olcek":0}],[{"t":.5}],[{"t":.5,"olcek":-1}],
+                     [{"t":.5,"gorunur":1}],[{"t":.5,"k":[1,2]}],[{"t":.5,"renk":1}],[{"t":99,"olcek":1}]):
+            q=copy.deepcopy(self.p); q["parcalar"][0]["anim"]=kotu
+            with self.subTest(kotu=kotu),self.assertRaises(ValueError):
+                dogrula(q)
+
     def test_new_parts_boundaries(self):
         for ad in ("window_well","sliding_window_rail","basement_stair","ev_kirma","ev_besik","sokak","parsel","yan_bahce_bantlari"):
             for k,s in PARCALAR[ad].SEMA.items():

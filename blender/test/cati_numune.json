@@ -1,0 +1,4 @@
+{"ortam":"studyo","fps":30,"kareSayisi":60,"parcalar":[
+ {"id":"n1","parca":"cati_numune","k":[-1.6,0,0],"prm":{"egim":50,"kaplama":"saz","su":"var"}},
+ {"id":"n2","parca":"cati_numune","k":[1.6,0,0],"prm":{"egim":30,"kaplama":"saz","su":"var","yosun":"cok"}}],
+ "kamera":[{"t":0,"p":[4.5,4.5,3.2],"h":[0,-0.9,0.9],"lens":30}]}

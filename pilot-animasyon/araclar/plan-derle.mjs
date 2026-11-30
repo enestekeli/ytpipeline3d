@@ -341,7 +341,7 @@ export function derle(taslak, zamanlama, secenekler = {}) {
 			const d = dogrula(s[a], SEMA.sahne[a], `${yol}.${a}`, b, hatalar);
 			if (d !== undefined) o[a] = d;
 		}
-		if (s.tip === 'blender') blenderPlanDogrula(o,{yol,birim:s.birim,iddia:birimler[s.birim]?.metin,fps,sure,hatalar,kitIhtiyaclari});
+		if (s.tip === 'blender') blenderPlanDogrula(o,{yol,birim:s.birim,iddia:birimler[s.birim]?.metin,fps,sure,hatalar,kitIhtiyaclari,uyarilar});
 		if (o.kamera) {
 			for (let k = 1; k < o.kamera.length; k++) if (o.kamera[k]?.t <= o.kamera[k - 1]?.t) hatalar.push(`${yol}.kamera[${k}].t: camera keys must be in increasing time order`);
 			if (tipSema.kart) hatalar.push(`${yol}.kamera: card scenes (${s.tip}) have no camera`);

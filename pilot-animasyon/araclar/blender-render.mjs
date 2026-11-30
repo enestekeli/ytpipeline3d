@@ -2,7 +2,7 @@
 // Blender'ın ham görüntü cache'i; Remotion planı/etiket/altyazı burada hash'lenmez.
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import {createHash} from 'node:crypto';
+import {createHash,randomUUID} from 'node:crypto';
 import {createReadStream} from 'node:fs';
 import {spawn} from 'node:child_process';
 import {fileURLToPath, pathToFileURL} from 'node:url';
@@ -151,7 +151,7 @@ export async function cacheGirdisi({manifest,sahne,profil='final',bas,son,genisl
 }
 const kareAdi=k=>'k_'+String(k).padStart(4,'0')+'.jpg';
 
-async function ciktiDogrula(dizin,girdi) {
+async function ciktiDogrula(dizin,girdi,{cozDogrula=true}={}) {
   const {ayar,capalar}=girdi;
   const c=await oku(path.join(dizin,'capalar.json'));
   if(c.fps!==ayar.fps||c.genislik!==ayar.genislik||c.yukseklik!==ayar.yukseklik
@@ -172,7 +172,8 @@ async function ciktiDogrula(dizin,girdi) {
       // İmza + gerçek piksel boyutu; hash doğrulanan baytlardan.
       const b=await jpegDogrula(yol,ayar.genislik,ayar.yukseklik,ad);
       dosyalar[ad]=createHash('sha256').update(b).digest('hex');
-      coz.push({yol,ad,b});
+      // Keep only paths; long shots need not retain all JPEG buffers in RAM.
+      if(cozDogrula)coz.push({yol,ad});
     }
   }
   // Gerçek çözme: bütün kareler tek FFmpeg sürecinde (yalnız başlığı geçerli kabuklar cache'e giremez).
@@ -182,37 +183,83 @@ async function ciktiDogrula(dizin,girdi) {
 async function gecerli(dizin,girdi){
   try {
     const m=await oku(path.join(dizin,'cache.json'));
-    if(m.anahtar!==girdi.anahtar||m.surum!==SURUM) return false;
-    return hash(m.dosyalar)===hash(await ciktiDogrula(dizin,girdi));
-  } catch {return false;}
+    if(m.anahtar!==girdi.anahtar||m.surum!==SURUM) return null;
+    // A published cache has already passed full decoding. Exact byte hashes
+    // plus dimensions/anchor checks are enough to detect subsequent changes.
+    const dosyalar=await ciktiDogrula(dizin,girdi,{cozDogrula:false});
+    return hash(m.dosyalar)===hash(dosyalar)?dosyalar:null;
+  } catch {return null;}
+}
+// Publish a nonempty owner directory atomically; never reclaim a live PID.
+// A dead Node runner cannot publish its private temporary render directory.
+function pidCanli(pid){
+  try{process.kill(pid,0);return true;}
+  catch(e){return e.code!=='ESRCH';}
+}
+async function kilitBirak(yol,ad){
+  try{await fs.unlink(path.join(yol,ad));}
+  catch(e){if(e.code==='ENOENT')return;throw e;}
+  // Nonrecursive removal cannot delete a new owner's nonempty directory.
+  try{await fs.rmdir(yol);}
+  catch(e){if(!['ENOENT','ENOTEMPTY','EEXIST'].includes(e.code))throw e;}
 }
 async function kilitAl(yol,timeoutMs){
-  const bas=Date.now();
-  while(true){
-    try{await fs.mkdir(yol);return;}
-    catch(e){if(e.code!=='EEXIST')throw e;}
-    if(Date.now()-bas>=timeoutMs) throw new Error('Blender cache kilidi zaman aşımı: '+yol+' (aktif işlem yoksa elle temizle)');
-    await bekle(250);
-  }
+  const bas=Date.now(),ad='pid-'+process.pid+'-'+randomUUID();
+  const aday=await fs.mkdtemp(yol+'.aday-');
+  try{
+    await fs.writeFile(path.join(aday,ad),'');
+    while(true){
+      try{
+        // Old empty lock directories have no owner information. Leave them alone;
+        // an older runner might still own one. The new format is recoverable.
+        try{
+          const adlar=await fs.readdir(yol);
+          const eski=adlar.length===1&&/^pid-(\d+)-[a-f0-9-]{36}$/.exec(adlar[0]);
+          if(eski&&!pidCanli(Number(eski[1])))await kilitBirak(yol,adlar[0]);
+          else {
+            if(Date.now()-bas>=timeoutMs)throw Error('Blender cache kilidi zaman aşımı: '+yol+' (aktif işlem yoksa elle temizle)');
+            await bekle(250);continue;
+          }
+        }catch(e){if(e.code!=='ENOENT')throw e;}
+        await fs.rename(aday,yol);
+        return ()=>kilitBirak(yol,ad);
+      }catch(e){
+        if(!['EEXIST','ENOTEMPTY','EPERM','EACCES','EBUSY','ENOENT'].includes(e.code))throw e;
+        if(!await varMi(yol)&&!['ENOENT'].includes(e.code))throw e;
+      }
+      if(Date.now()-bas>=timeoutMs)throw Error('Blender cache kilidi zaman aşımı: '+yol);
+      await bekle(250);
+    }
+  }finally{await fs.rm(aday,{recursive:true,force:true});}
 }
 
+// A long, actively rendering shot must not hit the fixed 30-minute ceiling.
+// Override in milliseconds for unusually heavy scenes; short proofs retain 30 min.
+export function sahneSureSiniri(ayar,override=process.env.YT_BLENDER_SCENE_TIMEOUT_MS){
+  const n=Number(override);
+  if(Number.isFinite(n)&&n>0)return Math.max(1000,Math.min(n,2_147_000_000));
+  return ayar.profil==='final'?Math.max(30*60_000,Math.min(6*60*60_000,(ayar.son-ayar.bas+1)*10_000)):30*60_000;
+}
 export async function blenderSahneRender(secenekler) {
   const {blender=process.env.YT_BLENDER_EXE||'blender',cacheKok=varsayilanCache(),kaynakKok=BLENDER,
-    run=calistir,timeoutMs=30*60_000,kilitTimeoutMs=30*60_000,log=()=>{}}=secenekler;
+    run=calistir,timeoutMs,kilitTimeoutMs,log=()=>{},onProgress=()=>{}}=secenekler;
   const kimlik=secenekler.kimlik||await blenderKimligi(blender,run);
   const opts={...secenekler,kimlik,kaynakKok};
   const girdi=await cacheGirdisi(opts);
   await fs.mkdir(cacheKok,{recursive:true});
   const dizin=path.resolve(cacheKok,girdi.anahtar);
   const kilit=dizin+'.lock';
-  const sonuc=hit=>({hit,anahtar:girdi.anahtar,dizin,capalar:path.join(dizin,'capalar.json'),...girdi.ayar});
-  await kilitAl(kilit,kilitTimeoutMs);
+  const sonuc=(hit,dosyalar)=>({hit,anahtar:girdi.anahtar,dizin,capalar:path.join(dizin,'capalar.json'),dosyalar,...girdi.ayar});
+  const sureSiniri=timeoutMs??sahneSureSiniri(girdi.ayar);
+  const kilitKapat=await kilitAl(kilit,kilitTimeoutMs??sureSiniri);
   let tmp;
   try{
     if((await cacheGirdisi(opts)).anahtar!==girdi.anahtar) throw new Error('cache kilidi beklenirken kaynak değişti');
-    if(await gecerli(dizin,girdi)) {
+    const gecerliDosyalar=await gecerli(dizin,girdi);
+    if(gecerliDosyalar) {
       if((await cacheGirdisi(opts)).anahtar!==girdi.anahtar) throw new Error('cache okunurken kaynak değişti');
-      return sonuc(true);
+      onProgress(1);
+      return sonuc(true,gecerliDosyalar);
     }
     if(await varMi(dizin)) await fs.rm(dizin,{recursive:true,force:true});
     tmp=await fs.mkdtemp(dizin+'.tmp-');
@@ -222,7 +269,17 @@ export async function blenderSahneRender(secenekler) {
       girdi.mod==='kilitli'?'--manifest':'--sahne',girdi.dosya,'--profil',a.profil,'--cikti',tmp,
       '--bas',String(a.bas),'--son',String(a.son),'--genislik',String(a.genislik),
       '--yukseklik',String(a.yukseklik),'--ornek',String(a.ornek)];
-    const out=await run(blender,args,{timeoutMs,log});
+    let yarim='',sonKare=a.bas-1;
+    const ilerlemeLog=s=>{
+      log(s);
+      const satirlar=(yarim+s).split(/\r?\n/);yarim=satirlar.pop().slice(-8192);
+      for(const satir of satirlar){
+        const m=/^BLENDER_KARE\s+(\d+)\s*$/.exec(satir);
+        const k=Number(m?.[1]);
+        if(k>sonKare&&k>=a.bas&&k<=a.son){sonKare=k;onProgress(0.95*(k-a.bas+1)/(a.son-a.bas+1));}
+      }
+    };
+    const out=await run(blender,args,{timeoutMs:sureSiniri,log:ilerlemeLog});
     const satir=out.split(/\r?\n/).filter(s=>s.startsWith('SONUC:')).at(-1);
     const rapor=satir?JSON.parse(satir.slice(6)):null;
     if(!rapor?.ok||rapor.kare!==a.son-a.bas+1||rapor.profil!==a.profil) throw new Error('Blender SONUC doğrulanamadı');
@@ -230,10 +287,11 @@ export async function blenderSahneRender(secenekler) {
     if((await cacheGirdisi(opts)).anahtar!==girdi.anahtar) throw new Error('render sırasında kaynak değişti');
     await fs.writeFile(path.join(tmp,'cache.json'),JSON.stringify({surum:SURUM,anahtar:girdi.anahtar,dosyalar}));
     await fs.rename(tmp,dizin);tmp=null;
-    return sonuc(false);
+    onProgress(1);
+    return sonuc(false,dosyalar);
   }finally{
     try{if(tmp)await fs.rm(tmp,{recursive:true,force:true});}
-    finally{await fs.rm(kilit,{recursive:true,force:true});}
+    finally{await kilitKapat();}
   }
 }
 

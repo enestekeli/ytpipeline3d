@@ -1,0 +1,5 @@
+{"ortam":"studyo","fps":30,"kareSayisi":2,"parcalar":[
+ {"id":"a","parca":"makasli_cati","k":[-4,0,0],"prm":{"egim":18.4,"kaplama":"arduvaz"}},
+ {"id":"b","parca":"makasli_cati","k":[4,0,0],"prm":{"egim":9.5,"kaplama":"sindira"}},
+ {"id":"z","parca":"beton_zemin","k":[0,0,-1],"prm":{"genislik":20,"derinlik":14}}],
+ "kamera":[{"t":0,"p":[2,10,5],"h":[0,0,0.8],"lens":30}]}

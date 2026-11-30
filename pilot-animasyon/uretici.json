@@ -1,8 +1,8 @@
 {
-  "_aciklama": "Üretici paketi tanımı (bkz. ffmpeg-helper/uretici.js ve URETICI.md). Yardımcı bu dosyayı okur; komutlar proje klasöründe çalışır. Yer tutucular: {taslak} {zamanlama} {secenekler} {plan} {video} {kare} {saniye}.",
+  "_aciklama": "Üretici paketi tanımı (bkz. ffmpeg-helper/uretici.js ve URETICI.md). Yardımcı bu dosyayı okur; komutlar proje klasöründe çalışır. Yer tutucular: {taslak} {zamanlama} {secenekler} {plan} {video} {kare} {saniye}. Üretimde tüm fiziksel 3B sahneler Blender; Remotion yalnız 2B grafik ve montaj.",
   "ad": "bina-kit",
   "motor": "remotion",
-  "surum": 2,
+  "surum": 3,
   "cacheDosyalari": [
     "src/bina-kit",
     "src/noki",
@@ -161,5 +161,26 @@
   "blender": {
     "mcpPort": 9876,
     "ornek": 8
+  },
+  "sahnePolitikasi": {
+    "zorunluSecenekler": {
+      "blender3D": true
+    },
+    "izinliTipler": [
+      "blender",
+      "kapak",
+      "pafta",
+      "asBuilt",
+      "detayPafta",
+      "revizyonNotu",
+      "veriIzgara",
+      "noktaHarita",
+      "belge",
+      "oranCubugu",
+      "grafikLevha",
+      "zamanRayi",
+      "sayac"
+    ],
+    "zorunluTip": "blender"
   }
 }
