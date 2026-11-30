@@ -90,7 +90,13 @@ class Mimari(unittest.TestCase):
         for t in ("sedan","suv","pikap"):
             self.build("araba",{"tur":t})
         self.build("cevre",{"giris":3,"araba":4,"agac":"cok"})
-        self.build("ev_besik",{"renk":"mavi","veranda":"var"})
+        self.build("ev_besik",{"renk":"mavi","veranda":"var","garaj":"sol","kar":"var","catiPencere":"var"})
+        self.build("ev_kirma",{"garaj":"sag","kar":"var"})
+        for t in ("lamba","posta","cit","cali_sira"):
+            self.build("sokak_esyasi",{"tur":t})
+        for mv in ("sonbahar","kis"):
+            self.build("cevre",{"mevsim":mv,"cit":"var","giris":2})
+            self.build("agac",{"mevsim":mv}); self.build("agac",{"tur":"kozalakli","mevsim":mv})
         for e in (9.5,45):
             self.build("makasli_cati",{"egim":e,"adet":7,"altlik":"cift"})
         self.build("saz_kesit",{"su":"yok"}); self.build("saz_kesit",{"egim":30,"su":"yok"})

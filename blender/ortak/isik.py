@@ -5,9 +5,32 @@ from pathlib import Path
 HDRI_ROOT = Path(__file__).resolve().parents[1] / "local" / "hdri"
 HDRI_FILES = ("courtyard.exr", "studio.exr", "interior.exr")
 
-OUTDOOR = {"ev_kirma", "ev_besik", "sokak", "sira_evler", "bahce_ogesi", "yangin_duvari", "cati_numune", "kiremit", "makas", "carport", "insan", "duvar_iskeleti", "kamyon", "makasli_cati", "cetvel", "saz_kesit", "agac", "araba", "cevre"}
+OUTDOOR = {"ev_kirma", "ev_besik", "sokak", "sira_evler", "bahce_ogesi", "yangin_duvari", "cati_numune", "kiremit", "makas", "carport", "insan", "duvar_iskeleti", "kamyon", "makasli_cati", "cetvel", "saz_kesit", "agac", "araba", "cevre", "sokak_esyasi"}
 DIAGRAM = {"parsel", "yan_bahce_bantlari"}
 
+
+def gece_isiklari():
+    """Gece: cam malzemesi sıcak ışık yayar (pencereler yanar), sokak lambası başları parlar ve
+    her lambanın altına sıcak bir nokta ışığı konur."""
+    import bpy
+    cam = bpy.data.materials.get("YT.camTemsil")
+    if cam:
+        b = next(n for n in cam.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+        b.inputs["Emission Color"].default_value = (1.0, .78, .45, 1)
+        b.inputs["Emission Strength"].default_value = 2.2
+    lb = bpy.data.materials.get("YT.lambaBas")
+    if lb:
+        b = next(n for n in lb.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+        b.inputs["Emission Strength"].default_value = 12
+    for o in list(bpy.data.objects):
+        if o.name.startswith("lambaBas"):
+            o.matrix_world  # ensure evaluated
+            veri = bpy.data.lights.new("lambaIsik", "POINT")
+            veri.energy, veri.color, veri.shadow_soft_size = 900, (1, .82, .55), .4
+            l = bpy.data.objects.new("lambaIsik", veri)
+            bpy.context.scene.collection.objects.link(l)
+            l.parent = o
+            l.location = (0, 0, -.3)
 
 def kur(ortam, parcalar=()):
     import bpy
@@ -34,7 +57,7 @@ def kur(ortam, parcalar=()):
         o = bpy.context.object
         o.name = "studyoGunes"
         o.data.energy = guc
-        o.data.angle = math.radians(4 if aksam else 3)
+        o.data.angle = math.radians(5 if aksam else 4.5)   # softer shadow edges
         o.data.color = (1.0, .74, .50) if aksam else (1.0, .95, .88)
         o.rotation_euler = tuple(
             math.radians(x) for x in ((68, 0, -28) if aksam else (52, 0, -35))
@@ -80,6 +103,13 @@ def kur(ortam, parcalar=()):
         dosya, guc = "courtyard.exr", .45
         gunes(4.2, aksam=True)
 
+    elif ortam == "gece":
+        # night: dim cool moonlight, faint sky; windows and street lamps glow (gece_isiklari below)
+        dosya, guc = "courtyard.exr", .08
+        gunes(.6)
+        ay = bpy.data.objects.get("studyoGunes")
+        ay.data.color = (.62, .70, 1.0)
+
     elif adlar & OUTDOOR:
         dosya, guc = "courtyard.exr", .7
         gunes(3.0)
@@ -120,7 +150,9 @@ def kur(ortam, parcalar=()):
         links.new(yon.outputs["Window"], ayir.inputs[0])
         rampa = nodes.new("ShaderNodeValToRGB")
         el = rampa.color_ramp.elements
-        if ortam == "aksam":
+        if ortam == "gece":
+            zemin, ufuk, tepe = (.10, .11, .16, 1), (.20, .22, .34, 1), (.05, .07, .16, 1)
+        elif ortam == "aksam":
             zemin, ufuk, tepe = (.80, .72, .62, 1), (.93, .82, .68, 1), (.66, .70, .80, 1)
         else:
             zemin, ufuk, tepe = (.80, .78, .72, 1), (.90, .89, .84, 1), (.52, .68, .88, 1)
@@ -134,6 +166,8 @@ def kur(ortam, parcalar=()):
         links.new(esle.outputs["Result"], rampa.inputs["Fac"])
         links.new(rampa.outputs["Color"], camera_bg.inputs["Color"])
     camera_bg.inputs["Strength"].default_value = 1.0
+    if ortam == "gece":
+        gece_isiklari()
 
     light_path = nodes.new("ShaderNodeLightPath")
     mix = nodes.new("ShaderNodeMixShader")

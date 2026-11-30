@@ -95,6 +95,13 @@ def gorunum(sc):
     ls.linestyle.color = (.20, .19, .18)
     ls.linestyle.alpha = .85
     ls.linestyle.thickness = 1.0
+    # far lines thinner (illustration feel): thickness falls off with camera distance
+    if not any(md.type == "DISTANCE_FROM_CAMERA" for md in ls.linestyle.thickness_modifiers):
+        md = ls.linestyle.thickness_modifiers.new("YT.uzaklik", "DISTANCE_FROM_CAMERA")
+        md.range_min, md.range_max = 6, 60
+        md.value_min, md.value_max = 1.0, .35
+        md.mapping = "LINEAR"
+        md.blend = "MULTIPLY"
 
 def kilitle(a, sc, blend):
     if not a.capalar:

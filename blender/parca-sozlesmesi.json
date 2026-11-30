@@ -1,6 +1,6 @@
 {
   "agac": {
-    "ACIKLAMA": "Stylised tree, boy metres tall, base at Z=0: yaprakli = round broadleaf crown on a trunk; kozalakli = stacked conifer cones; cali = low round shrub. ton 0..2 varies the green. Static.",
+    "ACIKLAMA": "Stylised tree, boy metres tall, base at Z=0: yaprakli = round broadleaf crown on a trunk; kozalakli = stacked conifer cones; cali = low round shrub. ton 0..2 varies the colour; mevsim sonbahar gives orange/red broadleaf crowns, kis leaves broadleaf trees bare (branches) and dusts conifers with snow. Static.",
     "SEMA": {
       "tur": {
         "tur": "secenek",
@@ -25,6 +25,15 @@
           2
         ],
         "varsayilan": 0
+      },
+      "mevsim": {
+        "tur": "secenek",
+        "secenek": [
+          "yaz",
+          "sonbahar",
+          "kis"
+        ],
+        "varsayilan": "yaz"
       }
     },
     "CAPALAR": [
@@ -322,7 +331,7 @@
     ]
   },
   "cevre": {
-    "ACIKLAMA": "Neighbourhood setting around houses that stand at Y=0 facing +Y: a lawn genislik x derinlik metres, a street along X centred at yolY (asphalt, centre dashes, curbs, sidewalks and a grass verge), street trees on the verge (agac), parked cars at the curb (araba), trees behind the houses (arka), and giris concrete driveways from the street to houses spaced aralik metres apart starting at girisX. Static; gives every outdoor house scene ground, a road and life.",
+    "ACIKLAMA": "Neighbourhood setting around houses that stand at Y=0 facing +Y: a lawn genislik x derinlik metres, a street along X centred at yolY (asphalt, centre dashes, curbs, sidewalks and a grass verge), street trees on the verge (agac), parked cars at the curb (araba), trees behind the houses (arka), and giris concrete driveways from the street to houses spaced aralik metres apart starting at girisX. lamba adds street lamps on the far verge (they glow when ortam is gece), giris also puts a mailbox at each driveway, cit adds a white picket fence along each front yard; mevsim sonbahar turns the trees orange, kis makes them bare and covers the lawn in snow. Static; gives every outdoor house scene ground, a road and life.",
     "SEMA": {
       "genislik": {
         "tur": "sayi",
@@ -399,6 +408,31 @@
           5
         ],
         "varsayilan": 0
+      },
+      "lamba": {
+        "tur": "secenek",
+        "secenek": [
+          "yok",
+          "var"
+        ],
+        "varsayilan": "var"
+      },
+      "cit": {
+        "tur": "secenek",
+        "secenek": [
+          "yok",
+          "var"
+        ],
+        "varsayilan": "yok"
+      },
+      "mevsim": {
+        "tur": "secenek",
+        "secenek": [
+          "yaz",
+          "sonbahar",
+          "kis"
+        ],
+        "varsayilan": "yaz"
       }
     },
     "CAPALAR": [
@@ -432,7 +466,7 @@
     ]
   },
   "ev_besik": {
-    "ACIKLAMA": "Gable-roof house, default 6.6 x 6.2 m, front +Y, ridge along X; facade window layouts, independent gable overhang and optional chimney siding colour (renk), optional front porch (veranda), optional right-side door and roof covering (catiKaplama: plain tile, interlocking tile, pantile, thatch, slate, asphalt shingle). Static exterior.",
+    "ACIKLAMA": "Gable-roof house, default 6.6 x 6.2 m, front +Y, ridge along X; facade window layouts, independent gable overhang and optional chimney siding colour (renk), optional front porch (veranda), attached single garage (garaj sol/sag), snow on the roof (kar), front dormer (catiPencere), optional right-side door and roof covering (catiKaplama: plain tile, interlocking tile, pantile, thatch, slate, asphalt shingle). Static exterior.",
     "SEMA": {
       "genislik": {
         "tur": "sayi",
@@ -550,6 +584,31 @@
         "varsayilan": "krem"
       },
       "veranda": {
+        "tur": "secenek",
+        "secenek": [
+          "yok",
+          "var"
+        ],
+        "varsayilan": "yok"
+      },
+      "garaj": {
+        "tur": "secenek",
+        "secenek": [
+          "yok",
+          "sol",
+          "sag"
+        ],
+        "varsayilan": "yok"
+      },
+      "kar": {
+        "tur": "secenek",
+        "secenek": [
+          "yok",
+          "var"
+        ],
+        "varsayilan": "yok"
+      },
+      "catiPencere": {
         "tur": "secenek",
         "secenek": [
           "yok",
@@ -590,7 +649,7 @@
     ]
   },
   "ev_kirma": {
-    "ACIKLAMA": "Hip-roof house, default 6.6 x 6.2 m, front +Y; facade window layouts, siding or brick and optional chimney siding colour (renk), optional front porch (veranda), optional right-side door and roof covering (catiKaplama: plain tile, interlocking tile, pantile, thatch, slate, asphalt shingle). Static exterior; no interior or moving cutaway.",
+    "ACIKLAMA": "Hip-roof house, default 6.6 x 6.2 m, front +Y; facade window layouts, siding or brick and optional chimney siding colour (renk), optional front porch (veranda), attached single garage (garaj sol/sag), snow on the roof (kar), optional right-side door and roof covering (catiKaplama: plain tile, interlocking tile, pantile, thatch, slate, asphalt shingle). Static exterior; no interior or moving cutaway.",
     "SEMA": {
       "genislik": {
         "tur": "sayi",
@@ -708,6 +767,23 @@
         "varsayilan": "krem"
       },
       "veranda": {
+        "tur": "secenek",
+        "secenek": [
+          "yok",
+          "var"
+        ],
+        "varsayilan": "yok"
+      },
+      "garaj": {
+        "tur": "secenek",
+        "secenek": [
+          "yok",
+          "sol",
+          "sag"
+        ],
+        "varsayilan": "yok"
+      },
+      "kar": {
         "tur": "secenek",
         "secenek": [
           "yok",
@@ -1122,6 +1198,31 @@
       "aralik",
       "ev1Yan",
       "ev1Pencere"
+    ]
+  },
+  "sokak_esyasi": {
+    "ACIKLAMA": "Street furniture at real scale, base Z=0: lamba = 4.5 m street lamp (head glows at night, ortam gece); posta = curbside mailbox on a post; cit = white picket fence along X (uzunluk m); cali_sira = low clipped hedge along X (uzunluk m). Static.",
+    "SEMA": {
+      "tur": {
+        "tur": "secenek",
+        "secenek": [
+          "lamba",
+          "posta",
+          "cit",
+          "cali_sira"
+        ],
+        "varsayilan": "lamba"
+      },
+      "uzunluk": {
+        "tur": "sayi",
+        "enAz": 1,
+        "enCok": 30,
+        "varsayilan": 6
+      }
+    },
+    "CAPALAR": [
+      "ust",
+      "alt"
     ]
   },
   "water_heater": {

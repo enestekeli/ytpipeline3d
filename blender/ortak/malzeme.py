@@ -158,6 +158,10 @@ class Malzemeler:
             "yaprak2": ((.36,.50,.34),0,.95,0),
             "kabuk": ((.42,.33,.25),0,.95,0),
             "yolAsfalt": ((.40,.41,.42),0,.95,0),
+            "sonbahar0": ((.82,.48,.20),0,.95,0),
+            "sonbahar1": ((.74,.32,.18),0,.95,0),
+            "sonbahar2": ((.86,.66,.26),0,.95,0),
+            "kar": ((.95,.96,.98),0,.7,0),
             "araba_kirmizi": ((.70,.20,.16),0,.35,0),
             "araba_mavi": ((.24,.40,.62),0,.35,0),
             "araba_beyaz": ((.88,.88,.86),0,.35,0),
@@ -198,6 +202,8 @@ class Malzemeler:
             nt.links.new(bir.outputs[0], br.inputs["Vector"])
             nt.links.new(mix.outputs["Result"], bs.inputs["Base Color"])
             return m
+        if ad == "lambaBas":
+            return _isik(ad, (1.0, .88, .62), .4)
         if ad == "ates":
             return _isik(ad, (1.0,.36,.08), 1.4)
         if ad in duz:

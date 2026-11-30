@@ -90,6 +90,31 @@ def ev_kur(ctx,prm,tip):
     if prm["on"] not in ("yok","camDuvar","cok"):
         dh=min(2.05,h*.56)
         y.kutu("kapi",(min(.95,w*.18),.12,dh),(-w*.28,d/2+.075,.4+dh/2),m["ahsap"],.01)
+    if prm.get("kar")=="var":
+        # snow blanket: a thin white shell just above the roof surface
+        sv=[(a,b,c+(.16 if tip=="besik" else 0)+.14) for a,b,c in v[:len(v)//2 if tip=="besik" else len(v)]]
+        if tip=="besik":
+            sv=sv+[(a,b,c+.1) for a,b,c in sv]
+            y.ag("karOrtu",sv,faces,m["kar"])
+        else:
+            y.ag("karOrtu",[(a,b,c+.12) for a,b,c in v],faces,m["kar"])
+    if prm.get("garaj") in ("sol","sag"):
+        sx=-1 if prm["garaj"]=="sol" else 1
+        gw,gd,gh=3.6,min(6.4,d),3.0
+        gx=sx*(w/2+gw/2)
+        y.kutu("garajGovde",(gw,gd,gh),(gx,(gd-d)/2*0+ (d-gd)/2,gh/2),wallmat,.008)
+        y.kutu("garajCati",(gw+.4,gd+.5,.16),(gx,(d-gd)/2,gh+.08),catiMat,.006)
+        if prm.get("kar")=="var":
+            y.kutu("garajKar",(gw+.44,gd+.54,.12),(gx,(d-gd)/2,gh+.22),m["kar"],.04)
+        y.kutu("garajKapi",(2.7,.06,2.2),(gx,(d-gd)/2+gd/2+.03,1.1),m["etiketBeyaz"],.004)
+        for i in range(4):
+            y.kutu("garajKapiCizgi",(2.6,.02,.025),(gx,(d-gd)/2+gd/2+.065,.45+i*.5),m["evTrim"],0)
+    if prm.get("catiPencere")=="var" and tip=="besik":
+        # front dormer on the gable roof slope
+        dz=z0+(ridge_z-z0)*.35; dyy=yy*.55
+        y.kutu("dormerGovde",(1.6,1.4,1.2),(0,dyy-.2,dz+.5),wallmat,.006)
+        y.kutu("dormerCati",(1.9,1.7,.14),(0,dyy-.25,dz+1.17),catiMat,.006)
+        _pencere(m,"dormer",0,dz+.55-0,.8,.6,"on",1.6,(dyy-.2+.7)*2)
     if prm.get("veranda")=="var":
         # covered front porch: deck, two posts and a shallow roof
         pw=min(3.6,w*.5); pd=1.8; ph=min(2.7,h*.48)
