@@ -1,4 +1,67 @@
 {
+  "agac": {
+    "ACIKLAMA": "Stylised tree, boy metres tall, base at Z=0: yaprakli = round broadleaf crown on a trunk; kozalakli = stacked conifer cones; cali = low round shrub. ton 0..2 varies the green. Static.",
+    "SEMA": {
+      "tur": {
+        "tur": "secenek",
+        "secenek": [
+          "yaprakli",
+          "kozalakli",
+          "cali"
+        ],
+        "varsayilan": "yaprakli"
+      },
+      "boy": {
+        "tur": "sayi",
+        "enAz": 1,
+        "enCok": 14,
+        "varsayilan": 7
+      },
+      "ton": {
+        "tur": "secenek",
+        "secenek": [
+          0,
+          1,
+          2
+        ],
+        "varsayilan": 0
+      }
+    },
+    "CAPALAR": [
+      "tac",
+      "govde"
+    ]
+  },
+  "araba": {
+    "ACIKLAMA": "Stylised car at real scale (about 4.6 x 1.8 m), front at +X, wheels on Z=0: sedan, suv (taller) or pikap (open bed). Body colour renk. Static; move it with anim k.",
+    "SEMA": {
+      "tur": {
+        "tur": "secenek",
+        "secenek": [
+          "sedan",
+          "suv",
+          "pikap"
+        ],
+        "varsayilan": "sedan"
+      },
+      "renk": {
+        "tur": "secenek",
+        "secenek": [
+          "kirmizi",
+          "mavi",
+          "beyaz",
+          "gri",
+          "siyah",
+          "yesil"
+        ],
+        "varsayilan": "mavi"
+      }
+    },
+    "CAPALAR": [
+      "govde",
+      "tavan"
+    ]
+  },
   "bahce_ogesi": {
     "ACIKLAMA": "One backyard item at real scale: salincak (A-frame swing set, 3 m bar), kulube (2.4 x 1.8 m gable garden shed, door +Y) or yanYol (stepping-stone side path along Y, uzunluk metres). Static.",
     "SEMA": {
@@ -258,6 +321,94 @@
       "cetvel"
     ]
   },
+  "cevre": {
+    "ACIKLAMA": "Neighbourhood setting around houses that stand at Y=0 facing +Y: a lawn genislik x derinlik metres, a street along X centred at yolY (asphalt, centre dashes, curbs, sidewalks and a grass verge), street trees on the verge (agac), parked cars at the curb (araba), trees behind the houses (arka), and giris concrete driveways from the street to houses spaced aralik metres apart starting at girisX. Static; gives every outdoor house scene ground, a road and life.",
+    "SEMA": {
+      "genislik": {
+        "tur": "sayi",
+        "enAz": 12,
+        "enCok": 120,
+        "varsayilan": 40
+      },
+      "derinlik": {
+        "tur": "sayi",
+        "enAz": 10,
+        "enCok": 80,
+        "varsayilan": 36
+      },
+      "yolY": {
+        "tur": "sayi",
+        "enAz": 4,
+        "enCok": 30,
+        "varsayilan": 10
+      },
+      "yolGenislik": {
+        "tur": "sayi",
+        "enAz": 4,
+        "enCok": 12,
+        "varsayilan": 7
+      },
+      "agac": {
+        "tur": "secenek",
+        "secenek": [
+          "yok",
+          "az",
+          "cok"
+        ],
+        "varsayilan": "az"
+      },
+      "araba": {
+        "tur": "secenek",
+        "secenek": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "varsayilan": 2
+      },
+      "arka": {
+        "tur": "secenek",
+        "secenek": [
+          "yok",
+          "agac"
+        ],
+        "varsayilan": "agac"
+      },
+      "girisX": {
+        "tur": "sayi",
+        "enAz": -60,
+        "enCok": 60,
+        "varsayilan": 2.2
+      },
+      "aralik": {
+        "tur": "sayi",
+        "enAz": 4,
+        "enCok": 30,
+        "varsayilan": 9.5
+      },
+      "giris": {
+        "tur": "secenek",
+        "secenek": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "varsayilan": 0
+      }
+    },
+    "CAPALAR": [
+      "yol",
+      "kaldirim",
+      "cim",
+      "araba",
+      "agac"
+    ]
+  },
   "duvar_iskeleti": {
     "ACIKLAMA": "Open timber wall frame along X: 38 x 89 mm studs at 406 mm (16 in) centres, bottom plate and doubled top plate, no sheathing; wall plane XZ at Y=0. Static.",
     "SEMA": {
@@ -281,7 +432,7 @@
     ]
   },
   "ev_besik": {
-    "ACIKLAMA": "Gable-roof house, default 6.6 x 6.2 m, front +Y, ridge along X; facade window layouts, independent gable overhang and optional chimney optional right-side door and roof covering (catiKaplama: plain tile, interlocking tile, pantile, thatch, slate, asphalt shingle). Static exterior.",
+    "ACIKLAMA": "Gable-roof house, default 6.6 x 6.2 m, front +Y, ridge along X; facade window layouts, independent gable overhang and optional chimney siding colour (renk), optional front porch (veranda), optional right-side door and roof covering (catiKaplama: plain tile, interlocking tile, pantile, thatch, slate, asphalt shingle). Static exterior.",
     "SEMA": {
       "genislik": {
         "tur": "sayi",
@@ -385,6 +536,27 @@
         ],
         "varsayilan": "yok"
       },
+      "renk": {
+        "tur": "secenek",
+        "secenek": [
+          "krem",
+          "beyaz",
+          "gri",
+          "mavi",
+          "yesil",
+          "sari",
+          "kirmizi"
+        ],
+        "varsayilan": "krem"
+      },
+      "veranda": {
+        "tur": "secenek",
+        "secenek": [
+          "yok",
+          "var"
+        ],
+        "varsayilan": "yok"
+      },
       "catiKaplama": {
         "tur": "secenek",
         "secenek": [
@@ -418,7 +590,7 @@
     ]
   },
   "ev_kirma": {
-    "ACIKLAMA": "Hip-roof house, default 6.6 x 6.2 m, front +Y; facade window layouts, siding or brick and optional chimney optional right-side door and roof covering (catiKaplama: plain tile, interlocking tile, pantile, thatch, slate, asphalt shingle). Static exterior; no interior or moving cutaway.",
+    "ACIKLAMA": "Hip-roof house, default 6.6 x 6.2 m, front +Y; facade window layouts, siding or brick and optional chimney siding colour (renk), optional front porch (veranda), optional right-side door and roof covering (catiKaplama: plain tile, interlocking tile, pantile, thatch, slate, asphalt shingle). Static exterior; no interior or moving cutaway.",
     "SEMA": {
       "genislik": {
         "tur": "sayi",
@@ -515,6 +687,27 @@
         "varsayilan": "yok"
       },
       "yanKapi": {
+        "tur": "secenek",
+        "secenek": [
+          "yok",
+          "var"
+        ],
+        "varsayilan": "yok"
+      },
+      "renk": {
+        "tur": "secenek",
+        "secenek": [
+          "krem",
+          "beyaz",
+          "gri",
+          "mavi",
+          "yesil",
+          "sari",
+          "kirmizi"
+        ],
+        "varsayilan": "krem"
+      },
+      "veranda": {
         "tur": "secenek",
         "secenek": [
           "yok",

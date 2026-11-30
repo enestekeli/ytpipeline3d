@@ -1,9 +1,9 @@
 """Parametrik test planı. bpy gerekmez; yalnız açık kayıtlı parçalar."""
 import math
 import re
-from parcalar import water_heater, blok_duvar, beton_zemin, window_well, sliding_window_rail, basement_stair, ev_kirma, ev_besik, sokak, parsel, yan_bahce_bantlari, isaret, bahce_ogesi, sira_evler, yangin_duvari, cati_numune, kiremit, makas, yagmur, carport, insan, duvar_iskeleti, kamyon, makasli_cati, cetvel, saz_kesit
+from parcalar import water_heater, blok_duvar, beton_zemin, window_well, sliding_window_rail, basement_stair, ev_kirma, ev_besik, sokak, parsel, yan_bahce_bantlari, isaret, bahce_ogesi, sira_evler, yangin_duvari, cati_numune, kiremit, makas, yagmur, carport, insan, duvar_iskeleti, kamyon, makasli_cati, cetvel, saz_kesit, agac, araba, cevre
 
-PARCALAR = {"water_heater":water_heater,"blok_duvar":blok_duvar,"beton_zemin":beton_zemin,"window_well":window_well,"sliding_window_rail":sliding_window_rail,"basement_stair":basement_stair,"ev_kirma":ev_kirma,"ev_besik":ev_besik,"sokak":sokak,"parsel":parsel,"yan_bahce_bantlari":yan_bahce_bantlari,"isaret":isaret,"bahce_ogesi":bahce_ogesi,"sira_evler":sira_evler,"yangin_duvari":yangin_duvari,"cati_numune":cati_numune,"kiremit":kiremit,"makas":makas,"yagmur":yagmur,"carport":carport,"insan":insan,"duvar_iskeleti":duvar_iskeleti,"kamyon":kamyon,"makasli_cati":makasli_cati,"cetvel":cetvel,"saz_kesit":saz_kesit}
+PARCALAR = {"water_heater":water_heater,"blok_duvar":blok_duvar,"beton_zemin":beton_zemin,"window_well":window_well,"sliding_window_rail":sliding_window_rail,"basement_stair":basement_stair,"ev_kirma":ev_kirma,"ev_besik":ev_besik,"sokak":sokak,"parsel":parsel,"yan_bahce_bantlari":yan_bahce_bantlari,"isaret":isaret,"bahce_ogesi":bahce_ogesi,"sira_evler":sira_evler,"yangin_duvari":yangin_duvari,"cati_numune":cati_numune,"kiremit":kiremit,"makas":makas,"yagmur":yagmur,"carport":carport,"insan":insan,"duvar_iskeleti":duvar_iskeleti,"kamyon":kamyon,"makasli_cati":makasli_cati,"cetvel":cetvel,"saz_kesit":saz_kesit,"agac":agac,"araba":araba,"cevre":cevre}
 ORTAMLAR = ("bodrum","studyo","aksam")
 
 def sayi(v, ad, alt=-10000, ust=10000):

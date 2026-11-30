@@ -39,7 +39,7 @@ class Mimari(unittest.TestCase):
             self.assertTrue(r>0 and len(pts)>=2)
             return obj(n)
         with patch.multiple(y,kutu=cube,ag=mesh,boru=boru,bos=lambda n,k=(0,0,0):obj(n),isik_nokta=lambda n,*a,**k:obj(n),
-                            dongu=lambda *a,**k:None,silindir=lambda n,*a,**k:obj(n),buyut=lambda *a,**k:None,grup_baslat=lambda:None,grup_bitir=lambda n,o:obj(n)):
+                            dongu=lambda *a,**k:None,kure=lambda n,*a,**k:obj(n),koni=lambda n,*a,**k:obj(n),silindir=lambda n,*a,**k:obj(n),buyut=lambda *a,**k:None,grup_baslat=lambda:None,grup_bitir=lambda n,o:obj(n)):
             r=mod.kur({"malzeme":collections.defaultdict(object)},parametreler(mod,params or {}))
         self.assertEqual(set(r["capalar"]),set(mod.CAPALAR))
         self.assertTrue(all(c["nesne"] in [o.name for o in obs] and len(c["yerel"])==3 for c in r["capalar"].values()))
@@ -85,6 +85,12 @@ class Mimari(unittest.TestCase):
         for k in ("kiremit","saz","sindira"):
             self.build("cati_numune",{"kaplama":k,"yosun":"cok"})
         self.build("carport")
+        for t in ("yaprakli","kozalakli","cali"):
+            self.build("agac",{"tur":t})
+        for t in ("sedan","suv","pikap"):
+            self.build("araba",{"tur":t})
+        self.build("cevre",{"giris":3,"araba":4,"agac":"cok"})
+        self.build("ev_besik",{"renk":"mavi","veranda":"var"})
         for e in (9.5,45):
             self.build("makasli_cati",{"egim":e,"adet":7,"altlik":"cift"})
         self.build("saz_kesit",{"su":"yok"}); self.build("saz_kesit",{"egim":30,"su":"yok"})

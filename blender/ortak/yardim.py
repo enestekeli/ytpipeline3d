@@ -167,3 +167,12 @@ def buyut(o, bas, son, toplam):
     """Ölçeği bas..son kareleri arasında ~0'dan 1'e büyüt (yosun çıkması, ıslanma yayılması)."""
     o.scale = (1e-3,) * 3; o.keyframe_insert(data_path="scale", frame=max(1, bas))
     o.scale = (1, 1, 1); o.keyframe_insert(data_path="scale", frame=max(bas + 1, min(son, toplam)))
+
+def kure(ad, r, k, m, olcek=(1, 1, 1), bolum=2):
+    """Az çokgenli küre (ağaç tacı, çalı): ico küre, isteğe bağlı basık/uzun ölçek."""
+    import bpy
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=bolum, radius=r, location=k)
+    o = bpy.context.object
+    o.scale = olcek
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    return _bitir(o, ad, m)

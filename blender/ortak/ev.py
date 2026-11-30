@@ -59,7 +59,8 @@ def ev_kur(ctx,prm,tip):
         # thatch is a thick blanket: deepen the closed roof shell (outer layer)
         v=v[:6]+[(a,b,c+.38) for a,b,c in v[:6]]
     base=y.kutu("temel",(w+.06,d+.06,.4),(0,0,.2),m["beton"],.008)
-    wallmat=m["evTugla" if prm["kaplama"]=="tugla" else "evSiding"]
+    renk=prm.get("renk","krem")
+    wallmat=m["evTugla"] if prm["kaplama"]=="tugla" else (m["evSiding"] if renk=="krem" else m["cephe_"+renk])
     wall=y.kutu("evGovde",(w,d,h-.4),(0,0,(h+.4)/2),wallmat,.008)
     if tip=="besik":
         # Gable infill at actual wall width, no fake wall in the side overhang.
@@ -89,6 +90,13 @@ def ev_kur(ctx,prm,tip):
     if prm["on"] not in ("yok","camDuvar","cok"):
         dh=min(2.05,h*.56)
         y.kutu("kapi",(min(.95,w*.18),.12,dh),(-w*.28,d/2+.075,.4+dh/2),m["ahsap"],.01)
+    if prm.get("veranda")=="var":
+        # covered front porch: deck, two posts and a shallow roof
+        pw=min(3.6,w*.5); pd=1.8; ph=min(2.7,h*.48)
+        y.kutu("verandaZemin",(pw,pd,.18),(-w*.22,d/2+pd/2,.31),m["ahsap"],.005)
+        y.kutu("verandaCati",(pw+.3,pd+.25,.12),(-w*.22,d/2+pd/2+.05,.4+ph),m["cati"],.005)
+        for sx in (-1,1):
+            y.kutu("verandaDirek",(.12,.12,ph),(-w*.22+sx*(pw/2-.1),d/2+pd-.12,.4+ph/2),m["evTrim"],.004)
     if prm["baca"]=="var":
         z=ridge_z+.65
         y.kutu("baca",(.7,.62,z-h+.3),(-w*.22,-d*.18,(z+h-.3)/2),m["evTugla"],.008)
